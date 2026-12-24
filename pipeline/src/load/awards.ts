@@ -1,5 +1,6 @@
 import { type DuckDBConnection } from "@duckdb/node-api";
 import { type RawAward } from "../clean/awards";
+import { numberOf, streamRows, textOf } from "./duck";
 
 /**
  * One row of the file is a line item, and one quarter can be in several export files.
@@ -46,16 +47,6 @@ const AWARDS_SQL = `
   ORDER BY ref
 `;
 
-function textOf(value: unknown): string | null {
-  if (typeof value === "string") return value;
-  return null;
-}
-
-function numberOf(value: unknown): number | null {
-  if (typeof value === "number") return value;
-  return null;
-}
-
 /**
  * Reads the PhilGEPS file and yields one raw award for each award reference, by reference in ascending order.
  * The result is streamed, so the 4.9 million awards never sit in memory together.
@@ -64,28 +55,23 @@ export async function* readRawAwards(
   connection: DuckDBConnection,
   path: string,
 ): AsyncGenerator<RawAward> {
-  const result = await connection.stream(AWARDS_SQL, { path });
-  for await (const rows of result.yieldRowObjectJson()) {
-    for (let i = 0, len = rows.length; i < len; i++) {
-      const row = rows[i];
-      if (row == null) continue;
-      const ref = textOf(row.ref);
-      if (ref == null) continue;
-      yield {
-        ref,
-        officeName: textOf(row.office_name),
-        title: textOf(row.title),
-        contractorName: textOf(row.contractor_name),
-        amount: numberOf(row.amount),
-        approvedBudget: numberOf(row.approved_budget),
-        awardDate: textOf(row.award_date),
-        publishedDate: textOf(row.published_date),
-        closingDate: textOf(row.closing_date),
-        mode: textOf(row.procurement_mode),
-        status: textOf(row.notice_status),
-        lineItems: numberOf(row.line_items) ?? 1,
-        sourceFiles: numberOf(row.source_files) ?? 1,
-      };
-    }
+  for await (const row of streamRows(connection, AWARDS_SQL, { path })) {
+    const ref = textOf(row.ref);
+    if (ref == null) continue;
+    yield {
+      ref,
+      officeName: textOf(row.office_name),
+      title: textOf(row.title),
+      contractorName: textOf(row.contractor_name),
+      amount: numberOf(row.amount),
+      approvedBudget: numberOf(row.approved_budget),
+      awardDate: textOf(row.award_date),
+      publishedDate: textOf(row.published_date),
+      closingDate: textOf(row.closing_date),
+      mode: textOf(row.procurement_mode),
+      status: textOf(row.notice_status),
+      lineItems: numberOf(row.line_items) ?? 1,
+      sourceFiles: numberOf(row.source_files) ?? 1,
+    };
   }
 }
