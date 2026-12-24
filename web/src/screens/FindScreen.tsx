@@ -1,6 +1,7 @@
-import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import { type OfficeSearchRow } from "@ph-money-trail/pipeline/model/files";
 import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { AmountList } from "../components/AmountList";
 import {
   ContractorResults,
   OfficeResults,
@@ -10,15 +11,14 @@ import {
   Answer,
   ErrorNote,
   Loading,
-  RecordList,
   Section,
   TextLink,
 } from "../components/ui";
 import { loadOfficeSearch } from "../data/load";
 import { useResource } from "../hooks";
+import { type AmountRow, knownSum } from "../lib/amountRows";
 import { hrefOf } from "../lib/route";
 import { MIN_QUERY } from "../lib/search";
-import { countOf } from "../lib/words";
 
 /** How many of the largest offices the screen lists before a search. */
 const LARGEST = 20;
@@ -38,24 +38,41 @@ const TEXTS = {
   },
 } as const;
 
+function officeRow(office: OfficeSearchRow): AmountRow {
+  const [id, name, kind, total, count] = office;
+  return {
+    id,
+    name,
+    href: hrefOf({ view: "office", id, year: null }),
+    note: OFFICE_KINDS[kind],
+    amount: knownSum(total),
+    count,
+    region: null,
+    year: null,
+  };
+}
+
 /** The offices with the largest sums of awards, for a visitor who has no name in mind. */
 function LargestOffices() {
   const index = useResource("office-search", loadOfficeSearch);
+  const rows = useMemo(
+    () =>
+      index.status === "ready"
+        ? index.data.slice(0, LARGEST).map(officeRow)
+        : [],
+    [index],
+  );
   if (index.status === "loading") return <Loading />;
   if (index.status === "error") return <ErrorNote message={index.message} />;
   return (
     <Section title={`The ${LARGEST} offices with the largest sums of awards`}>
-      <RecordList
+      <AmountList
+        label="Largest offices"
+        rows={rows}
+        noun="office"
+        countNoun="award"
+        caption="The amounts are sums of awards."
         empty="The data holds no office."
-        rows={index.data
-          .slice(0, LARGEST)
-          .map(([id, name, kind, total, count]) => ({
-            key: id,
-            href: hrefOf({ view: "office", id, year: null }),
-            name,
-            note: OFFICE_KINDS[kind],
-            value: `${countOf(count, "award")} worth ${formatPesos(total)}`,
-          }))}
       />
     </Section>
   );
