@@ -29,7 +29,7 @@ import {
   flagSource,
 } from "./cases";
 import { hrefOf } from "./route";
-import { contractorAnswer, projectAnswer } from "./sentences";
+import { contractorAnswer, projectAnswer, projectsSentence } from "./sentences";
 import { type TrailStep, type TrailStepId, trailOf } from "./trail";
 import { countOf } from "./words";
 
@@ -71,8 +71,6 @@ function newCase(
   };
 }
 
-const BIDDERS = "How many bidders did each award have?";
-
 function flagQuestions(flag: FlagRecord): Array<Asked> {
   const asked: Array<Asked> = [];
   const owner = flag.contractorName;
@@ -97,7 +95,7 @@ function flagQuestions(flag: FlagRecord): Array<Asked> {
       if (owner != null) asked.push(ask(`Who owns ${owner}?`, "owners"));
       break;
     default:
-      asked.push(ask(BIDDERS, "bidders"));
+      asked.push(ask("How many bidders did each award have?", "bidders"));
       if (owner != null) asked.push(ask(`Who owns ${owner}?`, "owners"));
   }
   return asked;
@@ -253,7 +251,9 @@ export function caseFromContractor(
   contractor: ContractorRecord,
   context: CaseContext,
 ): CaseFile {
-  const [awards, projects] = contractorAnswer(contractor);
+  // One case file can hold several contractors, so every text names its contractor.
+  const { name, projects } = contractor;
+  const [awards] = contractorAnswer(contractor);
   const facts: Array<CaseFact> = [
     {
       text: awards,
@@ -262,27 +262,27 @@ export function caseFromContractor(
       locator: null,
     },
   ];
-  if (contractor.projects != null) {
+  if (projects != null) {
     facts.push({
-      text: projects,
+      text: projectsSentence(projects, name),
       source: "dpwh",
       retrieved: context.retrieved.dpwh ?? "",
-      locator: `Link: ${contractor.projects.link.method}`,
+      locator: `Link: ${projects.link.method}`,
     });
   }
   return newCase(context, {
-    title: contractor.name,
+    title: name,
     subject: {
       kind: "contractor",
       id: contractor.id,
-      name: contractor.name,
+      name,
       href: hrefOf({ view: "contractor", id: contractor.id }),
     },
     facts,
     cautions: [],
     questions: numbered([
-      ask(`Who owns ${contractor.name}?`, "owners"),
-      ask(BIDDERS, "bidders"),
+      ask(`Who owns ${name}?`, "owners"),
+      ask(`How many bidders did each award of ${name} have?`, "bidders"),
     ]),
   });
 }

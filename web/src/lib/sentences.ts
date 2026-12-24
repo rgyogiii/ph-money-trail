@@ -13,6 +13,7 @@ import {
 } from "@ph-money-trail/pipeline/model/format";
 import {
   type AwardSummary,
+  type ContractorProjects,
   type ContractorRecord,
   type OfficeRecord,
   type OfficeYear,
@@ -94,6 +95,16 @@ export function officeAnswer(
   return [first, `It ${posted}`];
 }
 
+/** States what DPWH lists for a contractor. `owner` is its name, or "it" after a sentence that names it. */
+export function projectsSentence(
+  projects: ContractorProjects,
+  owner: string,
+): string {
+  const text = `DPWH lists ${countOf(projects.count, "project")} with contract costs of ${formatPesos(projects.total)} under a name that matches ${owner}`;
+  // Many names end with a period, for example "INC.", and the sentence needs only one.
+  return text.endsWith(".") ? text : `${text}.`;
+}
+
 /** Answers "Who is this contractor to the government?" in two sentences: its awards, then its DPWH projects. */
 export function contractorAnswer(
   contractor: ContractorRecord,
@@ -117,10 +128,7 @@ export function contractorAnswer(
   if (projects == null) {
     return [first, "The DPWH project data lists no project under this name."];
   }
-  return [
-    first,
-    `DPWH lists ${countOf(projects.count, "project")} with contract costs of ${formatPesos(projects.total)} under a name that matches it.`,
-  ];
+  return [first, projectsSentence(projects, "it")];
 }
 
 /** Answers "What do the records say about this project?" in two sentences: cost and contractor, then status. */

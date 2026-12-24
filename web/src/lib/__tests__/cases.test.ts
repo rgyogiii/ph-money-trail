@@ -513,7 +513,11 @@ describe("caseFromContractor", () => {
     cautions: [],
     questions: [
       question(1, "Who owns Luntian Builders?", "owners"),
-      question(2, "How many bidders did each award have?", "bidders"),
+      question(
+        2,
+        "How many bidders did each award of Luntian Builders have?",
+        "bidders",
+      ),
     ],
   };
 
@@ -539,13 +543,70 @@ describe("caseFromContractor", () => {
       facts: [
         first,
         {
-          text: "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches it.",
+          text: "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches Luntian Builders.",
           source: "dpwh",
           retrieved: "2026-12-04",
           locator: "Link: Same name after normalizing",
         },
       ],
     });
+  });
+
+  it("ends the DPWH fact with one period when the name ends with a period", () => {
+    const record = contractor({
+      name: "Luntian Builders, Inc.",
+      projects: {
+        count: 7,
+        total: 12_000_000,
+        ongoing: 0,
+        largest: [],
+        link: { method: "Same name after normalizing", score: 1 },
+      },
+    });
+
+    const file: CaseFile = caseFromContractor(record, CONTEXT);
+
+    expect(file.facts.find((fact) => fact.source === "dpwh")?.text).toBe(
+      "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches Luntian Builders, Inc.",
+    );
+  });
+
+  it("keeps the facts and questions of two contractors apart in one case", () => {
+    const projects = {
+      count: 7,
+      total: 12_000_000,
+      ongoing: 0,
+      largest: [],
+      link: { method: "Same name after normalizing", score: 1 },
+    };
+    const first: CaseFile = caseFromContractor(
+      contractor({ projects }),
+      CONTEXT,
+    );
+    const second: CaseFile = caseFromContractor(
+      contractor({ id: "c-9876543210", name: "Bughaw Trading", projects }),
+      CONTEXT,
+    );
+
+    const both: CaseFile = addRecord(first, second, "2026-12-24");
+
+    expect(
+      both.facts
+        .filter((fact: CaseFile["facts"][number]) => fact.source === "dpwh")
+        .map((fact: CaseFile["facts"][number]) => fact.text),
+    ).toEqual([
+      "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches Luntian Builders.",
+      "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches Bughaw Trading.",
+    ]);
+    const texts = both.questions.map(
+      (item: CaseFile["questions"][number]) => item.text,
+    );
+    expect(texts).toContain(
+      "How many bidders did each award of Luntian Builders have?",
+    );
+    expect(texts).toContain(
+      "How many bidders did each award of Bughaw Trading have?",
+    );
   });
 });
 
