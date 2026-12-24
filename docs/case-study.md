@@ -17,6 +17,7 @@ It follows the money of one office and one year in five steps: assigned, release
 Each step is an amount with its source, or the word "Unknown" with the reason and where to get the value.
 
 - The start page shows the budget law of one year as a map of boxes. A click goes from a department to an agency, to a contractor and its awards.
+- A record page opens with its key figures, and the answer in words follows. A list of records has a bar for each amount, and a visitor picks the order.
 - The search in the header suggests offices and contractors while a person types a name.
 - An office page answers the question in two sentences, then shows the five steps on one map. A click on a step or a contractor shows its details and source beside the map.
 - A contractor page shows what the contractor received, its years and the offices that gave it the most, on one map. A click on a year or an office shows its details and source beside the map.

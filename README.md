@@ -25,12 +25,13 @@ Read these before you use a number from this project.
 | Screen | Question it answers |
 |---|---|
 | Start | Where does the national budget of a year go? A map with a box for each large department or fund, and a list of all of them. Then four ways in and one real example. The search in the header of every page suggests names. |
-| Department | Where does the budget of this department go in a year? A map and a list of its agencies. |
-| Office | Where did this office's money go in a year? A map of the five steps, with the details and the source of each one beside it. |
-| Contractor | What did this contractor receive, in which years and from which offices? A map of its record, with the details and the source of each part beside it. |
+| Department | Where does the budget of this department go in a year? Key figures, a map and a list of its agencies. |
+| Office | Where did this office's money go in a year? Key figures, then a map of the five steps, with the details and the source of each one beside it. |
+| Contractor | What did this contractor receive, in which years and from which offices? Key figures, then a map of its record, with the details and the source of each part beside it. |
 | Graph | Which contractors or offices is this record linked to? A map with a thicker line for a larger sum, and the details and source of each link beside it. |
-| Project | What do the records say about this DPWH project? |
-| Place | Which offices in this province posted awards? |
+| Project | What do the records say about this DPWH project? Key figures, then every field that DPWH states. |
+| Implementing offices | Which office of DPWH built what? A list with a bar for each sum, in the order that you pick, and the same for the projects of one office. |
+| Place | Which offices in this province posted awards? A list with a bar for each sum, in the order that you pick. |
 | No awards | Which agencies have a budget and no award on PhilGEPS? |
 | Patterns | Which patterns do the eight rules look for, and what did they find? |
 | Case file | What have you collected about one record or several? It stays in your browser, and you can export it with every source. |
