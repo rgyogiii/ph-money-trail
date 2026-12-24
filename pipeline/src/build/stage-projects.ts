@@ -1,6 +1,8 @@
 import { readsLikePerson, WITHHELD_NAME } from "../clean/persons";
 import { completeNotFinished, manyProjects } from "../flags/projects";
+import { readBudgetLines } from "../load/budget";
 import { readDpwhRows } from "../load/projects";
+import { indexBudgetLines, linkBudgetLine } from "../match/budget-lines";
 import { isCentralOffice } from "../match/offices";
 import { type ProjectListRow, type ProjectOffice } from "../model/files";
 import { bucketOf } from "../model/ids";
@@ -185,8 +187,8 @@ function finishContractors(
 }
 
 /**
- * Reads the DPWH projects, links each one to its contractor, runs the two project rules and writes the project
- * bundles and the list of each implementing office. It returns the projects of each contractor.
+ * Reads the DPWH projects, links each one to its contractor and its budget line, runs the two project rules and
+ * writes the project bundles and the list of each implementing office. It returns the projects of each contractor.
  */
 export async function writeProjects(context: BuildContext): Promise<{
   byContractor: Map<string, ContractorProjects>;
@@ -194,10 +196,12 @@ export async function writeProjects(context: BuildContext): Promise<{
   office: { id: string; name: string };
   count: number;
 }> {
-  const rows = await readDpwhRows(
-    context.connection,
-    context.options.files.projects,
-  );
+  const { connection, options } = context;
+  const [rows, lineRows] = await Promise.all([
+    readDpwhRows(connection, options.files.projects),
+    readBudgetLines(connection, options.files.budget, PUBLIC_WORKS_DEPARTMENT),
+  ]);
+  const budgetLines = indexBudgetLines(lineRows);
   const contractorIds = new Map<string, string>();
   for (const [key, info] of context.contractors)
     contractorIds.set(key, info.id);
@@ -213,6 +217,11 @@ export async function writeProjects(context: BuildContext): Promise<{
     const row = rows[i];
     if (row == null) continue;
     const project = dpwhProject(row);
+    project.budgetLine = linkBudgetLine(
+      project.description,
+      project.year,
+      budgetLines,
+    );
     // Only a named company goes to the rule that counts the projects of one contractor.
     if (linkNamedContractor(project, contractorIds)) named.push(project);
     all.push(project);

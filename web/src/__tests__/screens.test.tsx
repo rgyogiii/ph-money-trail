@@ -199,6 +199,7 @@ const PROJECT: ProjectRecord = {
   program: null,
   fundSource: null,
   bidders: null,
+  budgetLine: null,
 };
 
 const FLAG: FlagRecord = {
@@ -582,6 +583,71 @@ describe("a flagged project", () => {
     await screen.findByTestId("answer");
 
     expect(screen.queryAllByTestId("pattern")).toHaveLength(0);
+  });
+});
+
+/** The value that stands under a label on a record page. */
+function detailOf(label: string): HTMLElement {
+  const term = screen.getByText(label, { selector: "dt" });
+  const value = term.nextElementSibling;
+  if (!(value instanceof HTMLElement)) throw new Error(`no value of ${label}`);
+  return value;
+}
+
+describe("the project page", () => {
+  it("labels the fund source as the source of funds that DPWH states", async () => {
+    vi.mocked(loadProject).mockResolvedValue({
+      ...PROJECT,
+      fundSource: "Sample fund source",
+    });
+    renderAt("#/project/24XX0001");
+    await screen.findByTestId("answer");
+
+    expect(detailOf("Source of funds that DPWH states").textContent).toBe(
+      "Sample fund source",
+    );
+    expect(screen.queryByText("Budget line that funds it")).toBeNull();
+  });
+
+  it("shows the line of the national budget with its amount and its link", async () => {
+    vi.mocked(loadProject).mockResolvedValue({
+      ...PROJECT,
+      budgetLine: {
+        title: "Rehabilitation of Sample Road, Barangay Uno",
+        year: 2025,
+        amount: 5_000_000,
+        link: {
+          method:
+            "The end of the project's title is the title of a budget line of 2025",
+          score: 0.9,
+        },
+      },
+    });
+    renderAt("#/project/24XX0001");
+    await screen.findByTestId("answer");
+
+    const value = within(detailOf("Budget line of the national budget"));
+    expect(
+      value.getByText("Rehabilitation of Sample Road, Barangay Uno"),
+    ).toBeTruthy();
+    expect(value.getByText("₱5 million (₱5,000,000.00)")).toBeTruthy();
+    expect(
+      value.getByText(
+        "Link: The end of the project's title is the title of a budget line of 2025. Score 0.90 of 1.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says that no single budget line carries the title of the project", async () => {
+    renderAt("#/project/24XX0001");
+    await screen.findByTestId("answer");
+
+    const value = within(detailOf("Budget line of the national budget"));
+    expect(
+      value.getByText(
+        "No single budget line carries the title of this project.",
+      ),
+    ).toBeTruthy();
   });
 });
 
