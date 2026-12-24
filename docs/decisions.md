@@ -145,6 +145,15 @@ Five reviews read the first version before the merge. Each decision below fixes 
 
 Findings that stay open, each a small one: the search finds a name made only of common words under its first word only; the workflow repeats the steps of `scripts/ci.sh` instead of calling it; `scripts/ci.sh` runs no frozen install; and three text patterns repeat in two files each.
 
+## Decisions from the office workspace
+
+The first office page read like a report: one column of about eight screens, with a new page for each contractor. The page is now a workspace.
+
+33. **The map of the trail.** The five steps stand on one map, with bars on one scale. A band links assigned, released and spent, because they are the same money. A dashed line leads to the awards: they come from another source, and their sum can be larger than the amount paid out. "What it built" has no bar, because its sum is of whole contracts.
+34. **The details panel.** A click on a step or a contractor fills the panel and keeps the map in view. The source of a step is open in the panel, so it stays one action away. The page opens on the first step with a known amount, because most offices have no budget data. On a small screen the panel is a sheet at the bottom.
+35. **Tabs for the rest.** The awards, the patterns, the offices, the budget lines and the facts about the record are tabs. The awards come first, because a pattern is not a finding.
+36. **Pins.** A pin adds a step or a contractor to the current case file: the last one that was opened, made or visited. The panel names that case file before the click. One case file can now hold several records, in the same stored format.
+
 ## Review decisions
 
 Claude made each decision below from the names and the totals. No person has checked them. Each row in the review files is marked `claude`.

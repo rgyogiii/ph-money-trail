@@ -16,7 +16,7 @@ No tool joined them into one trail for one office, in plain words, with every un
 It follows the money of one office and one year in five steps: assigned, released, spent, who got it, and what it built.
 Each step is an amount with its source, or the word "Unknown" with the reason and where to get the value.
 
-- An office page answers the question in two sentences, then shows the five steps.
+- An office page answers the question in two sentences, then shows the five steps on one map. A click on a step or a contractor shows its details and source beside the map.
 - A contractor page lists every office that gave the contractor an award.
 - A project page shows what the public works department states about one contract.
 - Eight rules look for patterns in the records, such as one contractor with most of an office's awards.
