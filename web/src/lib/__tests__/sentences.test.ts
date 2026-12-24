@@ -28,6 +28,8 @@ import {
   projectAnswer,
   projectOfficeAnswer,
   projectOfficesAnswer,
+  projectsSentence,
+  receivedSentence,
 } from "../sentences";
 
 const NAME = "Department of Example Affairs";
@@ -314,6 +316,108 @@ describe("officeAnswer", () => {
   );
 });
 
+describe("officeAnswer with awards that have no amount", () => {
+  it.each([
+    {
+      label: "an office name with one award",
+      id: "o-0000000001",
+      memberCount: 0,
+      count: 1,
+      contractors: 1,
+      sentence:
+        "It posted 1 award with no known amount on PhilGEPS, to 1 contractor.",
+    },
+    {
+      label: "an agency with several offices",
+      id: "a-99-001",
+      memberCount: 392,
+      count: 3,
+      contractors: 2,
+      sentence:
+        "The 392 offices that belong to it posted 3 awards with no known amount on PhilGEPS, to 2 contractors.",
+    },
+  ])(
+    "states no sum for $label",
+    ({ id, memberCount, count, contractors, sentence }) => {
+      const summary = awards({
+        total: 0,
+        count,
+        contractors,
+        unknownAmount: count,
+      });
+      const record = office({
+        id,
+        memberCount,
+        years: [officeYear({ awards: summary })],
+      });
+      expect(officeAnswer(record, 2024)[1]).toBe(sentence);
+    },
+  );
+});
+
+describe("officeAnswer for a year with no award", () => {
+  it.each([
+    { label: "there is no award summary", summary: null },
+    { label: "the award count is zero", summary: awards({ count: 0 }) },
+  ])("says the award data ends before 2026 when $label", ({ summary }) => {
+    const record = office({
+      memberCount: 3,
+      years: [officeYear({ year: 2026, awards: summary })],
+    });
+    expect(officeAnswer(record, 2026)[1]).toBe(
+      "The PhilGEPS award data ends in 2025, so its awards for 2026 are unknown.",
+    );
+  });
+
+  it("says PhilGEPS holds no award for 2025, the last year of the data", () => {
+    const record = office({ years: [officeYear({ year: 2025 })] });
+    expect(officeAnswer(record, 2025)[1]).toBe(
+      "PhilGEPS holds no award from it for 2025.",
+    );
+  });
+});
+
+describe("receivedSentence with a total of 0", () => {
+  it.each([
+    {
+      label: "several years",
+      firstYear: 2019,
+      sentence:
+        "Example Trading received 1 award with no known amount from 1 office, from 2019 to 2024.",
+    },
+    {
+      label: "one year",
+      firstYear: 2024,
+      sentence:
+        "Example Trading received 1 award with no known amount from 1 office in 2024.",
+    },
+  ])("states no sum for awards of $label", ({ firstYear, sentence }) => {
+    const sum = { count: 1, total: 0 };
+    expect(
+      receivedSentence("Example Trading", sum, "1 office", firstYear, 2024),
+    ).toBe(sentence);
+  });
+});
+
+describe("projectsSentence with a total of 0", () => {
+  it.each([
+    {
+      count: 1,
+      sentence:
+        "DPWH lists 1 project with no known contract cost under a name that matches it.",
+    },
+    {
+      count: 3,
+      sentence:
+        "DPWH lists 3 projects with no known contract cost under a name that matches it.",
+    },
+  ])("states no contract cost for $count projects", ({ count, sentence }) => {
+    expect(projectsSentence(projects({ count, total: 0 }), "it")).toBe(
+      sentence,
+    );
+  });
+});
+
 describe("awardRecipients", () => {
   it.each([
     {
@@ -379,6 +483,23 @@ describe("contractorAnswer", () => {
     },
   ])("states $label in the first sentence", ({ years, sentence }) => {
     expect(contractorAnswer(contractor({ years }))[0]).toBe(sentence);
+  });
+
+  it("states no sum for a contractor with a total of 0", () => {
+    const record = contractor({
+      name: "Example Trading",
+      count: 1,
+      officeCount: 1,
+      total: 0,
+      unknownAmount: 1,
+      years: [
+        { year: 2024, total: 0, count: 1 },
+        { year: 2019, total: 0, count: 0 },
+      ],
+    });
+    expect(contractorAnswer(record)[0]).toBe(
+      "Example Trading received 1 award with no known amount from 1 office, from 2019 to 2024.",
+    );
   });
 
   it("writes one award and one office in the singular", () => {

@@ -574,6 +574,90 @@ describe("the key figures of an office", () => {
   });
 });
 
+/** Opens the office page of a year that has a budget law, no audit and these awards. */
+async function openOfficeYear(year: number, awards: AwardSummary | null) {
+  const entry: OfficeYear = {
+    year,
+    budgetLaw: 12_440_000_000,
+    audit: null,
+    awards,
+  };
+  vi.mocked(loadOffice).mockResolvedValue({ ...OFFICE, years: [entry] });
+  await openPage({
+    hash: `#/office/a-00-001/${year}`,
+    heading: `Where did this office's money go in ${year}?`,
+  });
+}
+
+describe("the office page of a year with no award", () => {
+  it.each([
+    { when: "there is no award summary", awards: null },
+    { when: "the count of awards is 0", awards: NO_AWARDS },
+  ])(
+    "shows the awards of 2026 as unknown, because the data ends in 2025, when $when",
+    async ({ awards }) => {
+      await openOfficeYear(2026, awards);
+
+      expectFigures([
+        figureOf(PAID, UNKNOWN, "assigned ₱12.4 billion"),
+        figureOf(AWARDS_POSTED, UNKNOWN, "the award data ends in 2025"),
+        figureOf(NAMED, UNKNOWN),
+        figureOf(PATTERNS, "4", "in every year"),
+      ]);
+    },
+  );
+
+  it("finds no award in 2025, the last year of the data", async () => {
+    await openOfficeYear(2025, null);
+
+    const items = figureItems();
+    expectFigure(items[1], figureOf(AWARDS_POSTED, NONE_FOUND));
+    expectFigure(items[2], figureOf(NAMED, NONE_FOUND));
+    expect(screen.getByTestId("answer").textContent).toContain(
+      "PhilGEPS holds no award from it for 2025.",
+    );
+  });
+});
+
+describe("a page of a record whose awards have no amount", () => {
+  it("never shows the sum of an office's awards as ₱0", async () => {
+    await openOffice({
+      awards: {
+        total: 0,
+        count: 3,
+        contractors: 1,
+        unnamed: 0,
+        unknownAmount: 3,
+        top: [
+          { id: "c-0000000001", name: "Luntian Builders", count: 3, total: 0 },
+        ],
+        largest: [],
+      },
+    });
+
+    expect(document.body.textContent).not.toContain("₱0");
+    expect(screen.getByTestId("answer").textContent).toContain(
+      "with no known amount",
+    );
+  });
+
+  it("never shows the sum of a contractor's awards as ₱0", async () => {
+    vi.mocked(loadContractor).mockResolvedValue({
+      ...CONTRACTOR,
+      total: 0,
+      unknownAmount: 242,
+      years: [{ year: 2024, total: 0, count: 242 }],
+      offices: CONTRACTOR.offices.map((office) => ({ ...office, total: 0 })),
+    });
+    await openPage(CONTRACTOR_PAGE);
+
+    expect(document.body.textContent).not.toContain("₱0");
+    expect(screen.getByTestId("answer").textContent).toContain(
+      "with no known amount",
+    );
+  });
+});
+
 const RECEIVED = "Awards received";
 const GAVE = "Offices that gave them";
 const DPWH = "DPWH projects";

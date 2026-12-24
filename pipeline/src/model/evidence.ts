@@ -96,6 +96,10 @@ export const UNKNOWN_REASONS = {
       "This office publishes no project progress data that the build reads.",
     whereToGet: "Ask the office for its project monitoring report.",
   },
+  projectCosts: {
+    reason: "DPWH lists no contract cost for these projects.",
+    whereToGet: "Open the projects on the DPWH transparency portal.",
+  },
   projectsYear: {
     reason: "The DPWH file holds no project of this year's programme.",
     whereToGet:
@@ -122,6 +126,12 @@ export const UNKNOWN_REASONS = {
   noAwards: {
     reason:
       "PhilGEPS holds no award from this office for this year. PhilGEPS does not hold every award.",
+    whereToGet:
+      "Ask the office's Bids and Awards Committee for its list of awards for the year.",
+  },
+  awardsYear: {
+    reason:
+      "The award data of the build ends in 2025, and this year is after it.",
     whereToGet:
       "Ask the office's Bids and Awards Committee for its list of awards for the year.",
   },

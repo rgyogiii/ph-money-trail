@@ -5,7 +5,7 @@ import {
   formatPesos,
 } from "@ph-money-trail/pipeline/model/format";
 import {
-  type AwardSummary,
+  AWARD_YEARS,
   type ContractorRecord,
   type OfficeRecord,
   type OfficeYear,
@@ -86,13 +86,19 @@ function paidFigure(entry: OfficeYear): KeyFigure {
   return paidShareFigure(null, note);
 }
 
-function awardFigures(awards: AwardSummary | null): Array<KeyFigure> {
+function awardFigures({ awards, year }: OfficeYear): Array<KeyFigure> {
   const posted = "Awards posted on PhilGEPS";
   const named = "Named contractors";
   if (awards == null || awards.count === 0) {
-    const value = "None found";
+    let value = "None found";
+    let ends: string | null = null;
+    // The budget runs one year past the award data, so that year says nothing about the office.
+    if (year > AWARD_YEARS.last) {
+      value = UNKNOWN;
+      ends = `the award data ends in ${AWARD_YEARS.last}`;
+    }
     return [
-      { label: posted, value, note: null },
+      { label: posted, value, note: ends },
       { label: named, value, note: null },
     ];
   }
@@ -118,7 +124,7 @@ export function officeFigures(
 ): Array<KeyFigure> {
   return [
     paidFigure(entry),
-    ...awardFigures(entry.awards),
+    ...awardFigures(entry),
     patternsFigure(office.flagCount, "in every year"),
   ];
 }
