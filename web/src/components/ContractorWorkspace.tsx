@@ -5,20 +5,12 @@ import {
 } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
 import { retrievedOf } from "../caseActions";
-import { caseFromContractorPart } from "../lib/caseBuilders";
-import {
-  type ContractorSelection,
-  partOf,
-  selectionKey,
-} from "../lib/contractorMap";
+import { type ContractorSelection, selectionKey } from "../lib/contractorMap";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { ContractorMap } from "./ContractorMap";
 import { ContractorTabs } from "./ContractorTabs";
-import { PanelTitle } from "./DetailsPanel";
-import { KnownAmount } from "./facts";
-import { PinToCase } from "./PinToCase";
-import { LinkNote } from "./record";
+import { PartDetails } from "./PartDetails";
 import { ButtonLink, TextLink } from "./ui";
 import { Workspace } from "./Workspace";
 
@@ -52,18 +44,19 @@ function OfficeLinks({
   );
 }
 
-/** What the panel shows for the picked step, year or office. */
-function PartDetails({
+/** The way on from the picked part: from the awards to the graph, and from an office to its page. */
+function PartLinks({
   contractor,
   selection,
-  meta,
 }: {
   contractor: ContractorRecord;
   selection: ContractorSelection;
-  meta: BuildMeta;
 }) {
-  const part = partOf(contractor, selection, retrievedOf(meta));
-  if (part == null) return null;
+  if (selection.kind === "office") {
+    return <OfficeLinks officeId={selection.id} flags={contractor.flags} />;
+  }
+  const isAwards = selection.kind === "step" && selection.id === "awards";
+  if (!isAwards || contractor.offices.length === 0) return null;
   const graph = hrefOf({
     view: "graph",
     kind: "contractor",
@@ -71,35 +64,9 @@ function PartDetails({
     year: null,
   });
   return (
-    <>
-      <PanelTitle about={part.about} title={part.title} />
-      {part.question != null && (
-        <p className="text-sm text-muted">{part.question}</p>
-      )}
-      {part.amount != null && (
-        <KnownAmount label={part.label} amount={part.amount} />
-      )}
-      {part.note != null && <p className="text-sm">{part.note}</p>}
-      {part.link != null && (
-        <p className="text-sm">
-          <LinkNote link={part.link} />
-        </p>
-      )}
-      {part.key === "awards" && contractor.offices.length > 0 && (
-        <p className="text-sm">
-          <TextLink href={graph}>See these offices as a graph</TextLink>
-        </p>
-      )}
-      {selection.kind === "office" && (
-        <OfficeLinks officeId={selection.id} flags={contractor.flags} />
-      )}
-      {part.amount != null && (
-        <PinToCase
-          make={(context) => caseFromContractorPart(contractor, part, context)}
-          meta={meta}
-        />
-      )}
-    </>
+    <p className="text-sm">
+      <TextLink href={graph}>See these offices as a graph</TextLink>
+    </p>
   );
 }
 
@@ -125,11 +92,9 @@ export function ContractorWorkspace({
         />
       )}
       details={(selection) => (
-        <PartDetails
-          contractor={contractor}
-          selection={selection}
-          meta={meta}
-        />
+        <PartDetails contractor={contractor} selection={selection} meta={meta}>
+          <PartLinks contractor={contractor} selection={selection} />
+        </PartDetails>
       )}
       tabs={<ContractorTabs contractor={contractor} meta={meta} />}
     />
