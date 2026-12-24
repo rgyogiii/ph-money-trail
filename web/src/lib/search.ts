@@ -1,4 +1,4 @@
-/** The search of the start screen. It runs in the browser over small index files. */
+/** The search for offices and contractors. It runs in the browser over small index files. */
 import {
   matchesQuery,
   searchWords,
