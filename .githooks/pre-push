@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs the push checker before a push leaves this computer.
+# The repository is public, so a pushed secret is public before the workflow on GitHub can catch it.
+# Turn the hook on once with: git config core.hooksPath .githooks
+exec bun run ci
