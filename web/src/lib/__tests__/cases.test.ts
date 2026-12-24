@@ -762,6 +762,17 @@ describe("createCaseStore", () => {
     { label: "no questions", entry: { ...caseFile(), questions: "none" } },
     { label: "no additions", entry: { ...caseFile(), additions: {} } },
     { label: "no cautions", entry: { ...caseFile(), cautions: null } },
+    { label: "a number as notes", entry: { ...caseFile(), notes: 7 } },
+    {
+      label: "a number as the updated day",
+      entry: { ...caseFile(), updated: 20261224 },
+    },
+    {
+      label: "no created day",
+      entry: { ...caseFile(), created: undefined },
+    },
+    { label: "a text as subject", entry: { ...caseFile(), subject: "office" } },
+    { label: "a null subject", entry: { ...caseFile(), subject: null } },
   ])("skips a stored entry that is $label", ({ entry }) => {
     const good = caseFile({ id: "good" });
     const store: CaseStore = createCaseStore(
