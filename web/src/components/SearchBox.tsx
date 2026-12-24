@@ -3,6 +3,8 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
+  useEffect,
+  useRef,
   useState,
 } from "react";
 import { hrefOf } from "../lib/route";
@@ -84,6 +86,35 @@ function SearchField({
 }
 
 /**
+ * The box with the suggestions, over the page. It closes when the focus lands outside the search.
+ * A blur does not tell this after a switch to another window: a visitor can come back to another part of the page.
+ */
+function Panel({ query, onClose }: { query: string; onClose(): void }) {
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function follow({ target }: globalThis.FocusEvent) {
+      const search = panel.current?.closest("search");
+      if (target instanceof Node && search?.contains(target) === false) {
+        onClose();
+      }
+    }
+    document.addEventListener("focusin", follow);
+    return () => document.removeEventListener("focusin", follow);
+  }, [onClose]);
+
+  return (
+    <div
+      ref={panel}
+      id={PANEL_ID}
+      className="absolute inset-x-0 top-full z-10 mt-2"
+    >
+      <Suggestions query={query} onStay={onClose} />
+    </div>
+  );
+}
+
+/**
  * The search for an office or a contractor. It opens the results on the start screen.
  * The large box is the main action of the start screen, and it suggests names while the visitor types.
  */
@@ -139,11 +170,7 @@ export function SearchBox({
           Search
         </Button>
       </form>
-      {showing && (
-        <div id={PANEL_ID} className="absolute inset-x-0 top-full z-10 mt-2">
-          <Suggestions query={text} onStay={() => setOpen(false)} />
-        </div>
-      )}
+      {showing && <Panel query={text} onClose={() => setOpen(false)} />}
     </search>
   );
 }

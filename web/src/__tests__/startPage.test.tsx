@@ -987,6 +987,43 @@ describe("closing the suggestions", () => {
       expect(element.isConnected).toBe(true);
     },
   );
+
+  /** Switches to another window with the suggestions open, then comes back to the page. */
+  function leaveWindowAndReturn() {
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    fireEvent.blur(box(), { relatedTarget: null });
+    hasFocus.mockRestore();
+  }
+
+  it("happens when the visitor comes back to the page on an element outside the search", async () => {
+    await suggest("sample");
+    leaveWindowAndReturn();
+    const nav = screen.getByRole("navigation", { name: "Main" });
+
+    // The browser sends no second blur to the box: only the focus arrives.
+    fireEvent.focusIn(within(nav).getByRole("link", { name: "Patterns" }));
+
+    expectClosed();
+  });
+
+  it.each([
+    { where: "the box", target: () => box() },
+    {
+      where: "the first suggestion",
+      target: () => linkIn(OFFICE_LIST, "Sample Harbor Agency"),
+    },
+  ])(
+    "does not happen when the visitor comes back to the page on $where",
+    async ({ target }) => {
+      await suggest("sample");
+      leaveWindowAndReturn();
+
+      fireEvent.focusIn(target());
+
+      expect(officeList()).not.toBeNull();
+      expect(contractorList()).not.toBeNull();
+    },
+  );
 });
 
 describe("the search box in the header of a record page", () => {
