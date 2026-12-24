@@ -1,13 +1,13 @@
 import { type ReactNode, useRef, useState } from "react";
 import { DetailsPanel } from "./DetailsPanel";
 
-/** The working part of a record's page: a map to pick from, the panel with the details, and the tabs below the map. */
+/** The working part of a record's page: a map to pick from, the panel with the details, and any tabs below the map. */
 export function Workspace<Picked>({
   first,
   keyOf,
   map,
   details,
-  tabs,
+  tabs = null,
 }: {
   /** What the panel shows before the visitor picks something. */
   first: Picked;
@@ -17,7 +17,8 @@ export function Workspace<Picked>({
   map(picked: Picked, pick: (next: Picked) => void): ReactNode;
   /** What the panel shows for the picked thing. */
   details(picked: Picked): ReactNode;
-  tabs: ReactNode;
+  /** The tabs below the map. A page without tabs leaves them out. */
+  tabs?: ReactNode;
 }) {
   const [picked, setPicked] = useState(first);
   // The panel always shows on a wide screen. On a small one it covers the page, so it waits for a click.
@@ -48,7 +49,7 @@ export function Workspace<Picked>({
       <DetailsPanel key={keyOf(picked)} open={open} onClose={close}>
         {details(picked)}
       </DetailsPanel>
-      <div className="min-w-0">{tabs}</div>
+      {tabs != null && <div className="min-w-0">{tabs}</div>}
     </div>
   );
 }

@@ -8,7 +8,10 @@ import { CaseScreen, CasesScreen } from "./screens/CaseScreens";
 import { ContractorScreen } from "./screens/ContractorScreen";
 import { FindScreen } from "./screens/FindScreen";
 import { FlagsScreen } from "./screens/FlagScreens";
-import { GraphScreen } from "./screens/GraphScreen";
+import {
+  ContractorGraphScreen,
+  OfficeGraphScreen,
+} from "./screens/GraphScreen";
 import { NoAwardsScreen } from "./screens/NoAwardsScreen";
 import { OfficeScreen } from "./screens/OfficeScreen";
 import { PlaceScreen, PlacesScreen } from "./screens/PlaceScreens";
@@ -43,7 +46,10 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
     case "flags":
       return <FlagsScreen rule={route.rule} meta={meta} />;
     case "graph":
-      return <GraphScreen kind={route.kind} id={route.id} year={route.year} />;
+      if (route.kind === "contractor") {
+        return <ContractorGraphScreen id={route.id} meta={meta} />;
+      }
+      return <OfficeGraphScreen id={route.id} year={route.year} meta={meta} />;
     case "cases":
       return <CasesScreen />;
     case "case":
@@ -59,9 +65,13 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
 export function App() {
   const route = useRoute();
   const meta = useResource("meta", loadMeta);
-  const isRecord = route.view === "office" || route.view === "contractor";
+  // The pages with a map and a details panel.
+  const isWorkspace =
+    route.view === "office" ||
+    route.view === "contractor" ||
+    route.view === "graph";
   return (
-    <Frame wide={isRecord || route.view === "start"} search={isRecord}>
+    <Frame wide={isWorkspace || route.view === "start"} search={isWorkspace}>
       {meta.status === "loading" && <Loading />}
       {meta.status === "error" && <ErrorNote message={meta.message} />}
       {meta.status === "ready" && <Screen route={route} meta={meta.data} />}
