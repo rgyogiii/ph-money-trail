@@ -7,12 +7,19 @@ import { useMemo } from "react";
 import { BudgetParts } from "../components/BudgetParts";
 import { Path } from "../components/Path";
 import { YearPicker } from "../components/Picker";
-import { Answer, ErrorNote, Loading, Missing } from "../components/ui";
+import { RecordHead } from "../components/RecordHead";
+import { ErrorNote, Loading, Missing } from "../components/ui";
 import { loadOverview } from "../data/load";
 import { useResource } from "../hooks";
 import { budgetLink } from "../lib/budgetPath";
 import {
+  paidShareFigure,
+  partCountFigure,
+  pesosOrUnknown,
+} from "../lib/keyFigures";
+import {
   agencyParts,
+  groupParts,
   overviewYears,
   receivingCount,
   startYear,
@@ -37,26 +44,38 @@ function DepartmentPage({
     () => agencyParts(file, group.id, year),
     [file, group, year],
   );
+  // The same share as on the start page, so the two pages agree.
+  const spent = useMemo(
+    () =>
+      groupParts(file, year).find((part) => part.id === group.id)?.spent ??
+      null,
+    [file, group, year],
+  );
   if (parts.length === 0) return <Missing what="department" />;
   const total = totalBudget(parts);
   const count = { all: parts.length, receiving: receivingCount(parts) };
   return (
     <>
       <Path links={[budgetLink(file, year)]} current={group.name} />
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <Answer
-          about={group.name}
-          question={`Where does its budget of ${year} go?`}
-          sentences={departmentAnswer(year, total, count, group.isFund)}
-        />
-        <YearPicker
-          year={year}
-          years={years}
-          hrefOfYear={(next) =>
-            hrefOf({ view: "department", id: group.id, year: next })
-          }
-        />
-      </div>
+      <RecordHead
+        about={group.name}
+        question={`Where does its budget of ${year} go?`}
+        figures={[
+          { label: "Budget law", value: pesosOrUnknown(total), note: null },
+          paidShareFigure(spent, null),
+          partCountFigure(count, group.isFund),
+        ]}
+        sentences={departmentAnswer(year, total, count, group.isFund)}
+        action={
+          <YearPicker
+            year={year}
+            years={years}
+            hrefOfYear={(next) =>
+              hrefOf({ view: "department", id: group.id, year: next })
+            }
+          />
+        }
+      />
       <BudgetParts
         parts={parts}
         listTitle={group.isFund ? "Every fund" : "Every agency"}

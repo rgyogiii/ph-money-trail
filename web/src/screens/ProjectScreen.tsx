@@ -6,18 +6,13 @@ import { useMemo } from "react";
 import { caseContext, openCase } from "../caseActions";
 import { UnknownNote } from "../components/facts";
 import { ProjectDetails } from "../components/ProjectDetails";
+import { RecordHead } from "../components/RecordHead";
 import { PatternList, ReportLink } from "../components/record";
-import {
-  Answer,
-  Button,
-  ErrorNote,
-  Loading,
-  Missing,
-  Section,
-} from "../components/ui";
+import { Button, ErrorNote, Loading, Missing, Section } from "../components/ui";
 import { loadProject } from "../data/load";
 import { useResource } from "../hooks";
 import { caseFromProject } from "../lib/caseBuilders";
+import { projectFigures } from "../lib/keyFigures";
 import { projectAnswer } from "../lib/sentences";
 
 function ProjectPage({
@@ -37,16 +32,17 @@ function ProjectPage({
   }
   return (
     <>
-      <Answer
+      <RecordHead
         about={project.description}
         question="What do the records say about this project?"
+        figures={projectFigures(project, flags.length)}
         sentences={projectAnswer(project)}
+        action={
+          <Button variant="primary" onClick={open}>
+            Open a case
+          </Button>
+        }
       />
-      <div>
-        <Button variant="primary" onClick={open}>
-          Open a case
-        </Button>
-      </div>
       <PatternList flags={flags} total={flags.length} meta={meta} />
       <ProjectDetails
         project={project}
