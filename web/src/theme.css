@@ -1,0 +1,149 @@
+/*
+ * The theme of the portfolio, for the apps that the portfolio shows.
+ * It follows the 60:30:10 rule with three colours.
+ * Light mode: snow white 60, midnight black 30, cobalt blue 10.
+ * Dark mode: midnight black 60, snow white 30, cobalt blue 10.
+ * `static` keeps every variable in the output, because the rules below read them with var().
+ */
+@theme static {
+  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
+
+  --color-snow: #f6f8fc;
+  --color-midnight: #0b0d17;
+  --color-cobalt: #1d3bff;
+  /* Cobalt for text on midnight. #1d3bff has 2.9:1 contrast there, and this has 6:1. */
+  --color-cobalt-bright: #6f86ff;
+
+  /* The 60 colour: the page and its surfaces. */
+  --color-surface: var(--color-snow);
+  /* The 30 colour: text and lines. */
+  --color-ink: var(--color-midnight);
+  /* The 10 colour as text, underline or outline. Fills use `cobalt` in both modes. */
+  --color-accent: var(--color-cobalt);
+
+  /* Tints of the 30 colour on the 60 colour, so no fourth colour enters the theme. */
+  --color-muted: color-mix(in srgb, var(--color-ink) 68%, var(--color-surface));
+  --color-line: color-mix(in srgb, var(--color-ink) 14%, var(--color-surface));
+  --color-panel: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+
+  /*
+   * Status colours. They mark a state (pass, review, stop) and the later
+   * series of a chart, and nothing else. They are darker and less saturated
+   * than cobalt, so cobalt stays the one accent. A status always shows its
+   * word or icon too, because colour alone does not reach every reader.
+   */
+  --color-pass: #17764c;
+  --color-review: #946200;
+  --color-stop: #c8323c;
+
+  /* A status colour as a faint fill behind its own text. */
+  --color-pass-tint: color-mix(in srgb, var(--color-pass) 12%, var(--color-surface));
+  --color-review-tint: color-mix(in srgb, var(--color-review) 12%, var(--color-surface));
+  --color-stop-tint: color-mix(in srgb, var(--color-stop) 12%, var(--color-surface));
+
+  /* Radius of the largest blocks. The smaller steps come with Tailwind. */
+  --radius-5xl: 2.5rem;
+}
+
+@layer base {
+  /*
+   * Dark mode swaps the 60 and the 30 colour. The script `theme.js` sets
+   * `data-theme` on `html` before the first paint, from the `theme` parameter
+   * of the address or else the system setting. The status colours take a
+   * lighter step, because the light-mode steps are too dark on midnight.
+   */
+  :root[data-theme="dark"] {
+    --color-surface: var(--color-midnight);
+    --color-ink: var(--color-snow);
+    --color-accent: var(--color-cobalt-bright);
+    --color-pass: #4fc48e;
+    --color-review: #d9a441;
+    --color-stop: #ff7b84;
+  }
+
+  /* Without that script the page has no `data-theme`, and it follows the system setting. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --color-surface: var(--color-midnight);
+      --color-ink: var(--color-snow);
+      --color-accent: var(--color-cobalt-bright);
+      --color-pass: #4fc48e;
+      --color-review: #d9a441;
+      --color-stop: #ff7b84;
+    }
+  }
+
+  html {
+    color-scheme: light dark;
+
+    /* Scrollbars and form controls follow the chosen mode, not the system's. */
+    &[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    &[data-theme="dark"] {
+      color-scheme: dark;
+    }
+
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Every rounded corner is a squircle where the browser supports it. Other browsers keep the round corner. */
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+
+  /*
+   * A squircle stays closer to its corner than a circle of the same radius, so at
+   * the same radius it looks almost square. A radius 1.75 times as large gives it
+   * about the roundness of the round corner, with the smoother curve.
+   */
+  @supports (corner-shape: squircle) {
+    :root {
+      --radius-xl: 1.3125rem;
+      --radius-2xl: 1.75rem;
+      --radius-3xl: 2.625rem;
+      --radius-4xl: 3.5rem;
+      --radius-5xl: 4.375rem;
+    }
+  }
+
+  /* The printed page is on white paper, in the light colours, also in dark mode. */
+  @media print {
+    :root:root {
+      --color-surface: white;
+      --color-ink: var(--color-midnight);
+      --color-accent: var(--color-cobalt);
+      --color-pass: #17764c;
+      --color-review: #946200;
+      --color-stop: #c8323c;
+      color-scheme: light;
+    }
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
