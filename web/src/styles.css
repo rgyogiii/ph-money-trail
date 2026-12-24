@@ -100,9 +100,19 @@
       font-size: var(--text-xs);
       line-height: 1rem;
     }
+  }
 
+  @container (width < 7rem) {
     & .map-paid {
       display: none;
+    }
+  }
+
+  /* The small words of a narrow box leave room for a second line, so a name shows more than "Department of". */
+  @container (width < 8rem) and (3.9rem <= height < 5rem) {
+    & .map-name {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
     }
   }
 
