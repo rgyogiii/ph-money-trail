@@ -309,6 +309,12 @@ function search(query: string) {
   fireEvent.click(screen.getByRole("button", { name: "Search" }));
 }
 
+/** Selects one step of the trail map and returns the details panel. */
+function selectStep(step: HTMLElement): HTMLElement {
+  fireEvent.click(step);
+  return screen.getByRole("complementary", { name: "Details" });
+}
+
 function storedCases(): Array<{ additions: Array<unknown> }> {
   const text = window.localStorage.getItem(CASES_KEY);
   const parsed: unknown = JSON.parse(text ?? "[]");
@@ -422,7 +428,7 @@ describe("the office budget trail", () => {
       renderAt(WATER_PAGE);
       const step = await screen.findByTestId(`step-${id}`);
 
-      const notes = within(step).getAllByTestId("unknown");
+      const notes = within(selectStep(step)).getAllByTestId("unknown");
       expect(notes).toHaveLength(1);
       const text = notes[0]?.textContent ?? "";
       expect(text.startsWith("?")).toBe(true);
@@ -437,6 +443,9 @@ describe("the office budget trail", () => {
 
     expect(within(who).queryAllByTestId("unknown")).toHaveLength(0);
     expect(who.textContent).toContain("₱1.5 million");
+    const panel = selectStep(who);
+    expect(within(panel).queryAllByTestId("unknown")).toHaveLength(0);
+    expect(panel.textContent).toContain("₱1.5 million");
   });
 
   it("never shows a missing amount as zero", async () => {
@@ -455,18 +464,23 @@ describe("the office budget trail", () => {
     const step = await screen.findByTestId("step-assigned");
 
     expect(step.textContent).toContain("₱12.4 billion");
-    expect(step.textContent).toContain("Exact figure: ₱12,440,000,000.00");
+    expect(selectStep(step).textContent).toContain(
+      "Exact figure: ₱12,440,000,000.00",
+    );
   });
 
   it("opens the source of a fact in one action", async () => {
     renderAt(AGENCY_PAGE);
     const step = await screen.findByTestId("step-assigned");
 
-    const summary = within(step).getByText("Source", { selector: "summary" });
+    // The one action is the click on the step: the source is open in the panel.
+    const summary = within(selectStep(step)).getByText("Source", {
+      selector: "summary",
+    });
     const details = summary.closest("details");
     expect(details).not.toBeNull();
     if (details == null) return;
-    fireEvent.click(summary);
+    expect(details.open).toBe(true);
 
     const source = within(details);
     expect(source.getByText("Retrieved on 2026-12-01.")).toBeTruthy();

@@ -2,7 +2,7 @@
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import { useMemo } from "react";
 
-/** One bar or column: a label and an amount in pesos. */
+/** One column: a label and an amount in pesos. */
 export interface ChartValue {
   /** The label of the mark. */
   label: string;
@@ -26,49 +26,6 @@ function largestOf(values: ReadonlyArray<ChartValue>): number {
     if (value > largest) largest = value;
   }
   return largest;
-}
-
-/** Horizontal bars from one baseline, one for each amount, each with its value in words at its end. */
-export function BarChart({
-  title,
-  values,
-}: {
-  /** What the chart compares, for a screen reader. */
-  title: string;
-  /** The amounts, in the order to show. */
-  values: ReadonlyArray<ChartValue>;
-}) {
-  const largest = useMemo(() => largestOf(values), [values]);
-  if (values.length === 0 || largest <= 0) {
-    return <p className="text-sm text-muted">No amount to draw.</p>;
-  }
-  return (
-    <div
-      role="img"
-      aria-label={`${title}: ${summaryOf(values)}`}
-      className="space-y-2"
-    >
-      {values.map((item) => (
-        <div
-          key={item.label}
-          className="grid grid-cols-[6rem_1fr] items-center gap-3 text-sm"
-          title={`${item.label}: ${formatPesos(item.value)}`}
-        >
-          <span className="text-muted">{item.label}</span>
-          <span className="flex items-center gap-2">
-            <span
-              // The bar starts at the baseline on the left, so only its right end is round.
-              className="h-3 rounded-r-sm bg-accent"
-              style={{ width: `${(item.value / largest) * 70}%`, minWidth: 2 }}
-            />
-            <span className="shrink-0 font-medium">
-              {formatPesos(item.value)}
-            </span>
-          </span>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 /** Columns from one baseline, one for each year. The value of a column shows when the pointer rests on it. */

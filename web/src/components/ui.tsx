@@ -33,6 +33,23 @@ export function Button({
   );
 }
 
+/** A button that picks one record among several. The picked one has a border in the accent colour. */
+export function SelectButton({
+  selected,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { selected: boolean }) {
+  const look = selected ? "border-accent" : "border-transparent";
+  return (
+    <button
+      type="button"
+      {...props}
+      aria-pressed={selected}
+      // A column keeps the content at the top when a taller neighbour stretches the button.
+      className={`flex h-full w-full flex-col rounded-2xl border p-3 text-left hover:bg-panel ${look}`}
+    />
+  );
+}
+
 /** A link that looks like a button, for an action that opens another screen. */
 export function ButtonLink({
   variant = "secondary",
