@@ -23,6 +23,7 @@ export function SourceNote({
   locator = null,
   method = null,
   link = null,
+  open = false,
 }: {
   source: SourceId;
   /** The day the build downloaded the source. */
@@ -33,10 +34,12 @@ export function SourceNote({
   method?: string | null;
   /** How the build linked two records, when the fact rests on a link. */
   link?: Link | null;
+  /** Shows the source at first, for a fact that the visitor already asked about. */
+  open?: boolean;
 }) {
   const info = SOURCES[source];
   return (
-    <details className="text-sm">
+    <details className="text-sm" open={open}>
       <summary className="font-medium text-accent underline">Source</summary>
       <div className="mt-2 space-y-1 rounded-xl bg-panel p-3 text-muted">
         <p>
@@ -95,19 +98,22 @@ export function UnknownNote({
   );
 }
 
-/** An amount in plain words, with the exact figure and the source one click away. */
+/** An amount in plain words, with the exact figure and the source. */
 export function AmountFact({ fact }: { fact: Fact<number> }) {
   return (
-    <div className="space-y-1">
-      <p className="text-2xl font-semibold">{formatPesos(fact.value)}</p>
-      <p className="text-sm text-muted">
-        Exact figure: {formatPesosExact(fact.value)}
-      </p>
+    <div className="space-y-3">
+      <div>
+        <p className="text-3xl font-semibold">{formatPesos(fact.value)}</p>
+        <p className="text-sm text-muted wrap-anywhere">
+          Exact figure: {formatPesosExact(fact.value)}
+        </p>
+      </div>
       <SourceNote
         source={fact.source}
         date={fact.date}
         locator={fact.locator}
         method={fact.method}
+        open
       />
     </div>
   );
