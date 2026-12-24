@@ -5,7 +5,7 @@ import {
 import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
 import { loadOfficeSearch } from "../data/load";
 import { type Resource, useContractorRows, useResource } from "../hooks";
-import { hrefOf } from "../lib/route";
+import { hrefOf, parseRoute } from "../lib/route";
 import { findRows } from "../lib/search";
 import { countOf } from "../lib/words";
 import { awardsNote } from "./SearchResults";
@@ -71,9 +71,10 @@ function statusOf(
   return "No office or contractor has these words in its name.";
 }
 
-/** A new address closes the suggestions. A link to the page that already shows changes no address, so it closes them here. */
+/** A new page closes the suggestions. A link to the page that already shows opens no new page, so it closes them here. */
 function closeOnSamePage(href: string, onStay: () => void) {
-  if (window.location.hash === href) onStay();
+  // Two addresses can name one page, for example with and without a slash at the end.
+  if (hrefOf(parseRoute(window.location.hash)) === href) onStay();
 }
 
 /** The suggestions of one kind. The whole row is the click area of its link, whose name is the record's name. */

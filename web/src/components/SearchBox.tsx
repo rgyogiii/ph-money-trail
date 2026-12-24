@@ -96,6 +96,12 @@ function Panel({ query, onClose }: { query: string; onClose(): void }) {
     return () => document.removeEventListener("focusin", follow);
   }, [onClose]);
 
+  // The followed link goes away with the box, so the field takes the focus from it.
+  function stay() {
+    panel.current?.closest("search")?.querySelector("input")?.focus();
+    onClose();
+  }
+
   return (
     <div
       ref={panel}
@@ -103,7 +109,7 @@ function Panel({ query, onClose }: { query: string; onClose(): void }) {
       // Two lists side by side need more room than the field has.
       className="absolute inset-x-0 top-full z-20 mt-2 lg:-inset-x-20"
     >
-      <Suggestions query={query} onStay={onClose} />
+      <Suggestions query={query} onStay={stay} />
     </div>
   );
 }

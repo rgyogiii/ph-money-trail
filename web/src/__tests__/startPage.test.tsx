@@ -985,6 +985,40 @@ describe("closing the suggestions", () => {
     expect(window.location.hash).toBe("#/contractor/c-0000000001");
   });
 
+  it("happens on the suggestion of the shown contractor when the address ends with a slash", async () => {
+    useRows(OFFICE_ROWS, [
+      ["c-0000000001", "SAMPLE NARRA BUILDERS", 88_500_000, 42],
+    ]);
+    renderAt("#/contractor/c-0000000001/");
+    await screen.findByTestId("answer");
+    type("sample");
+    await screen.findByRole("list", { name: CONTRACTOR_LIST });
+    const link = linkIn(CONTRACTOR_LIST, "SAMPLE NARRA BUILDERS");
+
+    fireEvent.click(link);
+    go("#/contractor/c-0000000001");
+    await navigationEnds();
+
+    expectClosed();
+  });
+
+  it("puts the focus in the box after a click on the focused suggestion of the contractor whose page shows", async () => {
+    useRows([], [["c-0000000001", "SAMPLE NARRA BUILDERS", 88_500_000, 42]]);
+    renderAt("#/contractor/c-0000000001");
+    await screen.findByTestId("answer");
+    type("sample");
+    await screen.findByRole("list", { name: CONTRACTOR_LIST });
+    const link = linkIn(CONTRACTOR_LIST, "SAMPLE NARRA BUILDERS");
+    press("ArrowDown");
+    expect(document.activeElement).toBe(link);
+
+    fireEvent.click(link);
+    await navigationEnds();
+
+    expectClosed();
+    expect(document.activeElement).toBe(box());
+  });
+
   it("keeps the focus in the box on a mouse press on the link to all results", async () => {
     await suggest("sample");
 
