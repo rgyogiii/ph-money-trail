@@ -78,9 +78,25 @@ const SCHOOL_TYPES: ReadonlySet<string> = new Set([
   "Integrated School (High School/Elementary)",
 ]);
 
+/** The method of a match by an equal name. The build leaves such an office out of the search, under its agency. */
+export const SAME_NAME_METHOD = "Same name as the budget agency";
+
 const EDUCATION_DEPARTMENT = "07";
-const SECRETARY = "OFFICE OF THE SECRETARY";
 const MIN_ACRONYM = 3;
+
+/** The names the budget law gives the central office of a department, as loose keys. */
+const CENTRAL_OFFICE_NAMES: ReadonlySet<string> = new Set([
+  "OFFICE OF THE SECRETARY",
+  "OFFICE OF THE SECRETARY PROPER",
+]);
+
+/**
+ * Tells whether a budget agency is the central office of its department.
+ * Every department has one, so its own name says nothing: it stands for the department's name.
+ */
+export function isCentralOffice(agency: BudgetAgency): boolean {
+  return CENTRAL_OFFICE_NAMES.has(looseKey(agency.name));
+}
 
 /**
  * Says what kind of office a name is. PhilGEPS states the kind in its newer exports.
@@ -148,7 +164,7 @@ export function buildAgencyIndex(
   for (let i = 0, len = agencies.length; i < len; i++) {
     const agency = agencies[i];
     if (agency == null) continue;
-    const isSecretary = looseKey(agency.name) === SECRETARY;
+    const isSecretary = isCentralOffice(agency);
     const parts = splitAcronym(
       isSecretary ? agency.departmentName : agency.name,
     );
@@ -191,7 +207,7 @@ export function matchAgency(
   if (same != null) {
     return {
       agency: same,
-      link: { method: "Same name as the budget agency", score: 1 },
+      link: { method: SAME_NAME_METHOD, score: 1 },
     };
   }
 

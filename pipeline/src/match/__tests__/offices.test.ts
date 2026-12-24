@@ -3,6 +3,7 @@ import {
   type BudgetAgency,
   buildAgencyIndex,
   classifyOffice,
+  isCentralOffice,
   matchAgency,
 } from "../offices";
 
@@ -362,5 +363,70 @@ describe("matchAgency", () => {
         type: "Elementary",
       }),
     ).toBeNull();
+  });
+});
+
+const DEFENSE = "Department of Example Defense (DED)";
+
+const defenseOffice: BudgetAgency = {
+  id: "17-001",
+  name: "Office of the Secretary - Proper",
+  departmentId: "17",
+  departmentName: DEFENSE,
+};
+
+describe("isCentralOffice", () => {
+  it.each([
+    { name: "Office of the Secretary", expected: true },
+    { name: "OFFICE OF THE SECRETARY", expected: true },
+    { name: "Office of the Secretary - Proper", expected: true },
+    { name: "office of the secretary, proper.", expected: true },
+    { name: "Office of the Secretary of Example", expected: false },
+    { name: "Example Arsenal", expected: false },
+  ])("returns $expected for the agency $name", ({ name, expected }) => {
+    expect(isCentralOffice({ ...defenseOffice, name })).toBe(expected);
+  });
+});
+
+describe("matchAgency with a central office named Proper", () => {
+  const index = buildAgencyIndex([defenseOffice]);
+
+  it.each([
+    {
+      name: "DEPARTMENT OF EXAMPLE DEFENSE - PROCUREMENT UNIT",
+      link: STARTS_WITH_NAME,
+    },
+    { name: "Department of Example Defense", link: SAME_NAME },
+    { name: "DED REGION 2", link: STARTS_WITH_ACRONYM },
+  ])("links $name to the department's central office", ({ name, link }) => {
+    expect(matchAgency(index, { name, type: null })).toEqual({
+      agency: defenseOffice,
+      link,
+    });
+  });
+
+  it("returns null for the agency's own name without its department", () => {
+    expect(
+      matchAgency(index, {
+        name: "OFFICE OF THE SECRETARY - PROPER",
+        type: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("links a public school to the education department's central office", () => {
+    const learningOffice: BudgetAgency = {
+      id: "07-001",
+      name: "Office of the Secretary - Proper",
+      departmentId: "07",
+      departmentName: "Department of Example Learning (DEL)",
+    };
+
+    expect(
+      matchAgency(buildAgencyIndex([learningOffice]), {
+        name: "Example Elementary School",
+        type: "Elementary",
+      })?.agency,
+    ).toEqual(learningOffice);
   });
 });
