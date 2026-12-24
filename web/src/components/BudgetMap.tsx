@@ -3,7 +3,7 @@ import {
   formatPesos,
 } from "@ph-money-trail/pipeline/model/format";
 import { type MouseEvent, type ReactNode } from "react";
-import { type BudgetMapLayout } from "../lib/budgetMap";
+import { type BudgetMapLayout, type MapShape } from "../lib/budgetMap";
 import { type BudgetPart } from "../lib/overview";
 import { type Box } from "../lib/treemap";
 import { PaidBar } from "./bars";
@@ -70,13 +70,17 @@ function PartBox({ part, box }: { part: BudgetPart; box: Box }) {
 /** The largest parts of a budget as boxes, whose areas follow the budgets, with one box for the rest. */
 export function BudgetMap({
   layout,
+  shape,
   onMore,
 }: {
   layout: BudgetMapLayout;
+  /** The shape that the layout was made for. */
+  shape: MapShape;
   /** Moves to the full list. */
   onMore(): void;
 }) {
   const { boxes, rest } = layout;
+  const height = shape === "tall" ? "h-[36rem]" : "h-[28rem]";
 
   function showRest(event: MouseEvent) {
     // The list is on this page, so the address stays.
@@ -85,7 +89,7 @@ export function BudgetMap({
   }
 
   return (
-    <ul aria-label="Map of the budget" className="relative -m-0.5 h-[28rem]">
+    <ul aria-label="Map of the budget" className={`relative -m-0.5 ${height}`}>
       {boxes.map(({ part, box }) => (
         <PartBox key={part.id} part={part} box={box} />
       ))}

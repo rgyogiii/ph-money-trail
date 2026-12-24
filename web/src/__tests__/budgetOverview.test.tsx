@@ -10,6 +10,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +41,8 @@ const DEPARTMENT_HEADING = "Where does its budget of 2024 go?";
 const FUND_SENTENCE =
   "These are funds and not offices: the budget law files them under the code of another department.";
 const BILLION = 1_000_000_000;
+/** The width of the window in jsdom. */
+const START_WIDTH = window.innerWidth;
 
 function budgetHeading(year: number): string {
   return `Where does the national budget of ${year} go?`;
@@ -254,7 +257,34 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  setWidth(START_WIDTH);
 });
+
+function setWidth(width: number) {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    writable: true,
+    value: width,
+  });
+}
+
+/** Changes the width of the window as a visitor does: the new width, then the `resize` event. */
+function resizeTo(width: number) {
+  act(() => {
+    setWidth(width);
+    window.dispatchEvent(new Event("resize"));
+  });
+}
+
+/** A length of the box that holds a link of the map, in percent of the map. */
+function boxLength(
+  anchor: HTMLElement,
+  property: "left" | "top" | "width" | "height",
+): number {
+  const item = anchor.closest("li");
+  if (item == null) throw new Error("the link is in no box");
+  return Number.parseFloat(item.style.getPropertyValue(property));
+}
 
 function visit(hash: string) {
   window.history.replaceState(null, "", hash);
@@ -703,6 +733,104 @@ describe("the map of the budget", () => {
     expect(
       row(ALL_GROUPS, "Department of Alpha Affairs").textContent,
     ).toContain("125% paid out");
+  });
+});
+
+describe("the map of the budget by the width of the window", () => {
+  // The sum is 886 billion. A tall map needs 35.44 billion for a box, so the part of 30 billion joins the rest.
+  const NARROW_REST = "6 more: ₱76 billion. Go to the full list";
+  const BROAD_REST = "5 more: ₱46 billion. Go to the full list";
+
+  it("shows the heading and only the parts of 4% or more at 375 pixels", async () => {
+    setWidth(375);
+    await openMap("#/");
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: MAP_HEADING }),
+    ).toBeTruthy();
+    expect(linksIn(MAP)).toHaveLength(9);
+    const map = list(MAP).textContent ?? "";
+    expect(map).toContain(fillerName("12"));
+    expect(map).not.toContain(fillerName("13"));
+    const rest = mapLink(NARROW_REST);
+    expect(boxLength(rest, "left")).toBeCloseTo(0, 6);
+    expect(boxLength(rest, "width")).toBeCloseTo(100, 6);
+    expect(boxLength(rest, "height")).toBeCloseTo(10, 6);
+    expect(boxLength(rest, "top")).toBeCloseTo(90, 6);
+  });
+
+  it.each([
+    { width: 639, links: 9, rest: NARROW_REST },
+    { width: 640, links: 10, rest: BROAD_REST },
+    { width: 1023, links: 10, rest: BROAD_REST },
+    { width: 1024, links: 10, rest: BROAD_REST },
+  ])("has $links links at $width pixels", async ({ width, links, rest }) => {
+    setWidth(width);
+    await openMap("#/");
+
+    expect(linksIn(MAP)).toHaveLength(links);
+    expect(mapLink(rest)).toBeTruthy();
+  });
+
+  // Four equal parts stand in a row on a wide map, and in two rows of two on a medium map.
+  it.each([
+    { width: 640, height: 50 },
+    { width: 1023, height: 50 },
+    { width: 1024, height: 100 },
+  ])(
+    "gives four equal parts boxes of $height% of the height at $width pixels",
+    async ({ width, height }) => {
+      setWidth(width);
+      vi.mocked(loadOverview).mockResolvedValue(overviewOf(equalBudgets(4)));
+      await openMap("#/");
+
+      for (const anchor of linksIn(MAP)) {
+        expect(boxLength(anchor, "height")).toBeCloseTo(height, 6);
+      }
+    },
+  );
+
+  it("follows the window when its width changes", async () => {
+    await openMap("#/");
+    expect(linksIn(MAP)).toHaveLength(10);
+
+    resizeTo(375);
+
+    // The hook can subscribe to `resize` after the map appears. It then reads the width as it subscribes, so wait.
+    await waitFor(() => expect(linksIn(MAP)).toHaveLength(9));
+    expect(mapLink(NARROW_REST)).toBeTruthy();
+
+    resizeTo(1024);
+
+    await waitFor(() => expect(linksIn(MAP)).toHaveLength(10));
+    expect(mapLink(BROAD_REST)).toBeTruthy();
+  });
+
+  it("leaves out the map at 375 pixels when only one part reaches 4%", async () => {
+    setWidth(375);
+    vi.mocked(loadOverview).mockResolvedValue(overviewOf([97, 3]));
+    await openList("#/", ALL_GROUPS);
+
+    expect(screen.queryByRole("list", { name: MAP })).toBeNull();
+    expect(screen.queryByRole("heading", { name: MAP_HEADING })).toBeNull();
+    expect(linksIn(ALL_GROUPS)).toHaveLength(2);
+  });
+
+  it.each([375, 800, 1024])(
+    "keeps every part in the list below the map at %d pixels",
+    async (width) => {
+      setWidth(width);
+      await openMap("#/");
+
+      expect(linksIn(ALL_GROUPS)).toHaveLength(16);
+    },
+  );
+
+  it("does not hide the map on a small screen", async () => {
+    setWidth(375);
+    await openMap("#/");
+
+    expect(list(MAP).closest('[class~="max-lg:hidden"]')).toBeNull();
   });
 });
 

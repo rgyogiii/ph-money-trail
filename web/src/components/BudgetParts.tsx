@@ -1,6 +1,7 @@
 /** The parts of a budget at a glance: a map of the largest ones, then a list of every one. */
 import { formatPercent } from "@ph-money-trail/pipeline/model/format";
 import { useMemo, useRef } from "react";
+import { useMapShape } from "../hooks";
 import { layOutMap } from "../lib/budgetMap";
 import { pesosOrUnknown } from "../lib/keyFigures";
 import { type BudgetPart } from "../lib/overview";
@@ -39,23 +40,22 @@ export function BudgetParts({
   tagFunds?: boolean;
 }) {
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const layout = useMemo(() => layOutMap(parts), [parts]);
+  const shape = useMapShape();
+  const layout = useMemo(() => layOutMap(parts, shape), [parts, shape]);
   return (
     <>
       {layout != null && (
-        // On a narrow screen most boxes have no room for a name, so the list below stands alone there.
-        <div className="max-lg:hidden">
-          <Section title="The budget as a map">
-            <p className="text-sm text-muted">
-              A larger box is a larger budget. The bar in a box shows how much
-              of its assigned money was paid out. Click a box to go deeper.
-            </p>
-            <BudgetMap
-              layout={layout}
-              onMore={() => listHeading.current?.focus()}
-            />
-          </Section>
-        </div>
+        <Section title="The budget as a map">
+          <p className="text-sm text-muted">
+            A larger box is a larger budget. The bar in a box shows how much of
+            its assigned money was paid out. Click a box to go deeper.
+          </p>
+          <BudgetMap
+            layout={layout}
+            shape={shape}
+            onMore={() => listHeading.current?.focus()}
+          />
+        </Section>
       )}
       <section className="space-y-3">
         <h2

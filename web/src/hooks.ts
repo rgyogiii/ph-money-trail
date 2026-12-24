@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { loadContractorIndex, loadContractorShard } from "./data/load";
+import { type MapShape } from "./lib/budgetMap";
 import { parseRoute, type Route } from "./lib/route";
 import { pickShard } from "./lib/search";
 
@@ -78,6 +79,22 @@ function followHash(change: () => void): () => void {
 export function useRoute(): Route {
   const hash = useSyncExternalStore(followHash, () => window.location.hash);
   return useMemo(() => parseRoute(hash), [hash]);
+}
+
+function followWidth(change: () => void): () => void {
+  window.addEventListener("resize", change);
+  return () => window.removeEventListener("resize", change);
+}
+
+/** The shape at the width of the window. The two limits are the breakpoints `lg` and `sm` of Tailwind. */
+function shapeOfWindow(): MapShape {
+  if (window.innerWidth >= 1024) return "wide";
+  return window.innerWidth >= 640 ? "medium" : "tall";
+}
+
+/** The shape of the budget map that fits the window. It changes when the width of the window passes a limit. */
+export function useMapShape(): MapShape {
+  return useSyncExternalStore(followWidth, shapeOfWindow);
 }
 
 /**
