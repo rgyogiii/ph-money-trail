@@ -16,15 +16,19 @@ function deviceStorage(): CaseStorage {
   const memory = new Map<string, string>();
   return {
     getItem(key) {
+      // A save that the browser refused is in memory, and it is newer than what the browser holds.
+      const kept = memory.get(key);
+      if (kept != null) return kept;
       try {
         return window.localStorage.getItem(key);
       } catch {
-        return memory.get(key) ?? null;
+        return null;
       }
     },
     setItem(key, value) {
       try {
         window.localStorage.setItem(key, value);
+        memory.delete(key);
       } catch {
         memory.set(key, value);
       }
