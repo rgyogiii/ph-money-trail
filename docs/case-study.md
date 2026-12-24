@@ -35,7 +35,7 @@ Measured on 2026-12-24, on one Mac, from the files of that day.
 | Contractors after grouping the spellings | 118,278 |
 | DPWH projects | 248,421 |
 | DPWH projects linked to a budget line | 58,243 |
-| Patterns that the rules found | 9,621 |
+| Patterns that the rules found | 9,515 |
 | Time of one build | 4 to 12 minutes |
 | Result files | 2,767 files, 1.64 GB, the largest 2.9 MB |
 
