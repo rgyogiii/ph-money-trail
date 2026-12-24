@@ -217,6 +217,11 @@ function isCaseFile(value: unknown): value is CaseFile {
   return (
     typeof entry.id === "string" &&
     typeof entry.title === "string" &&
+    typeof entry.created === "string" &&
+    typeof entry.updated === "string" &&
+    typeof entry.notes === "string" &&
+    typeof entry.subject === "object" &&
+    entry.subject !== null &&
     Array.isArray(entry.facts) &&
     Array.isArray(entry.questions) &&
     Array.isArray(entry.additions) &&
