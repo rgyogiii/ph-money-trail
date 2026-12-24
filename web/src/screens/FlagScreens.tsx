@@ -56,14 +56,11 @@ function RuleList() {
           `${countOf(RULE_OPTIONS.length, "rule")} read the records, and they found ${countOf(all, "pattern")}. A pattern is something to look at, not a finding: ${PATTERN_NOTICE}`,
         ]}
       />
-      <ul className="space-y-3">
+      <ul className="grid gap-4 lg:grid-cols-2">
         {FLAG_RULE_IDS.map((id) => {
           const rule = FLAG_RULES[id];
           return (
-            <li
-              key={id}
-              className="space-y-2 rounded-2xl border border-line p-4"
-            >
+            <li key={id} className="card space-y-2 p-4">
               <p className="flex flex-wrap items-center gap-2">
                 <Tag tone="review">Pattern</Tag>
                 {rule.enabled ? (
@@ -171,7 +168,7 @@ function RuleFlags({ rule, meta }: { rule: FlagRuleId; meta: BuildMeta }) {
         question="Which patterns did this rule find?"
         sentences={[answer, PATTERN_NOTICE]}
       />
-      <p className="text-sm">How the rule works: {info.definition}</p>
+      <p className="max-w-3xl text-sm">How the rule works: {info.definition}</p>
       <FlagFilters
         rule={rule}
         year={year}
@@ -181,20 +178,22 @@ function RuleFlags({ rule, meta }: { rule: FlagRuleId; meta: BuildMeta }) {
           setLimit(FIRST_FLAGS);
         }}
       />
-      {shown.map((flag) => (
-        <PatternCard
-          key={flag.id}
-          flag={flag}
-          retrieved={retrieved}
-          action={
-            <Button
-              onClick={() => openCase(caseFromFlag(flag, caseContext(meta)))}
-            >
-              Open a case
-            </Button>
-          }
-        />
-      ))}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {shown.map((flag) => (
+          <PatternCard
+            key={flag.id}
+            flag={flag}
+            retrieved={retrieved}
+            action={
+              <Button
+                onClick={() => openCase(caseFromFlag(flag, caseContext(meta)))}
+              >
+                Open a case
+              </Button>
+            }
+          />
+        ))}
+      </div>
       {chosen.length > shown.length && (
         <Button onClick={() => setLimit(limit + 50)}>Show more patterns</Button>
       )}

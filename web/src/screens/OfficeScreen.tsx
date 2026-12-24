@@ -66,13 +66,11 @@ function OfficePage({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="max-w-3xl">
-          <Answer
-            about={office.name}
-            question={`Where did this office's money go in ${year}?`}
-            sentences={officeAnswer(office, year)}
-          />
-        </div>
+        <Answer
+          about={office.name}
+          question={`Where did this office's money go in ${year}?`}
+          sentences={officeAnswer(office, year)}
+        />
         <OfficeActions office={office} year={year} meta={meta} />
       </div>
       <OfficeWorkspace office={office} entry={entry} meta={meta} />

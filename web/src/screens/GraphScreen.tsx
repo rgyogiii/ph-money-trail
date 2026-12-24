@@ -40,13 +40,11 @@ function GraphTop({
   const others = kind === "office" ? "contractors" : "offices";
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="max-w-3xl">
-        <Answer
-          about={name}
-          question={`Which ${others} is this ${kind} linked to?`}
-          sentences={[graphAnswer(name, kind, shown, year)]}
-        />
-      </div>
+      <Answer
+        about={name}
+        question={`Which ${others} is this ${kind} linked to?`}
+        sentences={[graphAnswer(name, kind, shown, year)]}
+      />
       <ButtonLink href={href}>Back to the page of this {kind}</ButtonLink>
     </div>
   );

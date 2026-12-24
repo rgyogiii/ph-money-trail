@@ -6,7 +6,7 @@ import {
 } from "@ph-money-trail/pipeline/model/records";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
-import { Detail } from "./facts";
+import { Detail, DetailList } from "./facts";
 import { LinkNote } from "./record";
 import { RecordList, Section, Tag, TextLink } from "./ui";
 
@@ -71,7 +71,7 @@ export function OfficeAbout({
   const place = office.place;
   return (
     <Section title="About this record">
-      <dl>
+      <DetailList>
         <Detail label="Kind of office">
           <Tag>{OFFICE_KINDS[office.kind]}</Tag>
           <LinkNote link={office.kindLink} />
@@ -96,7 +96,7 @@ export function OfficeAbout({
             so no year above counts them.
           </Detail>
         )}
-      </dl>
+      </DetailList>
     </Section>
   );
 }

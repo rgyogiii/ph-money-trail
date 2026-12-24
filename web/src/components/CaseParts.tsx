@@ -11,7 +11,7 @@ import { Button, Section } from "./ui";
 
 /** The classes of a text field of a case file. */
 const CASE_FIELD =
-  "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink";
+  "w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink";
 
 const CONFIDENCE_OPTIONS = [
   { id: "confirmed", title: CONFIDENCE.confirmed },
@@ -37,7 +37,7 @@ function Question({
   const [text, setText] = useState(question.answer ?? "");
   const saved = (question.answer ?? "") === text.trim();
   return (
-    <li className="space-y-2 rounded-2xl border border-dashed border-line p-4">
+    <li className="card space-y-2 border-dashed p-4">
       <p className="font-medium">
         <span aria-hidden="true">? </span>
         {question.text}
@@ -117,10 +117,7 @@ function AdditionForm({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="space-y-3 rounded-2xl border border-line p-4"
-    >
+    <form onSubmit={submit} className="card space-y-3 p-4">
       <label className="block space-y-1 text-sm">
         <span className="font-medium">What you found</span>
         <textarea
@@ -189,7 +186,7 @@ function Addition({
   onRemove(): void;
 }) {
   return (
-    <li className="space-y-1 rounded-2xl border border-line p-4 text-sm">
+    <li className="card space-y-1 p-4 text-sm">
       <p className="wrap-anywhere">{addition.text}</p>
       <p className="text-muted wrap-anywhere">Source: {addition.citation}</p>
       <p className="text-muted">

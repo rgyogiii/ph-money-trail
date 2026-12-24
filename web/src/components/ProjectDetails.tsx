@@ -5,7 +5,7 @@ import {
 import { type ProjectRecord } from "@ph-money-trail/pipeline/model/records";
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
-import { Detail, NotStated, SourceNote } from "./facts";
+import { Detail, DetailList, NotStated, SourceNote } from "./facts";
 import { LinkNote } from "./record";
 import { Section, TextLink } from "./ui";
 
@@ -102,7 +102,7 @@ export function ProjectDetails({
   const progress = project.progress == null ? null : `${project.progress}%`;
   return (
     <Section title="What the project data states">
-      <dl>
+      <DetailList>
         <Detail label="Contract id">{project.id}</Detail>
         <Detail label="Contract cost">{stated(cost)}</Detail>
         <Detail label="Contractor">
@@ -132,7 +132,7 @@ export function ProjectDetails({
         <Detail label="Bidders that DPWH lists">
           {stated(project.bidders)}
         </Detail>
-      </dl>
+      </DetailList>
       <SourceNote
         source="dpwh"
         date={retrieved}

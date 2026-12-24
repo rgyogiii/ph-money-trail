@@ -1,3 +1,44 @@
 @import "tailwindcss";
 @import "./theme.css";
 @import "@fontsource-variable/mona-sans/wdth.css";
+
+/* What this application adds to the theme of the portfolio. `theme.css` stays a copy, so nothing is added there. */
+@theme static {
+  /* The fill of a card. It is lighter than the page, so a card stands out from it in both modes. */
+  --color-card: #ffffff;
+}
+
+@layer base {
+  :root[data-theme="dark"] {
+    --color-card: #171922;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --color-card: #171922;
+    }
+  }
+
+  /* `theme.css` enlarges the radii from `xl` up for squircles. The two small ones need the same 1.75 times. */
+  @supports (corner-shape: squircle) {
+    :root {
+      --radius-sm: 0.4375rem;
+      --radius-lg: 0.875rem;
+    }
+  }
+
+  @media print {
+    :root:root {
+      --color-card: white;
+    }
+  }
+}
+
+/* The one box of the application. A card has the radius `2xl`, and every control inside or outside it has `xl`. */
+@utility card {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  background-color: var(--color-card);
+  /* The faint fill is mixed with the page. On a card it needs the card's own colour, or it does not show in dark mode. */
+  --color-panel: color-mix(in srgb, var(--color-ink) 5%, var(--color-card));
+}

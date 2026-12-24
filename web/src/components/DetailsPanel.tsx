@@ -48,7 +48,7 @@ export function DetailsPanel({
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
-      className={`space-y-4 overflow-y-auto border-line bg-surface p-5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-[75dvh] max-lg:rounded-t-3xl max-lg:border-t max-lg:shadow-2xl lg:sticky lg:top-6 lg:row-span-2 lg:max-h-[calc(100dvh-3rem)] lg:rounded-3xl lg:border ${open ? "" : "max-lg:hidden"}`}
+      className={`card space-y-4 overflow-y-auto p-5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-[75dvh] max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:shadow-2xl lg:sticky lg:top-6 lg:row-span-2 lg:max-h-[calc(100dvh-3rem)] ${open ? "" : "max-lg:hidden"}`}
     >
       <div className="flex justify-end lg:hidden">
         <button
@@ -160,6 +160,7 @@ function ContractorRecordParts({ id, meta }: { id: string; meta: BuildMeta }) {
             Offices that gave it the most
           </h3>
           <RecordList
+            inCard
             empty="No office."
             rows={record.offices.slice(0, OFFICES_SHOWN).map((office) => ({
               key: office.id,

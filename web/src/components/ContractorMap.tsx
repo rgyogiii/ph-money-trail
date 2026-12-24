@@ -95,7 +95,7 @@ export function ContractorMap({
   const { years, total } = contractor;
   const offices = contractor.offices.slice(0, MAP_OFFICES);
   return (
-    <section className="space-y-5 rounded-3xl border border-line p-4 sm:p-5">
+    <section className="card space-y-5 p-4 sm:p-5">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Where its money came from</h2>
         <p className="text-sm text-muted">

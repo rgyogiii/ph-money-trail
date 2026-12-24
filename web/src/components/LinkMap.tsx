@@ -154,7 +154,7 @@ export function LinkMap<Row extends LinkRow>({
   );
   const hasUnknown = rows.some((row) => row.total <= 0);
   return (
-    <section className="space-y-5 rounded-3xl border border-line p-4 sm:p-5">
+    <section className="card space-y-5 p-4 sm:p-5">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{title}</h2>
         {together != null && <p className="text-sm text-muted">{together}</p>}
@@ -169,7 +169,7 @@ export function LinkMap<Row extends LinkRow>({
         )}
       </div>
       <div className="grid grid-cols-[2rem_minmax(0,1fr)] text-sm sm:grid-cols-[minmax(0,10rem)_minmax(4rem,1fr)_minmax(0,3fr)]">
-        <p className="self-center rounded-2xl bg-panel p-3 font-semibold wrap-anywhere max-sm:col-span-2">
+        <p className="self-center rounded-xl bg-panel p-3 font-semibold wrap-anywhere max-sm:col-span-2">
           {name}
         </p>
         <div className="relative">

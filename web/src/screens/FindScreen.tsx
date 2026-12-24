@@ -79,7 +79,7 @@ export function FindScreen({ kind }: { kind: "office" | "contractor" }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={texts.label}
-          className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-ink"
+          className="w-full max-w-3xl rounded-xl border border-line bg-card px-3 py-2 text-ink"
         />
         <SearchHint query={query} />
       </div>

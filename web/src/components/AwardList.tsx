@@ -90,7 +90,7 @@ export function AwardList({
   const shown = rows.slice(0, limit);
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="card divide-y divide-line px-4 py-1">
         {shown.map((row, index) => (
           <AwardItem key={row[0]} row={row} from={office?.[index] ?? null} />
         ))}
