@@ -1,0 +1,86 @@
+[
+  { "a": "Luntian Builders", "b": "LUNTIAN  BUILDERS.", "label": "same" },
+  {
+    "a": "Luntian Builders Corp.",
+    "b": "Luntian Builders Corporation",
+    "label": "same"
+  },
+  {
+    "a": "M.H.T. Trading & Supply, Inc.",
+    "b": "MHT Trading and Supply Incorporated",
+    "label": "same"
+  },
+  {
+    "a": "Bagwis Pharma Co., Ltd.",
+    "b": "Bagwis Pharma Company Limited",
+    "label": "same"
+  },
+  {
+    "a": "Dalisay-Ramos Enterprises",
+    "b": "Dalisay Ramos Enterprises",
+    "label": "same"
+  },
+  {
+    "a": "Tala't Tanglaw Printing",
+    "b": "Talat Tanglaw Printing",
+    "label": "same"
+  },
+  {
+    "a": "M H T Const. & Supply",
+    "b": "MHT Construction and Supplies, Inc.",
+    "label": "possible"
+  },
+  {
+    "a": "Luntian Bldrs.",
+    "b": "The Luntian Builders Co.",
+    "label": "possible"
+  },
+  {
+    "a": "Sinag Gen. Mdse.",
+    "b": "Sinag General Merchandise",
+    "label": "possible"
+  },
+  {
+    "a": "Kalinaw Trdg. and Svcs.",
+    "b": "Kalinaw Trading & Services Inc.",
+    "label": "possible"
+  },
+  {
+    "a": "Bantayog Devt. Corp.",
+    "b": "Bantayog Development Corporation",
+    "label": "possible"
+  },
+  {
+    "a": "Habagat Construction and Supply",
+    "b": "Habagat Construction & Suply",
+    "label": "possible"
+  },
+  {
+    "a": "Amihan Office Solutions Phils.",
+    "b": "Amihan Office Solutions Philippines, Inc.",
+    "label": "possible"
+  },
+  {
+    "a": "Luntian Builders",
+    "b": "Mabini Hardware Trading",
+    "label": "different"
+  },
+  { "a": "Luntian Builders", "b": "Luntian Pharmacy", "label": "different" },
+  {
+    "a": "Sinag General Merchandise",
+    "b": "Sinag Medical Supply",
+    "label": "different"
+  },
+  {
+    "a": "Habagat Construction",
+    "b": "Amihan Construction",
+    "label": "different"
+  },
+  {
+    "a": "Kalinaw Trading",
+    "b": "Kalinaw Printing Press",
+    "label": "different"
+  },
+  { "a": "Bagwis Pharma", "b": "Bagwis Security Agency", "label": "different" },
+  { "a": "MHT Trading", "b": "MRT Trading", "label": "different" }
+]

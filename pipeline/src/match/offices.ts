@@ -1,0 +1,240 @@
+import { type Link, type OfficeKind } from "../model/records";
+import { looseKey, nameKey } from "./normalize";
+
+/** What PhilGEPS states about one office. `group` and `type` exist only in the exports with 46 columns. */
+export interface OfficeInput {
+  /** The office's name. */
+  name: string;
+  /** The grouped organization type, for example "Local Government Units (LGU)". */
+  group: string | null;
+  /** The organization type, for example "Barangay". */
+  type: string | null;
+}
+
+/** One agency of the national budget. */
+export interface BudgetAgency {
+  /** The id in the Budget API, for example `07-001`. */
+  id: string;
+  /** The agency's name in the budget. */
+  name: string;
+  /** The department's code. */
+  departmentId: string;
+  /** The department's name, with its acronym in brackets. */
+  departmentName: string;
+}
+
+/** The match names and acronyms of the budget agencies. `buildAgencyIndex` makes it. */
+export interface AgencyIndex {
+  /** Each match name with its agency. An ambiguous name is left out. */
+  names: ReadonlyMap<string, BudgetAgency>;
+  /** The match names, longest first, so the longest prefix wins. */
+  namesByLength: ReadonlyArray<string>;
+  /** Each acronym of 3 or more characters with its agency. An ambiguous acronym is left out. */
+  acronyms: ReadonlyMap<string, BudgetAgency>;
+  /** The agency that stands for the Department of Education, which public schools belong to. */
+  education: BudgetAgency | null;
+}
+
+const PUBLISHED_KINDS: Readonly<Record<string, OfficeKind>> = {
+  "National Government Agencies (NGA)": "national-agency",
+  "State Universities and Colleges (SUC)": "state-university",
+  "Government Owned and Controlled Corporations (GOCC)":
+    "government-corporation",
+  "Local Government Units (LGU)": "local-government",
+};
+
+const PUBLISHED_LINK: Link = {
+  method: "PhilGEPS states the kind of office",
+  score: 1,
+};
+const NAME_LINK: Link = { method: "Read from the office's name", score: 0.7 };
+const NO_KIND_LINK: Link = {
+  method: "The data does not state the kind",
+  score: 0,
+};
+
+/** The name rules, in the order they are tried. A barangay's name often also names its city, so it comes first. */
+const NAME_RULES: ReadonlyArray<{ kind: OfficeKind; pattern: RegExp }> = [
+  { kind: "barangay", pattern: /(^|[^A-Z0-9])(BARANGAY|BRGY)([^A-Z0-9]|$)/ },
+  {
+    kind: "local-government",
+    pattern:
+      /^(CITY OF |MUNICIPALITY OF |PROVINCE OF |CITY GOVERNMENT|MUNICIPAL GOVERNMENT|PROVINCIAL GOVERNMENT)|(^|[^A-Z0-9])LGU([^A-Z0-9]|$)|LOCAL GOVERNMENT UNIT/,
+  },
+  {
+    kind: "state-university",
+    pattern:
+      /STATE UNIVERSITY|STATE COLLEGE|UNIVERSITY OF THE PHILIPPINES|POLYTECHNIC/,
+  },
+  {
+    kind: "national-agency",
+    pattern: /^(DEPARTMENT OF |BUREAU OF |COMMISSION ON |OFFICE OF THE )/,
+  },
+];
+
+const SCHOOL_TYPES: ReadonlySet<string> = new Set([
+  "Elementary",
+  "High School",
+  "Integrated School (High School/Elementary)",
+]);
+
+const EDUCATION_DEPARTMENT = "07";
+const SECRETARY = "OFFICE OF THE SECRETARY";
+const MIN_ACRONYM = 3;
+
+/**
+ * Says what kind of office a name is. PhilGEPS states the kind in its newer exports.
+ * For an office that is only in the older exports, the kind is read from the name, with a lower score.
+ */
+export function classifyOffice(input: OfficeInput): {
+  kind: OfficeKind;
+  link: Link;
+} {
+  const published = input.group == null ? null : PUBLISHED_KINDS[input.group];
+  if (published != null) {
+    const isBarangay =
+      published === "local-government" && input.type === "Barangay";
+    return { kind: isBarangay ? "barangay" : published, link: PUBLISHED_LINK };
+  }
+  const key = nameKey(input.name);
+  for (let i = 0, len = NAME_RULES.length; i < len; i++) {
+    const rule = NAME_RULES[i];
+    if (rule?.pattern.test(key) === true) {
+      return { kind: rule.kind, link: NAME_LINK };
+    }
+  }
+  return { kind: "unclassified", link: NO_KIND_LINK };
+}
+
+/** Splits "Department of Education (DepEd)" into the name and the acronym in the last pair of brackets. */
+function splitAcronym(text: string): { name: string; acronym: string | null } {
+  const match = /^(.*)\(([^()]*)\)\s*$/.exec(text);
+  if (match == null) return { name: text, acronym: null };
+  return { name: match[1] ?? text, acronym: match[2] ?? null };
+}
+
+/** Adds a key to the map, or marks it as ambiguous when another agency has it. */
+function addKey(
+  map: Map<string, BudgetAgency | null>,
+  key: string,
+  agency: BudgetAgency,
+) {
+  if (key === "") return;
+  const existing = map.get(key);
+  if (existing === undefined) map.set(key, agency);
+  else if (existing?.id !== agency.id) map.set(key, null);
+}
+
+function withoutAmbiguous(
+  map: Map<string, BudgetAgency | null>,
+): Map<string, BudgetAgency> {
+  const clear = new Map<string, BudgetAgency>();
+  for (const [key, agency] of map) {
+    if (agency != null) clear.set(key, agency);
+  }
+  return clear;
+}
+
+/**
+ * Prepares the budget agencies for matching. The agency "Office of the Secretary" stands for its department, so it
+ * matches by the department's name and acronym. A name or acronym that two agencies share matches nothing.
+ */
+export function buildAgencyIndex(
+  agencies: ReadonlyArray<BudgetAgency>,
+): AgencyIndex {
+  const names = new Map<string, BudgetAgency | null>();
+  const acronyms = new Map<string, BudgetAgency | null>();
+  let education: BudgetAgency | null = null;
+  for (let i = 0, len = agencies.length; i < len; i++) {
+    const agency = agencies[i];
+    if (agency == null) continue;
+    const isSecretary = looseKey(agency.name) === SECRETARY;
+    const parts = splitAcronym(
+      isSecretary ? agency.departmentName : agency.name,
+    );
+    addKey(names, looseKey(parts.name), agency);
+    if (parts.acronym != null) {
+      const acronym = looseKey(parts.acronym);
+      if (acronym.length >= MIN_ACRONYM) addKey(acronyms, acronym, agency);
+    }
+    if (isSecretary && agency.departmentId === EDUCATION_DEPARTMENT) {
+      education = agency;
+    }
+  }
+  const clearNames = withoutAmbiguous(names);
+  const namesByLength = [...clearNames.keys()].sort(
+    (left, right) => right.length - left.length,
+  );
+  return {
+    names: clearNames,
+    namesByLength,
+    acronyms: withoutAmbiguous(acronyms),
+    education,
+  };
+}
+
+/**
+ * Finds the budget agency that an office is, or belongs to. It returns the first rule that fits: the same name,
+ * a name that starts with the agency's name, a public school, or a name that starts with the agency's acronym.
+ * @example
+ * matchAgency(index, { name: "DEPARTMENT OF EDUCATION - DIVISION OF ALBAY", type: null })
+ * // → { agency: { id: "07-001", ... }, link: { method: "The name starts with the budget agency's name", score: 0.9 } }
+ */
+export function matchAgency(
+  index: AgencyIndex,
+  office: { name: string; type: string | null },
+): { agency: BudgetAgency; link: Link } | null {
+  const key = looseKey(office.name);
+  if (key === "") return null;
+
+  const same = index.names.get(key);
+  if (same != null) {
+    return {
+      agency: same,
+      link: { method: "Same name as the budget agency", score: 1 },
+    };
+  }
+
+  // The names are sorted longest first, so the first prefix found is the longest.
+  for (let i = 0, len = index.namesByLength.length; i < len; i++) {
+    const name = index.namesByLength[i];
+    if (name == null || !key.startsWith(`${name} `)) continue;
+    const agency = index.names.get(name);
+    if (agency == null) continue;
+    return {
+      agency,
+      link: {
+        method: "The name starts with the budget agency's name",
+        score: 0.9,
+      },
+    };
+  }
+
+  if (
+    office.type != null &&
+    SCHOOL_TYPES.has(office.type) &&
+    index.education != null
+  ) {
+    return {
+      agency: index.education,
+      link: {
+        method:
+          "PhilGEPS lists it as a public school, and public schools belong to the Department of Education",
+        score: 0.9,
+      },
+    };
+  }
+
+  const firstWord = key.split(" ", 1)[0] ?? "";
+  const byAcronym = index.acronyms.get(firstWord);
+  if (byAcronym != null) {
+    return {
+      agency: byAcronym,
+      link: {
+        method: "The name starts with the budget agency's acronym",
+        score: 0.8,
+      },
+    };
+  }
+  return null;
+}
