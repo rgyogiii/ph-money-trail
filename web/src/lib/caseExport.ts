@@ -31,14 +31,27 @@ export function exportFileName(file: CaseFile): string {
   return `case-${slug}.md`;
 }
 
+const MARKS = /[\\[\]<>`*_]/g;
+const LINE_BREAKS = /[\r\n]+/g;
+
+/**
+ * Writes a text from the public files as plain text in Markdown. A name or a title in the data can hold a mark,
+ * and an unescaped mark could add a link, an image or HTML to the export. The visitor's own words are not escaped.
+ * @example
+ * plain("Paid [Luntian](http://example.test)") // → "Paid \\[Luntian\\](http://example.test)"
+ */
+function plain(text: string): string {
+  return text.replace(LINE_BREAKS, " ").replace(MARKS, "\\$&");
+}
+
 function factLine(fact: CaseFact): string {
   const name = SOURCES[fact.source].name;
   let source = `Source: ${name}.`;
   if (fact.retrieved !== "") {
     source = `Source: ${name}, retrieved ${fact.retrieved}.`;
   }
-  if (fact.locator != null) source += ` ${fact.locator}`;
-  return `- ${fact.text} (${source})`;
+  if (fact.locator != null) source += ` ${plain(fact.locator)}`;
+  return `- ${plain(fact.text)} (${source})`;
 }
 
 function sourceLine(id: SourceId, meta: BuildMeta): string {
@@ -61,7 +74,7 @@ export function exportCase(
   today: string,
 ): string {
   const lines: Array<string> = [
-    `# ${file.title}`,
+    `# ${plain(file.title)}`,
     "",
     INDEPENDENCE_NOTICE,
     "",
@@ -92,7 +105,7 @@ export function exportCase(
   for (let i = 0, len = file.questions.length; i < len; i++) {
     const question = file.questions[i];
     if (question == null) continue;
-    let line = `- ${question.text} ${question.reason} Where to get it: ${question.whereToGet}`;
+    let line = `- ${plain(question.text)} ${plain(question.reason)} Where to get it: ${plain(question.whereToGet)}`;
     if (question.answer != null) line += ` Your answer: ${question.answer}`;
     questions.push(line);
   }

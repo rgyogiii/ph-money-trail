@@ -214,6 +214,149 @@ describe("exportCase", () => {
   });
 });
 
+/** A case file with the given parts and no other text. */
+function onlyWith(changes: Partial<CaseFile>): CaseFile {
+  return caseFile({
+    facts: [],
+    cautions: [],
+    questions: [],
+    additions: [],
+    notes: "",
+    ...changes,
+  });
+}
+
+/** A case file whose one fact comes from the DPWH projects, with no retrieval day. */
+function withFact(text: string, locator: string | null = null): CaseFile {
+  return onlyWith({
+    facts: [{ text, source: "dpwh", retrieved: "", locator }],
+  });
+}
+
+function withQuestion(changes: {
+  text?: string;
+  reason?: string;
+  whereToGet?: string;
+}): CaseFile {
+  return onlyWith({
+    questions: [
+      {
+        id: "q-1",
+        text: "Who?",
+        reason: "Not open.",
+        whereToGet: "Sample place.",
+        answer: null,
+        ...changes,
+      },
+    ],
+  });
+}
+
+describe("exportCase with marks of Markdown in the text of the public files", () => {
+  it("writes a link, HTML, stars and an underscore of a fact as plain text", () => {
+    const file = withFact(
+      "Paid [Luntian](http://example.test) <b>Builders</b> *now* to a_b",
+    );
+
+    expect(linesOf(file)).toContain(
+      String.raw`- Paid \[Luntian\](http://example.test) \<b\>Builders\</b\> \*now\* to a\_b (Source: DPWH projects.)`,
+    );
+  });
+
+  it("escapes an image of the title and writes its line break as a space", () => {
+    const file = onlyWith({
+      title: "Pattern: ![x](http://example.test/a.png)\nSecond",
+    });
+
+    expect(linesOf(file)[0]).toBe(
+      String.raw`# Pattern: !\[x\](http://example.test/a.png) Second`,
+    );
+  });
+
+  it.each(["\\", "[", "]", "<", ">", "`", "*", "_"])(
+    "puts a backslash in front of %s",
+    (mark) => {
+      expect(linesOf(withFact(`a${mark}b`))).toContain(
+        `- a\\${mark}b (Source: DPWH projects.)`,
+      );
+    },
+  );
+
+  it.each([
+    {
+      field: "the locator of a fact",
+      file: withFact("Fact.", "Row [1]"),
+      line: String.raw`- Fact. (Source: DPWH projects. Row \[1\])`,
+    },
+    {
+      field: "the text of a question",
+      file: withQuestion({ text: "Who is [x]?" }),
+      line: String.raw`- Who is \[x\]? Not open. Where to get it: Sample place.`,
+    },
+    {
+      field: "the reason of a question",
+      file: withQuestion({ reason: "No <data>." }),
+      line: String.raw`- Who? No \<data\>. Where to get it: Sample place.`,
+    },
+    {
+      field: "the place to get the answer",
+      file: withQuestion({ whereToGet: "The *registry*." }),
+      line: String.raw`- Who? Not open. Where to get it: The \*registry\*.`,
+    },
+  ])("escapes $field", ({ file, line }) => {
+    expect(linesOf(file)).toContain(line);
+  });
+
+  it("writes each run of line breaks as one space", () => {
+    const file = withFact("First\r\nSecond\n\nThird\rFourth");
+
+    expect(linesOf(file)).toContain(
+      "- First Second Third Fourth (Source: DPWH projects.)",
+    );
+  });
+
+  it("writes the visitor's own words as typed", () => {
+    const file = onlyWith({
+      questions: [
+        {
+          id: "q-1",
+          text: "Who?",
+          reason: "Not open.",
+          whereToGet: "Sample place.",
+          answer: "*Two* [firms]",
+        },
+      ],
+      additions: [
+        {
+          id: "add-1",
+          text: "A <second> notice_posted",
+          citation: "[Bulletin](bulletin.md)",
+          confidence: "likely",
+          added: "2026-12-10",
+        },
+      ],
+      notes: "See [my file](notes.md)",
+    });
+    const lines = linesOf(file);
+
+    expect(lines).toContain(
+      "- Who? Not open. Where to get it: Sample place. Your answer: *Two* [firms]",
+    );
+    expect(lines).toContain(
+      "- A <second> notice_posted (Source: [Bulletin](bulletin.md). Confidence: Likely, not confirmed. Added 2026-12-10.)",
+    );
+    expect(lines).toContain("See [my file](notes.md)");
+  });
+
+  it("writes a text with none of the marks as before", () => {
+    const file = withFact("₱12.4 million (₱12,400,000.00)");
+
+    expect(linesOf(file)).toContain(
+      "- ₱12.4 million (₱12,400,000.00) (Source: DPWH projects.)",
+    );
+  });
+});
+
 describe("exportFileName", () => {
   it.each([
     {
