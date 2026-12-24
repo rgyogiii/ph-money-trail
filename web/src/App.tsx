@@ -59,8 +59,9 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
 export function App() {
   const route = useRoute();
   const meta = useResource("meta", loadMeta);
+  const isRecord = route.view === "office" || route.view === "contractor";
   return (
-    <Frame workspace={route.view === "office" || route.view === "contractor"}>
+    <Frame wide={isRecord || route.view === "start"} search={isRecord}>
       {meta.status === "loading" && <Loading />}
       {meta.status === "error" && <ErrorNote message={meta.message} />}
       {meta.status === "ready" && <Screen route={route} meta={meta.data} />}

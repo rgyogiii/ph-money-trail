@@ -13,14 +13,17 @@ const NAV = [
 
 /** The frame of every screen: the name, the independence notice, the three fixed links and the footer. */
 export function Frame({
-  workspace = false,
+  wide = false,
+  search = false,
   children,
 }: {
-  /** A workspace is wide and has the search in its header, so a visitor can go to the next record from there. */
-  workspace?: boolean;
+  /** A screen with a map needs more width than a screen of text. */
+  wide?: boolean;
+  /** Puts the search in the header, so a visitor can go to the next record from there. */
+  search?: boolean;
   children: ReactNode;
 }) {
-  const width = workspace ? "max-w-7xl" : "max-w-3xl";
+  const width = wide ? "max-w-7xl" : "max-w-3xl";
   return (
     <div
       className={`mx-auto flex min-h-dvh flex-col px-4 sm:px-6 ${width} w-full`}
@@ -33,9 +36,9 @@ export function Frame({
           >
             {SITE_NAME}
           </a>
-          {workspace && (
+          {search && (
             <div className="order-last w-full md:order-none md:w-auto md:max-w-md md:grow">
-              <SearchBox query="" variant="secondary" />
+              <SearchBox query="" />
             </div>
           )}
           <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1">

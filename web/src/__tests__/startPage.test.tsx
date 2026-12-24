@@ -1,0 +1,1155 @@
+import {
+  type BuildMeta,
+  type ContractorSearchRow,
+  type OfficeSearchRow,
+  type SourceSnapshot,
+} from "@ph-money-trail/pipeline/model/files";
+import {
+  type ContractorRecord,
+  OFFICE_KINDS,
+  type OfficeRecord,
+} from "@ph-money-trail/pipeline/model/records";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import {
+  loadContractor,
+  loadContractorIndex,
+  loadContractorShard,
+  loadMeta,
+  loadOffice,
+  loadOfficeSearch,
+} from "../data/load";
+
+vi.mock("../data/load");
+
+const AGENCY_NAME = "Department of Example Affairs";
+const AGENCY_PAGE = "#/office/a-00-001/2024";
+const OFFICE_LIST = "Suggested offices";
+const CONTRACTOR_LIST = "Suggested contractors";
+const STEP_LIST = "The five steps of the example";
+const LOADING = "Loading the records…";
+const NO_MATCH = "No office or contractor has these words in its name.";
+
+function snapshot(file: string): SourceSnapshot {
+  return { file, retrieved: "2026-12-01", sha256: "abc123", bytes: 10 };
+}
+
+const META: BuildMeta = {
+  built: "2026-12-24",
+  sources: {
+    philgeps: snapshot("awards.parquet"),
+    gaa: snapshot("budget.parquet"),
+    coa: snapshot("audit.parquet"),
+    dpwh: snapshot("projects.parquet"),
+  },
+  counts: {
+    awards: 1204,
+    offices: 2,
+    agencies: 1,
+    contractors: 1,
+    projects: 1,
+    flags: 1,
+  },
+  buckets: {
+    offices: 1,
+    contractors: 1,
+    awards: 1,
+    projects: 1,
+    projectLists: 1,
+  },
+  example: { officeId: "a-00-001", year: 2024 },
+  projectOffice: { id: "a-00-001", name: AGENCY_NAME },
+};
+
+const AGENCY_OFFICE: OfficeRecord = {
+  id: "a-00-001",
+  name: AGENCY_NAME,
+  kind: "national-agency",
+  kindLink: { method: "Sample method", score: 1 },
+  agency: {
+    id: "00-001",
+    name: AGENCY_NAME,
+    departmentId: "00",
+    departmentName: AGENCY_NAME,
+  },
+  agencyLink: null,
+  auditLink: null,
+  members: [],
+  memberCount: 1,
+  place: null,
+  hasProjects: false,
+  projectYears: [],
+  years: [
+    {
+      year: 2024,
+      budgetLaw: null,
+      audit: {
+        assigned: 12_440_000_000,
+        released: 11_000_000_000,
+        committed: 10_500_000_000,
+        paid: 10_076_400_000,
+        page: 12,
+        printedName: AGENCY_NAME,
+      },
+      awards: {
+        total: 3_210_000_000,
+        count: 1204,
+        contractors: 310,
+        unnamed: 0,
+        unknownAmount: 0,
+        top: [],
+        largest: [],
+      },
+    },
+  ],
+  undatedAwards: 0,
+  flags: [],
+  flagCount: 0,
+};
+
+const WATER_OFFICE: OfficeRecord = {
+  id: "o-0000000002",
+  name: "Example Town Water Office",
+  kind: "unclassified",
+  kindLink: { method: "Sample method", score: 1 },
+  agency: null,
+  agencyLink: null,
+  auditLink: null,
+  members: [],
+  memberCount: 0,
+  place: null,
+  hasProjects: false,
+  projectYears: [],
+  years: [
+    {
+      year: 2023,
+      budgetLaw: null,
+      audit: null,
+      awards: {
+        total: 1_500_000,
+        count: 3,
+        contractors: 2,
+        unnamed: 0,
+        unknownAmount: 0,
+        top: [],
+        largest: [],
+      },
+    },
+  ],
+  undatedAwards: 0,
+  flags: [],
+  flagCount: 0,
+};
+
+const CONTRACTOR: ContractorRecord = {
+  id: "c-0000000001",
+  name: "Luntian Builders",
+  spellings: [{ name: "Luntian Builders", count: 42 }],
+  total: 88_500_000,
+  count: 42,
+  unknownAmount: 0,
+  years: [{ year: 2024, total: 88_500_000, count: 42 }],
+  offices: [],
+  officeCount: 5,
+  largest: [],
+  possible: [],
+  partners: [],
+  projects: null,
+  flags: [],
+  flagCount: 0,
+};
+
+// The rows stand largest first, as in the index files. Their names are not in the order of the alphabet.
+const OFFICE_ROWS: Array<OfficeSearchRow> = [
+  ["o-1", "Sample Harbor Agency", "national-agency", 3_210_000_000, 1204],
+  ["o-2", "Sample Bayan Town", "local-government", 900_000_000, 50],
+  ["o-3", "Sample Cedar College", "state-university", 80_000_000, 30],
+  ["o-4", "Sample Aster Village", "barangay", 5_000_000, 2],
+  ["o-5", "Sample Delta Corporation", "government-corporation", 4_000_000, 4],
+  ["o-6", "Sample Elm Office", "unclassified", 3_000_000, 3],
+  ["o-7", "Sample Fir Office", "unclassified", 2_000_000, 2],
+];
+
+const CONTRACTOR_ROWS: Array<ContractorSearchRow> = [
+  ["c-1", "SAMPLE NARRA BUILDERS", 88_500_000, 42],
+  ["c-2", "SAMPLE AMIHAN SUPPLY", 70_000_000, 9],
+  ["c-3", "SAMPLE TALA WORKS", 60_000_000, 8],
+  ["c-4", "SAMPLE BITUIN TRADING", 50_000_000, 7],
+  ["c-5", "SAMPLE DALOY ENTERPRISES", 40_000_000, 6],
+  ["c-6", "SAMPLE HIGANTE DEPOT", 30_000_000, 5],
+];
+
+const IDLE_OFFICE: OfficeSearchRow = [
+  "o-8",
+  "Sample Idle Office",
+  "barangay",
+  0,
+  0,
+];
+const UNPRICED_OFFICE: OfficeSearchRow = [
+  "o-9",
+  "Sample Unpriced Office",
+  "barangay",
+  0,
+  3,
+];
+const UNPRICED_CONTRACTOR: ContractorSearchRow = [
+  "c-9",
+  "SAMPLE UNPRICED BUILDERS",
+  0,
+  3,
+];
+
+/** Sets the rows of both index files. The contractor rows stand in the file of the letter `s`. */
+function useRows(
+  offices: Array<OfficeSearchRow>,
+  contractors: Array<ContractorSearchRow>,
+) {
+  vi.mocked(loadOfficeSearch).mockResolvedValue(offices);
+  vi.mocked(loadContractorIndex).mockResolvedValue({
+    stop: [],
+    shards: ["s"],
+    contractors: contractors.length,
+  });
+  vi.mocked(loadContractorShard).mockImplementation(async (name) =>
+    name === "s" ? contractors : [],
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+
+  vi.mocked(loadMeta).mockResolvedValue(META);
+  vi.mocked(loadOffice).mockImplementation(async (id) => {
+    if (id === AGENCY_OFFICE.id) return AGENCY_OFFICE;
+    if (id === WATER_OFFICE.id) return WATER_OFFICE;
+    return null;
+  });
+  vi.mocked(loadContractor).mockImplementation(async (id) =>
+    id === CONTRACTOR.id ? CONTRACTOR : null,
+  );
+  useRows(OFFICE_ROWS, CONTRACTOR_ROWS.slice(0, 1));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function renderAt(hash: string) {
+  window.location.hash = hash;
+  return render(<App />);
+}
+
+/**
+ * Lets jsdom finish a navigation inside the test that started it. It follows a clicked link in a later task,
+ * so a link left in the queue changes the address of the next test.
+ */
+async function navigationEnds() {
+  // jsdom queues with `setImmediate`, and immediates run in order. The second turn is for `hashchange`.
+  await act(async () => {
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+  });
+}
+
+async function openStart() {
+  renderAt("#/");
+  await screen.findByTestId("example");
+}
+
+function box(): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>("searchbox", {
+    name: "Name of an office or a contractor",
+  });
+}
+
+function searchButton(): HTMLElement {
+  return screen.getByRole("button", { name: "Search" });
+}
+
+/** Puts the focus in the box and types the words. */
+function type(text: string) {
+  act(() => box().focus());
+  fireEvent.change(box(), { target: { value: text } });
+}
+
+function officeList(): HTMLElement | null {
+  return screen.queryByRole("list", { name: OFFICE_LIST });
+}
+
+function contractorList(): HTMLElement | null {
+  return screen.queryByRole("list", { name: CONTRACTOR_LIST });
+}
+
+/** Waits until the status of the suggestions no longer says that the lists load. */
+async function settled() {
+  await waitFor(() => {
+    const text = screen.getByRole("status").textContent;
+    expect(text).not.toBe("");
+    expect(text).not.toContain(LOADING);
+  });
+}
+
+/** Opens the start page, types the words and waits for both lists. */
+async function suggest(query: string) {
+  await openStart();
+  type(query);
+  await settled();
+}
+
+function linkIn(listName: string, name: string): HTMLElement {
+  const list = screen.getByRole("list", { name: listName });
+  return within(list).getByRole("link", { name });
+}
+
+/** Asserts that the list holds exactly these links, in this order. */
+function expectLinks(listName: string, names: Array<string>) {
+  const list = screen.getByRole("list", { name: listName });
+  const links = within(list).getAllByRole("link");
+  expect(links).toHaveLength(names.length);
+  for (let i = 0, len = names.length; i < len; i++) {
+    expect(links[i]).toBe(
+      within(list).getByRole("link", { name: names[i] ?? "" }),
+    );
+  }
+}
+
+/** The words of a list item that stand outside its link. */
+function secondLine(link: HTMLElement): string {
+  const item = link.closest("li");
+  if (item == null) throw new Error("the link is in no list item");
+  const text = item.textContent ?? "";
+  return text.replace(link.textContent ?? "", "").trim();
+}
+
+function focused(): Element {
+  const element = document.activeElement;
+  if (element == null) throw new Error("nothing has the focus");
+  return element;
+}
+
+/** Presses a key on the element that has the focus. */
+function press(key: string) {
+  fireEvent.keyDown(focused(), { key });
+}
+
+/** Tells whether `later` stands after `earlier` in the document. */
+function isAfter(earlier: Element, later: Element): boolean {
+  const position = earlier.compareDocumentPosition(later);
+  return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+function expectClosed() {
+  expect(officeList()).toBeNull();
+  expect(contractorList()).toBeNull();
+}
+
+describe("the suggestions under the search box", () => {
+  it("shows the first five offices and contractors in the order of the index files", async () => {
+    useRows(OFFICE_ROWS, CONTRACTOR_ROWS);
+    await suggest("sample");
+
+    expectLinks(OFFICE_LIST, [
+      "Sample Harbor Agency",
+      "Sample Bayan Town",
+      "Sample Cedar College",
+      "Sample Aster Village",
+      "Sample Delta Corporation",
+    ]);
+    expectLinks(CONTRACTOR_LIST, [
+      "SAMPLE NARRA BUILDERS",
+      "SAMPLE AMIHAN SUPPLY",
+      "SAMPLE TALA WORKS",
+      "SAMPLE BITUIN TRADING",
+      "SAMPLE DALOY ENTERPRISES",
+    ]);
+  });
+
+  it("opens with two letters", async () => {
+    await suggest("sa");
+
+    expect(officeList()).not.toBeNull();
+    expect(contractorList()).not.toBeNull();
+  });
+
+  it.each([
+    {
+      list: OFFICE_LIST,
+      name: "Sample Harbor Agency",
+      href: "#/office/o-1",
+    },
+    {
+      list: CONTRACTOR_LIST,
+      name: "SAMPLE NARRA BUILDERS",
+      href: "#/contractor/c-1",
+    },
+  ])("links $name to its page", async ({ list, name, href }) => {
+    await suggest("sample");
+
+    expect(linkIn(list, name).getAttribute("href")).toBe(href);
+  });
+
+  it.each(["", "s", " s "])(
+    "closes when the words are cut to '%s'",
+    async (text) => {
+      await suggest("sample");
+      expect(officeList()).not.toBeNull();
+
+      type(text);
+
+      expectClosed();
+    },
+  );
+
+  it("keeps the four ways in on the page", async () => {
+    await suggest("sample");
+
+    expect(officeList()).not.toBeNull();
+    for (const name of [
+      /^Start with an office/,
+      /^Start with a place/,
+      /^Start with a contractor/,
+      /^Start with a project/,
+    ]) {
+      expect(screen.getByRole("link", { name })).toBeTruthy();
+    }
+  });
+
+  it("follows the words as they change", async () => {
+    vi.mocked(loadContractorIndex).mockResolvedValue({
+      stop: [],
+      shards: ["s", "t"],
+      contractors: 2,
+    });
+    vi.mocked(loadContractorShard).mockImplementation(async (name) => {
+      if (name === "s") return CONTRACTOR_ROWS.slice(0, 1);
+      if (name === "t") return [["c-7", "TANGLAW BUILDERS", 1_000_000, 1]];
+      return [];
+    });
+    await suggest("sample");
+
+    type("tanglaw");
+
+    expect(
+      await screen.findByRole("link", { name: "TANGLAW BUILDERS" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: "SAMPLE NARRA BUILDERS" }),
+    ).toBeNull();
+    expect(officeList()).toBeNull();
+  });
+
+  it.each([
+    {
+      only: "offices",
+      offices: OFFICE_ROWS,
+      contractors: [],
+      shown: OFFICE_LIST,
+      absent: CONTRACTOR_LIST,
+    },
+    {
+      only: "contractors",
+      offices: [],
+      contractors: CONTRACTOR_ROWS,
+      shown: CONTRACTOR_LIST,
+      absent: OFFICE_LIST,
+    },
+  ])(
+    "leaves out the empty list when only $only match",
+    async ({ offices, contractors, shown, absent }) => {
+      useRows(offices, contractors);
+      await suggest("sample");
+
+      expect(screen.getByRole("list", { name: shown })).toBeTruthy();
+      expect(screen.queryByRole("list", { name: absent })).toBeNull();
+    },
+  );
+});
+
+describe("the second line of a suggestion", () => {
+  it.each([
+    {
+      list: OFFICE_LIST,
+      name: "Sample Harbor Agency",
+      line: `${OFFICE_KINDS["national-agency"]}, 1,204 awards worth ₱3.2 billion`,
+    },
+    {
+      list: OFFICE_LIST,
+      name: "Sample Idle Office",
+      line: OFFICE_KINDS.barangay,
+    },
+    {
+      list: OFFICE_LIST,
+      name: "Sample Unpriced Office",
+      line: `${OFFICE_KINDS.barangay}, 3 awards with no known amount`,
+    },
+    {
+      list: CONTRACTOR_LIST,
+      name: "SAMPLE NARRA BUILDERS",
+      line: "42 awards worth ₱88.5 million",
+    },
+    {
+      list: CONTRACTOR_LIST,
+      name: "SAMPLE UNPRICED BUILDERS",
+      line: "3 awards with no known amount",
+    },
+  ])(
+    "reads '$line' outside the link of $name",
+    async ({ list, name, line }) => {
+      const [first] = OFFICE_ROWS;
+      const [builders] = CONTRACTOR_ROWS;
+      if (first == null || builders == null) throw new Error("no sample row");
+      useRows(
+        [first, IDLE_OFFICE, UNPRICED_OFFICE],
+        [builders, UNPRICED_CONTRACTOR],
+      );
+      await suggest("sample");
+
+      expect(secondLine(linkIn(list, name))).toBe(line);
+    },
+  );
+});
+
+describe("the link to all results", () => {
+  it.each([
+    {
+      offices: 7,
+      contractors: 1,
+      text: "See all 7 offices and 1 contractor",
+    },
+    { offices: 7, contractors: 0, text: "See all 7 offices" },
+    { offices: 0, contractors: 6, text: "See all 6 contractors" },
+  ])(
+    "reads '$text' with $offices offices and $contractors contractors",
+    async ({ offices, contractors, text }) => {
+      useRows(
+        OFFICE_ROWS.slice(0, offices),
+        CONTRACTOR_ROWS.slice(0, contractors),
+      );
+      await suggest("sample");
+
+      const link = screen.getByRole("link", { name: text });
+      expect(link.getAttribute("href")).toBe("#/search/sample");
+    },
+  );
+
+  it("is absent when each list shows all its five matches", async () => {
+    useRows(OFFICE_ROWS.slice(0, 5), CONTRACTOR_ROWS.slice(0, 5));
+    await suggest("sample");
+
+    expect(officeList()).not.toBeNull();
+    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+  });
+
+  it("points to the address that the button Search opens", async () => {
+    // Every row matches both words, so there are more than five matches.
+    const offices = OFFICE_ROWS.map(
+      ([id, name, kind, total, count]): OfficeSearchRow => [
+        id,
+        `${name} Office`,
+        kind,
+        total,
+        count,
+      ],
+    );
+    useRows(offices, CONTRACTOR_ROWS.slice(0, 1));
+    await suggest("  sample office ");
+    const link = screen.getByRole("link", { name: /^See all/ });
+    const href = link.getAttribute("href");
+
+    fireEvent.click(searchButton());
+    await navigationEnds();
+
+    expect(href).toBe("#/search/sample%20office");
+    expect(window.location.hash).toBe(href);
+  });
+});
+
+describe("the status of the suggestions", () => {
+  it.each(["office", "contractor"])(
+    "says the records load while the %s list loads",
+    async (kind) => {
+      if (kind === "office") {
+        vi.mocked(loadOfficeSearch).mockReturnValue(new Promise(() => {}));
+      } else {
+        vi.mocked(loadContractorShard).mockReturnValue(new Promise(() => {}));
+      }
+      await openStart();
+
+      type("sample");
+      await act(async () => {});
+
+      expect(screen.getByRole("status").textContent).toBe(LOADING);
+    },
+  );
+
+  it("counts every match and names the down arrow", async () => {
+    await suggest("sample");
+
+    expect(screen.getByRole("status").textContent).toBe(
+      "7 offices and 1 contractor found. Press the down arrow to go to the suggestions.",
+    );
+  });
+
+  it("says in visible words that nothing matches", async () => {
+    await suggest("zzz");
+
+    expect(screen.getByRole("status").textContent).toContain(NO_MATCH);
+    const copies = screen.getAllByText(NO_MATCH);
+    expect(copies.some((copy) => copy.closest(".sr-only") == null)).toBe(true);
+    expectClosed();
+  });
+
+  it.each([
+    {
+      offices: 7,
+      contractors: 0,
+      text: "7 offices found. Press the down arrow to go to the suggestions.",
+    },
+    {
+      offices: 0,
+      contractors: 1,
+      text: "1 contractor found. Press the down arrow to go to the suggestions.",
+    },
+  ])(
+    "counts one kind alone with $offices offices and $contractors contractors",
+    async ({ offices, contractors, text }) => {
+      useRows(
+        OFFICE_ROWS.slice(0, offices),
+        CONTRACTOR_ROWS.slice(0, contractors),
+      );
+      await suggest("sample");
+
+      expect(screen.getByRole("status").textContent).toBe(text);
+    },
+  );
+
+  it("does not say the records load again for one more letter of a word", async () => {
+    await suggest("sampl");
+
+    fireEvent.change(box(), { target: { value: "sample" } });
+
+    // No wait stands here: the loading words would show right after the change.
+    expect(screen.queryByText(LOADING)).toBeNull();
+    expect(contractorList()).not.toBeNull();
+  });
+});
+
+describe("the keyboard in the suggestions", () => {
+  async function openBoth() {
+    useRows(OFFICE_ROWS, CONTRACTOR_ROWS.slice(0, 2));
+    await suggest("sample");
+  }
+
+  function linksInOrder(): Array<HTMLElement> {
+    return [
+      linkIn(OFFICE_LIST, "Sample Harbor Agency"),
+      linkIn(OFFICE_LIST, "Sample Bayan Town"),
+      linkIn(OFFICE_LIST, "Sample Cedar College"),
+      linkIn(OFFICE_LIST, "Sample Aster Village"),
+      linkIn(OFFICE_LIST, "Sample Delta Corporation"),
+      linkIn(CONTRACTOR_LIST, "SAMPLE NARRA BUILDERS"),
+      linkIn(CONTRACTOR_LIST, "SAMPLE AMIHAN SUPPLY"),
+      screen.getByRole("link", {
+        name: "See all 7 offices and 2 contractors",
+      }),
+    ];
+  }
+
+  it("goes down through every link and stays on the last one", async () => {
+    await openBoth();
+    const links = linksInOrder();
+
+    for (const link of links) {
+      press("ArrowDown");
+      expect(document.activeElement).toBe(link);
+    }
+    press("ArrowDown");
+
+    expect(document.activeElement).toBe(links.at(-1));
+  });
+
+  it("goes up one link at a time and from the first link to the box", async () => {
+    await openBoth();
+    const links = linksInOrder();
+    for (let i = 0, len = links.length; i < len; i++) press("ArrowDown");
+
+    for (let i = links.length - 2; i >= 0; i--) {
+      press("ArrowUp");
+      expect(document.activeElement).toBe(links[i]);
+    }
+    press("ArrowUp");
+
+    expect(document.activeElement).toBe(box());
+    expect(officeList()).not.toBeNull();
+  });
+
+  it("goes to the first contractor when no office matches", async () => {
+    useRows([], CONTRACTOR_ROWS.slice(0, 1));
+    await suggest("sample");
+
+    press("ArrowDown");
+
+    expect(document.activeElement).toBe(
+      linkIn(CONTRACTOR_LIST, "SAMPLE NARRA BUILDERS"),
+    );
+  });
+
+  it.each([
+    { from: "the box", downs: 0 },
+    { from: "a suggestion", downs: 2 },
+  ])(
+    "closes on Escape from $from, keeps the words and focuses the box",
+    async ({ downs }) => {
+      await suggest("sample");
+      for (let i = 0; i < downs; i++) press("ArrowDown");
+
+      press("Escape");
+
+      expectClosed();
+      expect(box().value).toBe("sample");
+      expect(document.activeElement).toBe(box());
+    },
+  );
+
+  it.each([
+    {
+      action: "typing",
+      reopen: () => fireEvent.change(box(), { target: { value: "sampl" } }),
+    },
+    { action: "ArrowDown in the box", reopen: () => press("ArrowDown") },
+  ])("opens again after Escape by $action", async ({ reopen }) => {
+    await suggest("sample");
+    press("Escape");
+    expectClosed();
+
+    reopen();
+
+    expect(await screen.findByRole("list", { name: OFFICE_LIST })).toBeTruthy();
+  });
+
+  it.each(["ArrowDown", "ArrowUp"])(
+    "moves nothing on %s from the button Search",
+    async (key) => {
+      await suggest("sample");
+      act(() => searchButton().focus());
+
+      press(key);
+
+      expect(document.activeElement).toBe(searchButton());
+      expect(officeList()).not.toBeNull();
+    },
+  );
+
+  it("keeps the focus in the box on ArrowUp there", async () => {
+    await suggest("sample");
+
+    press("ArrowUp");
+
+    expect(document.activeElement).toBe(box());
+    expect(officeList()).not.toBeNull();
+  });
+});
+
+describe("closing the suggestions", () => {
+  it.each([
+    {
+      where: "a link outside the search",
+      leave: () => {
+        const nav = screen.getByRole("navigation", { name: "Main" });
+        within(nav).getByRole("link", { name: "Patterns" }).focus();
+      },
+    },
+    { where: "no element", leave: () => box().blur() },
+  ])("happens when the focus goes to $where", async ({ leave }) => {
+    await suggest("sample");
+    expect(officeList()).not.toBeNull();
+
+    act(leave);
+
+    expectClosed();
+  });
+
+  it.each([
+    {
+      where: "a suggestion",
+      target: () => linkIn(OFFICE_LIST, "Sample Harbor Agency"),
+    },
+    { where: "the button Search", target: searchButton },
+  ])("does not happen when the focus goes to $where", async ({ target }) => {
+    await suggest("sample");
+    const element = target();
+
+    act(() => element.focus());
+
+    expect(document.activeElement).toBe(element);
+    expect(officeList()).not.toBeNull();
+  });
+
+  it("happens on a search for new words", async () => {
+    await suggest("sample");
+
+    fireEvent.click(searchButton());
+    await navigationEnds();
+
+    expect(
+      await screen.findByRole("heading", { name: "Offices (7 results)" }),
+    ).toBeTruthy();
+    expectClosed();
+  });
+
+  it("happens on a search for the words of the address", async () => {
+    renderAt("#/search/sample");
+    await screen.findByRole("heading", { name: "Offices (7 results)" });
+    type("sampl");
+    type("sample");
+    await screen.findByRole("list", { name: OFFICE_LIST });
+
+    fireEvent.click(searchButton());
+
+    expectClosed();
+  });
+
+  it.each([
+    { list: OFFICE_LIST, name: "Sample Harbor Agency" },
+    { list: CONTRACTOR_LIST, name: "SAMPLE NARRA BUILDERS" },
+  ])(
+    "keeps the focus in the box on a mouse press on $name",
+    async ({ list, name }) => {
+      await suggest("sample");
+
+      const allowed = fireEvent.mouseDown(linkIn(list, name));
+
+      // `false` tells that the default action, which moves the focus, was prevented.
+      expect(allowed).toBe(false);
+    },
+  );
+
+  it("starts closed at the address of a search, with the words in the box", async () => {
+    renderAt("#/search/sample");
+    await screen.findByRole("heading", { name: "Offices (7 results)" });
+    await screen.findByRole("heading", { name: "Contractors (1 result)" });
+
+    expect(box().value).toBe("sample");
+    expectClosed();
+  });
+
+  it("happens on the link to all results for the words of the address", async () => {
+    renderAt("#/search/sample");
+    await screen.findByRole("heading", { name: "Offices (7 results)" });
+    type("sampl");
+    type("sample");
+    const link = await screen.findByRole("link", {
+      name: "See all 7 offices and 1 contractor",
+    });
+
+    fireEvent.click(link);
+    await navigationEnds();
+
+    expectClosed();
+    expect(window.location.hash).toBe("#/search/sample");
+  });
+
+  it("keeps the focus in the box on a mouse press on the link to all results", async () => {
+    await suggest("sample");
+
+    const allowed = fireEvent.mouseDown(
+      screen.getByRole("link", { name: /^See all/ }),
+    );
+
+    expect(allowed).toBe(false);
+  });
+});
+
+describe("the search box in the header of a record page", () => {
+  it.each([
+    { page: "office", hash: AGENCY_PAGE, ready: "step-assigned" },
+    { page: "contractor", hash: "#/contractor/c-0000000001", ready: "answer" },
+  ])("gives no suggestions on the $page page", async ({ hash, ready }) => {
+    renderAt(hash);
+    await screen.findByTestId(ready);
+
+    type("sample");
+    await act(async () => {});
+
+    expectClosed();
+    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+  });
+
+  it("is not in the header of the start page", async () => {
+    await openStart();
+
+    const header = screen
+      .getByRole("navigation", { name: "Main" })
+      .closest("header");
+    if (header == null) throw new Error("no header");
+    expect(within(header).queryByRole("searchbox")).toBeNull();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+  });
+
+  it.each([
+    {
+      page: "start page",
+      hash: "#/",
+      ready: "example",
+      placeholder: "Office or contractor",
+    },
+    {
+      page: "office page",
+      hash: AGENCY_PAGE,
+      ready: "step-assigned",
+      placeholder: "Name of an office or a contractor",
+    },
+  ])(
+    "has the placeholder '$placeholder' on the $page",
+    async ({ hash, ready, placeholder }) => {
+      renderAt(hash);
+      await screen.findByTestId(ready);
+
+      // `box()` finds it by its name, which is the same on both pages.
+      expect(box().getAttribute("placeholder")).toBe(placeholder);
+    },
+  );
+});
+
+describe("a sum of 0 in the search results", () => {
+  it.each(["Sample Unpriced Office", "SAMPLE UNPRICED BUILDERS"])(
+    "reads as no known amount for %s",
+    async (name) => {
+      useRows([UNPRICED_OFFICE], [UNPRICED_CONTRACTOR]);
+      renderAt("#/search/sample");
+
+      const link = await screen.findByRole("link", { name });
+      const item = link.closest("li");
+
+      expect(item?.textContent).toContain("3 awards with no known amount");
+      expect(item?.textContent).not.toContain("₱0");
+    },
+  );
+
+  it.each([
+    { hash: "#/offices", name: "Sample Unpriced Office" },
+    { hash: "#/contractors", name: "SAMPLE UNPRICED BUILDERS" },
+  ])("reads as no known amount at $hash", async ({ hash, name }) => {
+    useRows([UNPRICED_OFFICE], [UNPRICED_CONTRACTOR]);
+    renderAt(hash);
+
+    fireEvent.change(await screen.findByRole("searchbox"), {
+      target: { value: "sample" },
+    });
+    const link = await screen.findByRole("link", { name });
+    const item = link.closest("li");
+
+    expect(item?.textContent).toContain("3 awards with no known amount");
+    expect(item?.textContent).not.toContain("₱0");
+  });
+});
+
+describe("one list that does not load", () => {
+  const OFFICE_ERROR = "The office list did not load.";
+  const CONTRACTOR_ERROR = "The contractor list did not load.";
+
+  it.each([
+    {
+      source: "office index",
+      fail: () =>
+        vi.mocked(loadOfficeSearch).mockRejectedValue(new Error(OFFICE_ERROR)),
+      message: OFFICE_ERROR,
+      shown: CONTRACTOR_LIST,
+    },
+    {
+      source: "contractor index",
+      fail: () =>
+        vi
+          .mocked(loadContractorIndex)
+          .mockRejectedValue(new Error(CONTRACTOR_ERROR)),
+      message: CONTRACTOR_ERROR,
+      shown: OFFICE_LIST,
+    },
+    {
+      source: "contractor file",
+      fail: () =>
+        vi
+          .mocked(loadContractorShard)
+          .mockRejectedValue(new Error(CONTRACTOR_ERROR)),
+      message: CONTRACTOR_ERROR,
+      shown: OFFICE_LIST,
+    },
+  ])(
+    "shows one alert and the other list when the $source fails",
+    async ({ fail, message, shown }) => {
+      fail();
+      await openStart();
+
+      type("sample");
+
+      expect(await screen.findByRole("list", { name: shown })).toBeTruthy();
+      const alerts = await screen.findAllByRole("alert");
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]?.textContent).toContain(message);
+    },
+  );
+
+  it("shows one alert when both lists fail", async () => {
+    vi.mocked(loadOfficeSearch).mockRejectedValue(new Error(OFFICE_ERROR));
+    vi.mocked(loadContractorIndex).mockRejectedValue(
+      new Error(CONTRACTOR_ERROR),
+    );
+    await openStart();
+
+    type("sample");
+    await screen.findAllByRole("alert");
+    await act(async () => {});
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it.each([
+    {
+      source: "office index",
+      fail: () =>
+        vi.mocked(loadOfficeSearch).mockRejectedValue(new Error(OFFICE_ERROR)),
+    },
+    {
+      source: "contractor index",
+      fail: () =>
+        vi
+          .mocked(loadContractorIndex)
+          .mockRejectedValue(new Error(CONTRACTOR_ERROR)),
+    },
+  ])(
+    "leaves the status empty when the $source fails and the other list has no match",
+    async ({ fail }) => {
+      fail();
+      await openStart();
+
+      type("zzz");
+      await screen.findByRole("alert");
+      await waitFor(() => {
+        expect(screen.getByRole("status").textContent).not.toBe(LOADING);
+      });
+
+      expect(screen.getByRole("status").textContent).toBe("");
+      expect(screen.queryByText(NO_MATCH)).toBeNull();
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expectClosed();
+    },
+  );
+});
+
+describe("the map of the example", () => {
+  async function stepItems(): Promise<Array<HTMLElement>> {
+    await openStart();
+    const list = screen.getByRole("list", { name: STEP_LIST });
+    return within(list).getAllByRole("listitem");
+  }
+
+  it("lists the five steps in order, each with its amount", async () => {
+    const items = await stepItems();
+    const expected = [
+      ["Assigned", "₱12.4 billion"],
+      ["Released", "₱11 billion"],
+      ["Spent", "₱10.1 billion"],
+      ["Who got it", "₱3.2 billion"],
+      ["What it built", "? Unknown"],
+    ] as const;
+
+    expect(items).toHaveLength(expected.length);
+    for (let i = 0, len = expected.length; i < len; i++) {
+      const [title, amount] = expected[i] ?? ["", ""];
+      expect(items[i]?.textContent).toContain(title);
+      expect(items[i]?.textContent).toContain(amount);
+    }
+  });
+
+  it("states the share of the assigned amount for Released and Spent only", async () => {
+    const items = await stepItems();
+
+    expect(items[1]?.textContent).toContain("88% of assigned");
+    expect(items[2]?.textContent).toContain("81% of assigned");
+    for (const index of [0, 3, 4]) {
+      expect(items[index]?.textContent).not.toContain("of assigned");
+    }
+  });
+
+  it("states no share when the assigned amount is unknown", async () => {
+    vi.mocked(loadOffice).mockResolvedValue({
+      ...AGENCY_OFFICE,
+      years: AGENCY_OFFICE.years.map((entry) =>
+        entry.audit == null
+          ? entry
+          : { ...entry, audit: { ...entry.audit, assigned: null } },
+      ),
+    });
+    const items = await stepItems();
+
+    expect(items[0]?.textContent).toContain("? Unknown");
+    expect(items[1]?.textContent).toContain("₱11 billion");
+    expect(items[2]?.textContent).toContain("₱10.1 billion");
+    for (const item of items) {
+      expect(item.textContent).not.toContain("of assigned");
+    }
+  });
+
+  it("shows each step with no value as unknown", async () => {
+    vi.mocked(loadMeta).mockResolvedValue({
+      ...META,
+      example: { officeId: WATER_OFFICE.id, year: 2023 },
+    });
+    const items = await stepItems();
+
+    expect(items).toHaveLength(5);
+    for (const index of [0, 1, 2, 4]) {
+      expect(items[index]?.textContent).toContain("? Unknown");
+    }
+    expect(items[3]?.textContent).toContain("₱1.5 million");
+    expect(items[3]?.textContent).not.toContain("? Unknown");
+  });
+
+  it("stands between the sentence and the link, under the heading", async () => {
+    await openStart();
+
+    const heading = screen.getByRole("heading", { name: "One real example" });
+    const sentence = screen.getByTestId("example");
+    const list = screen.getByRole("list", { name: STEP_LIST });
+    const link = screen.getByRole("link", { name: "Follow this money" });
+
+    expect(list.tagName).toBe("OL");
+    expect(isAfter(heading, sentence)).toBe(true);
+    expect(isAfter(sentence, list)).toBe(true);
+    expect(isAfter(list, link)).toBe(true);
+  });
+
+  it("holds no button, no link and no test id of a step", async () => {
+    const items = await stepItems();
+
+    for (const item of items) {
+      expect(within(item).queryAllByRole("button")).toHaveLength(0);
+      expect(within(item).queryAllByRole("link")).toHaveLength(0);
+    }
+    expect(document.querySelectorAll('[data-testid^="step-"]')).toHaveLength(0);
+  });
+
+  it("is not on the page while search results show", async () => {
+    renderAt("#/search/sample");
+    await screen.findByRole("heading", { name: "Offices (7 results)" });
+    await act(async () => {});
+
+    expect(screen.queryByRole("list", { name: STEP_LIST })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "One real example" }),
+    ).toBeNull();
+  });
+});

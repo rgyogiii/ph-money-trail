@@ -1,0 +1,195 @@
+import {
+  type ContractorSearchRow,
+  type OfficeSearchRow,
+} from "@ph-money-trail/pipeline/model/files";
+import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
+import { loadOfficeSearch } from "../data/load";
+import { type Resource, useContractorRows, useResource } from "../hooks";
+import { hrefOf } from "../lib/route";
+import { findRows } from "../lib/search";
+import { countOf } from "../lib/words";
+import { awardsNote } from "./SearchResults";
+import { ErrorNote, TextLink } from "./ui";
+
+/** How many offices, and how many contractors, the list suggests. */
+const SHOWN = 5;
+
+/** One suggested record. */
+interface Suggestion {
+  id: string;
+  name: string;
+  href: string;
+  /** The line under the name. */
+  note: string;
+}
+
+function officeOf([id, name, kind, total, count]: OfficeSearchRow): Suggestion {
+  let note: string = OFFICE_KINDS[kind];
+  if (count > 0) note += `, ${awardsNote(total, count)}`;
+  return { id, name, href: hrefOf({ view: "office", id, year: null }), note };
+}
+
+function contractorOf([
+  id,
+  name,
+  total,
+  count,
+]: ContractorSearchRow): Suggestion {
+  const href = hrefOf({ view: "contractor", id });
+  return { id, name, href, note: awardsNote(total, count) };
+}
+
+/** Counts what the search found, without a kind that has no match: "7 offices and 1 contractor". */
+function foundText(offices: number, contractors: number): string {
+  const parts: Array<string> = [];
+  if (offices > 0) parts.push(countOf(offices, "office"));
+  if (contractors > 0) parts.push(countOf(contractors, "contractor"));
+  return parts.join(" and ");
+}
+
+/** The message of the first list that did not load, or `null`. */
+function errorOf(
+  offices: Resource<unknown>,
+  contractors: Resource<unknown>,
+): string | null {
+  if (offices.status === "error") return offices.message;
+  if (contractors.status === "error") return contractors.message;
+  return null;
+}
+
+/** What a screen reader hears about the search. An error has its own alert, so the text is empty then. */
+function statusOf(
+  loading: boolean,
+  found: string,
+  error: string | null,
+): string {
+  if (loading) return "Loading the records…";
+  if (found !== "") {
+    return `${found} found. Press the down arrow to go to the suggestions.`;
+  }
+  if (error != null) return "";
+  return "No office or contractor has these words in its name.";
+}
+
+/** The suggestions of one kind. The whole row is the click area of its link, whose name is the record's name. */
+function Group({
+  title,
+  label,
+  rows,
+}: {
+  title: string;
+  /** The name of the list for a screen reader. */
+  label: string;
+  rows: ReadonlyArray<Suggestion>;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <div>
+      <p className="px-3 py-1 text-xs font-medium text-muted">{title}</p>
+      <ul aria-label={label}>
+        {rows.map((row) => (
+          <li
+            key={row.id}
+            className="relative rounded-xl px-3 py-2 text-sm wrap-anywhere focus-within:bg-panel hover:bg-panel"
+          >
+            <a
+              href={row.href}
+              // The link covers the row, so its focus ring goes around the row and not around the name.
+              className="block font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-ink"
+            >
+              {row.name}
+            </a>
+            <span className="block text-muted">{row.note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The link to every result of the typed words. */
+function AllResults({
+  query,
+  found,
+  onStay,
+}: {
+  query: string;
+  /** What the search found, in words. */
+  found: string;
+  onStay(): void;
+}) {
+  const href = hrefOf({ view: "start", query: query.trim() });
+  return (
+    <p className="border-t border-line px-3 pt-3 pb-1 text-sm">
+      <TextLink
+        href={href}
+        onClick={() => {
+          // The address does not change, so no new page closes the suggestions.
+          if (window.location.hash === href) onStay();
+        }}
+      >
+        See all {found}
+      </TextLink>
+    </p>
+  );
+}
+
+/** The offices and contractors that a typed query matches, largest first, with a link to all results. */
+export function Suggestions({
+  query,
+  onStay,
+}: {
+  /** The typed words, long enough to search. */
+  query: string;
+  /** Called when the visitor asks for the results that the page already shows. */
+  onStay(): void;
+}) {
+  const offices = useResource("office-search", loadOfficeSearch);
+  const contractors = useContractorRows(query);
+  const foundOffices = findRows(
+    offices.status === "ready" ? offices.data : [],
+    query,
+    SHOWN,
+  );
+  const foundContractors = findRows(
+    contractors.status === "ready" ? contractors.data : [],
+    query,
+    SHOWN,
+  );
+  const loading =
+    offices.status === "loading" || contractors.status === "loading";
+  const error = errorOf(offices, contractors);
+  const found = foundText(foundOffices.total, foundContractors.total);
+  const hasMore = foundOffices.total > SHOWN || foundContractors.total > SHOWN;
+
+  return (
+    <div className="space-y-2 rounded-2xl border border-line bg-surface p-2">
+      {/* Side by side the two lists fit on the screen. A list alone takes the whole width. */}
+      <div className="grid gap-2 md:auto-cols-fr md:grid-flow-col">
+        <Group
+          title="Offices"
+          label="Suggested offices"
+          rows={foundOffices.rows.map(officeOf)}
+        />
+        <Group
+          title="Contractors"
+          label="Suggested contractors"
+          rows={foundContractors.rows.map(contractorOf)}
+        />
+      </div>
+      {/* The lists show what was found, so only a screen reader needs the count. */}
+      <p
+        role="status"
+        className={
+          !loading && found !== "" ? "sr-only" : "px-3 py-1 text-sm text-muted"
+        }
+      >
+        {statusOf(loading, found, error)}
+      </p>
+      {error != null && <ErrorNote message={error} />}
+      {!loading && hasMore && (
+        <AllResults query={query} found={found} onStay={onStay} />
+      )}
+    </div>
+  );
+}
