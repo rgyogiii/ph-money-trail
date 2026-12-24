@@ -577,8 +577,12 @@ describe("a flag", () => {
     renderAt("#/patterns/contractor-share");
     const card = await screen.findByTestId("pattern");
 
-    expect(card.className).toContain("border-review");
-    expect(card.className).not.toContain("stop");
+    const label = within(card).getByText("Pattern");
+    expect(label.className).toContain("border-review");
+    for (const element of [card, ...card.querySelectorAll("*")]) {
+      // An SVG element has no string `className`, so the test reads the attribute.
+      expect(element.getAttribute("class") ?? "").not.toContain("stop");
+    }
   });
 });
 

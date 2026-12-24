@@ -23,7 +23,7 @@ export function OfficeTrail({
   const selectedId =
     selection.kind === "contractor" ? selection.share.id : null;
   return (
-    <section className="space-y-5 rounded-3xl border border-line p-4 sm:p-5">
+    <section className="card space-y-5 p-4 sm:p-5">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">The trail of the money</h2>
         <p className="text-sm text-muted">

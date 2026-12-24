@@ -33,7 +33,7 @@ const count = new Intl.NumberFormat("en-PH");
 function SourceCard({ info, meta }: { info: SourceInfo; meta: BuildMeta }) {
   const snapshot = meta.sources[info.id] ?? null;
   return (
-    <li className="space-y-2 rounded-2xl border border-line p-4 text-sm">
+    <li className="card space-y-2 p-4 text-sm">
       <h3 className="text-base font-semibold">{info.name}</h3>
       <p>
         <span className="font-medium">Origin:</span> {info.origin}.
@@ -99,7 +99,7 @@ function Coverage() {
     return <ErrorNote message={coverage.message} />;
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="card overflow-x-auto p-4">
       <table className="w-full text-left text-sm">
         <caption className="pb-2 text-left text-muted">
           The count of offices of each kind, and how many of them have each step
@@ -150,12 +150,12 @@ function Cleaning() {
   const { read, kept, withheld, rules } = cleaning.data;
   return (
     <>
-      <p className="text-sm">
+      <p className="max-w-3xl text-sm">
         The build read {count.format(read)} awards and kept {count.format(kept)}
         . It withholds the contractor name of {count.format(withheld)} awards,
         because the name reads like the name of a person.
       </p>
-      <ul className="divide-y divide-line border-y border-line text-sm">
+      <ul className="card divide-y divide-line px-4 py-1 text-sm">
         {rules.map((rule) => (
           <li
             key={rule.rule}
@@ -185,20 +185,20 @@ export function SourcesScreen({ meta }: { meta: BuildMeta }) {
       />
 
       <Section title="Credits">
-        <p className="text-sm">
+        <p className="max-w-3xl text-sm">
           This project stands on the work of BetterGov.ph and of the volunteers
           who publish its datasets. It is not a part of BetterGov.ph, and it
           speaks for no one there.{" "}
           <OutLink href="https://bettergov.ph">Open BetterGov.ph</OutLink>
         </p>
-        <p className="text-sm">
+        <p className="max-w-3xl text-sm">
           The project is not for profit. Its code and the definition of every
           rule are public. <OutLink href={REPO_URL}>Open the code</OutLink>
         </p>
       </Section>
 
       <Section title="The sources">
-        <ul className="space-y-3">
+        <ul className="grid items-start gap-4 lg:grid-cols-2">
           {ORDER.map((info) => (
             <SourceCard key={info.id} info={info} meta={meta} />
           ))}
@@ -214,7 +214,7 @@ export function SourcesScreen({ meta }: { meta: BuildMeta }) {
       </Section>
 
       <Section title="What the site does not do">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <ul className="max-w-3xl list-disc space-y-1 pl-5 text-sm">
           <li>
             It names no natural person, and it has no page about a person.
           </li>

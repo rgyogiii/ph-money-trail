@@ -46,7 +46,7 @@ function YearColumn({
       aria-label={label}
       title={label}
       onClick={onSelect}
-      className={`-outline-offset-2 w-full rounded-lg border p-0.5 hover:bg-panel ${selected ? "border-accent" : "border-transparent"}`}
+      className={`-outline-offset-2 w-full rounded-xl border p-0.5 hover:bg-panel ${selected ? "border-accent" : "border-transparent"}`}
     >
       <span className="flex h-28 items-end justify-center border-b border-line">
         {total > 0 ? (

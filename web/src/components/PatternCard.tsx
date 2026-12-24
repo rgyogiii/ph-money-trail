@@ -13,7 +13,7 @@ import { Tag, TextLink } from "./ui";
 
 /**
  * One pattern that a rule found. It reads in a fixed order: the pattern in one sentence, why it may be normal,
- * then the records. A pattern is not a finding, so the card uses the review colour and never red.
+ * then the records. A pattern is not a finding, so its label uses the review colour and never red.
  */
 export function PatternCard({
   flag,
@@ -30,10 +30,7 @@ export function PatternCard({
   const rule = FLAG_RULES[flag.rule];
   const source = flagSource(flag.rule);
   return (
-    <article
-      className="space-y-3 rounded-2xl border border-review bg-review-tint p-4"
-      data-testid="pattern"
-    >
+    <article className="card space-y-3 p-4" data-testid="pattern">
       <p className="flex flex-wrap items-center gap-2">
         <Tag tone="review">Pattern</Tag>
         <span className="text-sm font-semibold">{rule.title}</span>
@@ -52,7 +49,7 @@ export function PatternCard({
         <summary className="font-medium text-accent underline">
           The {countOf(flag.recordCount, "record")} the rule used
         </summary>
-        <div className="mt-2 space-y-2 rounded-xl bg-surface p-3">
+        <div className="mt-2 space-y-2 rounded-xl bg-panel p-3">
           <p className="wrap-anywhere">
             {flag.records.join(", ")}
             {flag.recordCount > flag.records.length && ", and more"}

@@ -13,7 +13,7 @@ const BUTTON_STYLES = {
   // The focus ring takes the text colour, and snow does not show on a light page.
   primary:
     "bg-cobalt text-snow hover:bg-cobalt/90 focus-visible:outline-accent",
-  secondary: "border border-line bg-surface text-ink hover:bg-panel",
+  secondary: "border border-line bg-card text-ink hover:bg-panel",
 } as const;
 
 /** The look of a button. A screen has one primary button at most: its main action. */
@@ -45,7 +45,7 @@ export function SelectButton({
       {...props}
       aria-pressed={selected}
       // A column keeps the content at the top when a taller neighbour stretches the button.
-      className={`flex h-full w-full flex-col rounded-2xl border p-3 text-left hover:bg-panel ${look}`}
+      className={`flex h-full w-full flex-col rounded-xl border p-3 text-left hover:bg-panel ${look}`}
     />
   );
 }
@@ -112,7 +112,8 @@ export function Answer({
   sentences: ReadonlyArray<string>;
 }) {
   return (
-    <header className="space-y-3">
+    // The page is wide, and a line of text is easier to read when it is short.
+    <header className="max-w-3xl space-y-3">
       {about != null && (
         <p className="text-sm font-medium text-muted wrap-anywhere">{about}</p>
       )}
@@ -148,7 +149,7 @@ export function Tag({
   tone?: "neutral" | "review";
   children: ReactNode;
 }) {
-  let colours = "border-line bg-surface";
+  let colours = "border-line bg-card";
   // The status colour is the border: as text on its tint it is under 4.5:1.
   if (tone === "review") colours = "border-review bg-review-tint";
   return (
@@ -196,10 +197,11 @@ export function Missing({ what }: { what: string }) {
   );
 }
 
-/** A list of links to records, each with a value on the right. */
+/** A list of links to records, each with a value on the right. It is a card, or plain rows inside another card. */
 export function RecordList({
   rows,
   empty,
+  inCard = false,
 }: {
   /** The rows, in their order. */
   rows: ReadonlyArray<{
@@ -216,10 +218,13 @@ export function RecordList({
   }>;
   /** The words when the list has no rows. */
   empty: string;
+  /** Whether the list stands inside a card already. */
+  inCard?: boolean;
 }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  const box = inCard ? "border-y border-line" : "card px-4 py-1";
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className={`divide-y divide-line ${box}`}>
       {rows.map((row) => (
         <li
           key={row.key}

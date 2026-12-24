@@ -45,7 +45,7 @@ export function ProjectsScreen() {
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           placeholder="Name of an implementing office or a region"
-          className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-ink"
+          className="w-full max-w-3xl rounded-xl border border-line bg-card px-3 py-2 text-ink"
         />
       </div>
       <RecordList

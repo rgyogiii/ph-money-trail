@@ -22,13 +22,11 @@ function ContractorPage({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="max-w-3xl">
-          <Answer
-            about={contractor.name}
-            question="What did this contractor receive from the government?"
-            sentences={contractorAnswer(contractor)}
-          />
-        </div>
+        <Answer
+          about={contractor.name}
+          question="What did this contractor receive from the government?"
+          sentences={contractorAnswer(contractor)}
+        />
         <Button variant="primary" onClick={open}>
           Open a case
         </Button>

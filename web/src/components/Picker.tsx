@@ -21,7 +21,7 @@ export function Picker({
       </label>
       <select
         id={id}
-        className="max-w-full rounded-xl border border-line bg-surface px-2 py-2 text-sm text-ink"
+        className="max-w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
