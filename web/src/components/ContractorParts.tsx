@@ -86,7 +86,8 @@ export function ContractorProjectList({
           note: [project.year, project.status]
             .filter((part) => part != null)
             .join(" · "),
-          value: project.budget == null ? null : formatPesos(project.budget),
+          value:
+            project.budget == null ? "? Unknown" : formatPesos(project.budget),
         }))}
       />
       <SourceNote
