@@ -153,6 +153,8 @@ The first office page read like a report: one column of about eight screens, wit
 34. **The details panel.** A click on a step or a contractor fills the panel and keeps the map in view. The source of a step is open in the panel, so it stays one action away. The page opens on the first step with a known amount, because most offices have no budget data. On a small screen the panel is a sheet at the bottom.
 35. **Tabs for the rest.** The awards, the patterns, the offices, the budget lines and the facts about the record are tabs. The awards come first, because a pattern is not a finding.
 36. **Pins.** A pin adds a step or a contractor to the current case file: the last one that was opened, made or visited. The panel names that case file before the click. One case file can now hold several records, in the same stored format.
+37. **The contractor page.** It has the layout of the office page. The map shows what the contractor received, its DPWH projects, its owners, its years and the ten offices with the largest sums. The owners stand on the map as unknown, because no open source states them. No line joins the awards and the DPWH projects: a project can also be an award, so the two sums can hold the same contract.
+38. **A sum of 0.** The build adds 0 for an award with no amount, so a sum of 0 means that no award in it has an amount. The map, the panel and the case file of a contractor show such a sum as unknown. The answer sentence at the top of the page still states the sum of the record, ₱0. This happens on the pages of 121 contractors.
 
 ## Review decisions
 
