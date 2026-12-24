@@ -19,9 +19,6 @@ export type OfficeKind = keyof typeof OFFICE_KINDS;
 /** The first and last year that the award data covers. An award date outside them is treated as unknown. */
 export const AWARD_YEARS = { first: 2000, last: 2025 } as const;
 
-/** The years that the audit amounts cover. */
-export const AUDIT_YEARS = { first: 2016, last: 2025 } as const;
-
 /** The years that the budget dataset covers. */
 export const BUDGET_YEARS = { first: 2020, last: 2026 } as const;
 
