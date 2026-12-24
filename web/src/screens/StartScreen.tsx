@@ -5,7 +5,6 @@ import {
   Answer,
   Button,
   ButtonLink,
-  Card,
   ErrorNote,
   Loading,
   Section,
@@ -81,7 +80,7 @@ function Example({ meta }: { meta: BuildMeta }) {
   if (office.data == null) return null;
   return (
     <Section title="One real example">
-      <Card>
+      <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
         <p data-testid="example">
           {officeAnswer(office.data, example.year).join(" ")}
         </p>
@@ -94,7 +93,7 @@ function Example({ meta }: { meta: BuildMeta }) {
         >
           Follow this money
         </ButtonLink>
-      </Card>
+      </div>
     </Section>
   );
 }

@@ -123,15 +123,6 @@ export function Section({
   );
 }
 
-/** A bordered block. */
-export function Card({ children }: { children: ReactNode }) {
-  return (
-    <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
-      {children}
-    </div>
-  );
-}
-
 /** A word in a small box. The word names the state, so the colour is never the only sign. */
 export function Tag({
   tone = "neutral",
