@@ -32,10 +32,10 @@ Measured on 2026-12-24, on one Mac, from the files of that day.
 | Awards kept after the cleaning rules | 4,888,471 |
 | Offices on PhilGEPS with an award | 23,553 |
 | Budget agencies | 420 |
-| Contractors after grouping the spellings | 118,556 |
+| Contractors after grouping the spellings | 118,278 |
 | DPWH projects | 248,421 |
 | DPWH projects linked to a budget line | 58,243 |
-| Patterns that the rules found | 9,564 |
+| Patterns that the rules found | 9,621 |
 | Time of one build | 4 to 12 minutes |
 | Result files | 2,767 files, 1.64 GB, the largest 2.9 MB |
 
@@ -49,7 +49,7 @@ The static host that the plan names allows 20,000 files of at most 25 MiB each. 
 
 **No model writes a sentence about a company.** Every sentence is a fixed template filled from a record, with a test. A reader can check each word against the record.
 
-**No person is named.** A sole proprietor often registers under a personal name. The build withholds a contractor name that reads like the name of a person: 78,308 awards carry such a name.
+**No person is named.** A sole proprietor often registers under a personal name. The build withholds a contractor name that reads like the name of a person: 88,091 awards carry such a name.
 
 **A link shows how it was made.** The sources share no key. The build matches an office to a budget agency by name, it groups a contractor's spellings by name, and it matches a project to a budget line by title. Each link stores its method and a score, and the screen shows both. Names that are only alike stay apart, as "names that may be the same contractor".
 

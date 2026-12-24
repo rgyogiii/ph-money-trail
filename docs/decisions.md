@@ -128,6 +128,21 @@ Found by reading the files on 2026-12-24.
 21. **Size of a file and a function.** A source file has at most 400 lines, a component file at most 250, and a function body at most 60. The long stages of the build were split into named steps to meet this.
 22. **The checks of the first rule.** `web/src/__tests__/screens.test.tsx` runs the checks of "The first rule: easy to use" on the rendered application with invented records: the count of actions to reach a page, the first two sentences, the unknowns, the order of a pattern, and the export of a case file. A check in a Chromium browser confirmed every view at 1280 px and at 640 px, with no sideways scrolling and no console error.
 
+## Decisions from the review of the pull request
+
+Five reviews read the first version before the merge. Each decision below fixes a finding that the code confirmed.
+
+23. **Words that are also family names.** `CO`, `SALES`, `VAN` and `CAR` no longer mark a name as a business, because each is also a family name. The build now withholds 88,091 awards, up from 78,308. A company whose only business word is one of the four loses its page. The rule leans towards withholding.
+24. **Pinned source files.** Each download address names a commit of its repository, and the build reads a file only when its SHA-256 sum equals the sum in `pipeline/src/cli/build-data.ts`. A new file from a source enters the build through a reviewed change of the commit and the sum.
+25. **Split awards.** The rule looks for 3 or more awards within 30 days. After a window that is too small, the next window starts at the next award. Before, it started after the window, and that missed a group that began inside it. The rule now finds 2,361 patterns, up from 2,317.
+26. **Joint venture partners.** Two spellings of one partner count as one partner. The spelling with the most awards gives the name.
+27. **The place of an office from its spellings.** The region and the province come from one spelling, and the group and the type come from one spelling. A city comes from another spelling only when that spelling states the same region and province.
+28. **The export of a case file.** A text from the public files is escaped, so a name with a Markdown mark cannot add a link, an image or HTML to the export. The visitor's own words are written as typed.
+29. **A failed request.** A missing data file reads as "no such record". Any other failed request shows the error, and the next visit asks again.
+30. **Imports name the source file.** The application imports each shape and each rule from the file that defines it.
+
+Findings that stay open, each a small one: the search finds a name made only of common words under its first word only; the workflow repeats the steps of `scripts/ci.sh` instead of calling it; `scripts/ci.sh` runs no frozen install; and three text patterns repeat in two files each.
+
 ## Review decisions
 
 Claude made each decision below from the names and the totals. No person has checked them. Each row in the review files is marked `claude`.
@@ -145,17 +160,17 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 on Roma
 | Measurement | Value |
 |---|---|
 | Download of the PhilGEPS file (1.22 GB) | 175 seconds |
-| `bun run build:data`, time | 260 to 734 seconds over seven runs. The longer runs shared the machine with test runs. |
+| `bun run build:data`, time | 244 to 734 seconds over nine runs. The longer runs shared the machine with test runs. |
 | `bun run build:data`, size of the results | 2,767 files, 1.64 GB |
 | Largest result file | `awards/2024/39.json`, 2.9 MB |
 | Size by folder | awards 1.0 GB, contractors 362 MB, projects 166 MB, offices 118 MB, project lists 50 MB, search 22 MB |
 | Search files | `search/offices.json` 2.1 MB; a contractor shard is at most 1.9 MB |
 | Load of an office page | The page of the largest office reads one bundle of 612 KB. On the local server its data arrived 0.6 seconds after the page started to load. |
 | Awards read, kept | 4,903,849 read, 4,888,471 kept |
-| Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,556 contractors, 248,421 projects |
-| Awards with a withheld contractor name | 78,308 |
+| Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,278 contractors, 248,421 projects |
+| Awards with a withheld contractor name | 88,091 |
 | Awards with a decoded HTML entity | 71,742 |
-| Flags | 9,564: low spending 24, last-quarter rush 0 (switched off), contractor share 5,459, split awards 2,317, short notice 66, amount at budget 1,496, completed and not finished 67, many projects 135 |
+| Flags | 9,621: low spending 24, last-quarter rush 0 (switched off), contractor share 5,472, split awards 2,361, short notice 66, amount at budget 1,496, completed and not finished 67, many projects 135 |
 | Same result from the same files | Two builds in a row gave 2,767 files with equal SHA-256 sums and the same snapshot. Only `build-report.json` differs: it holds the run time. |
 
 The results fit the static host of the plan: 20,000 files of at most 25 MiB each.
