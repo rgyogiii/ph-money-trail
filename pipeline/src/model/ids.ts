@@ -13,3 +13,16 @@ export function bucketOf(id: string, buckets: number): number {
   // `>>> 0` turns the signed result of `Math.imul` into the unsigned hash.
   return (hash >>> 0) % buckets;
 }
+
+/**
+ * The id of a place: `p-` and a slug of its region and province.
+ * @example
+ * placeId("Region IV-A", "Laguna") // → "p-region-iv-a-laguna"
+ */
+export function placeId(region: string, province: string): string {
+  const slug = `${region} ${province}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `p-${slug}`;
+}
