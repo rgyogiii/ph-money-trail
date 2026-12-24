@@ -264,6 +264,15 @@ async function navigationEnds() {
   });
 }
 
+/** A load that stays pending until the test resolves it. */
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 async function openStart() {
   renderAt("#/");
   await screen.findByTestId("example");
@@ -476,6 +485,85 @@ describe("the suggestions under the search box", () => {
       expect(screen.queryByRole("list", { name: absent })).toBeNull();
     },
   );
+
+  it.each([
+    {
+      pending: "contractor file",
+      hold: () => {
+        const file = deferred<Array<ContractorSearchRow>>();
+        vi.mocked(loadContractorShard).mockReturnValue(file.promise);
+        return () => file.resolve(CONTRACTOR_ROWS.slice(0, 1));
+      },
+    },
+    {
+      pending: "contractor index",
+      hold: () => {
+        const index =
+          deferred<Awaited<ReturnType<typeof loadContractorIndex>>>();
+        vi.mocked(loadContractorIndex).mockReturnValue(index.promise);
+        return () => index.resolve({ stop: [], shards: ["s"], contractors: 1 });
+      },
+    },
+    {
+      pending: "office index",
+      hold: () => {
+        const index = deferred<Array<OfficeSearchRow>>();
+        vi.mocked(loadOfficeSearch).mockReturnValue(index.promise);
+        return () => index.resolve(OFFICE_ROWS);
+      },
+    },
+  ])(
+    "shows neither list while the $pending loads, then both at once",
+    async ({ hold }) => {
+      const finish = hold();
+      await openStart();
+      type("sample");
+      await act(async () => {});
+
+      expectClosed();
+      expect(screen.getByRole("status").textContent).toBe(LOADING);
+      expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+
+      await act(async () => finish());
+      await settled();
+
+      expect(officeList()).not.toBeNull();
+      expect(contractorList()).not.toBeNull();
+      expect(
+        screen.getByRole("link", {
+          name: "See all 7 offices and 1 contractor",
+        }),
+      ).toBeTruthy();
+    },
+  );
+
+  it("shows neither list while the file of a new word loads", async () => {
+    const file = deferred<Array<ContractorSearchRow>>();
+    vi.mocked(loadContractorIndex).mockResolvedValue({
+      stop: [],
+      shards: ["s", "t"],
+      contractors: 2,
+    });
+    vi.mocked(loadContractorShard).mockImplementation(async (name) =>
+      name === "t" ? file.promise : CONTRACTOR_ROWS.slice(0, 1),
+    );
+    await suggest("sample");
+
+    type("town");
+    await act(async () => {});
+
+    expectClosed();
+    expect(screen.getByRole("status").textContent).toBe(LOADING);
+    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+
+    await act(async () =>
+      file.resolve([["c-8", "TOWN BUILDERS", 1_000_000, 1]]),
+    );
+    await settled();
+
+    expect(linkIn(OFFICE_LIST, "Sample Bayan Town")).toBeTruthy();
+    expect(linkIn(CONTRACTOR_LIST, "TOWN BUILDERS")).toBeTruthy();
+  });
 });
 
 describe("the second line of a suggestion", () => {

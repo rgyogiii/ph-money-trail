@@ -164,19 +164,21 @@ export function Suggestions({
 
   return (
     <div className="space-y-2 rounded-2xl border border-line bg-surface p-2">
-      {/* Side by side the two lists fit on the screen. A list alone takes the whole width. */}
-      <div className="grid gap-2 md:auto-cols-fr md:grid-flow-col">
-        <Group
-          title="Offices"
-          label="Suggested offices"
-          rows={foundOffices.rows.map(officeOf)}
-        />
-        <Group
-          title="Contractors"
-          label="Suggested contractors"
-          rows={foundContractors.rows.map(contractorOf)}
-        />
-      </div>
+      {/* The lists show together: a list that comes later would move the rows under the pointer. */}
+      {!loading && (
+        <div className="grid gap-2 md:auto-cols-fr md:grid-flow-col">
+          <Group
+            title="Offices"
+            label="Suggested offices"
+            rows={foundOffices.rows.map(officeOf)}
+          />
+          <Group
+            title="Contractors"
+            label="Suggested contractors"
+            rows={foundContractors.rows.map(contractorOf)}
+          />
+        </div>
+      )}
       {/* The lists show what was found, so only a screen reader needs the count. */}
       <p
         role="status"
