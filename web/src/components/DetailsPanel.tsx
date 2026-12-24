@@ -165,7 +165,7 @@ function ContractorRecordParts({ id, meta }: { id: string; meta: BuildMeta }) {
               key: office.id,
               href: hrefOf({ view: "office", id: office.id, year: null }),
               name: office.name,
-              value: formatPesos(office.total),
+              value: office.total > 0 ? formatPesos(office.total) : "? Unknown",
             }))}
           />
         </div>
