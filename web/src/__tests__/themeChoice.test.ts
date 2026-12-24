@@ -184,6 +184,27 @@ describe("the stored mode in a limited browser", () => {
     }
   });
 
+  it("sets the stored mode again after a change on a browser with only addListener", () => {
+    // Safari before 14 has no `addEventListener` on the result of `matchMedia`.
+    const listeners: Array<() => void> = [];
+    const media = {
+      matches: false,
+      addListener(listener: () => void) {
+        listeners.push(listener);
+      },
+    };
+    vi.stubGlobal("matchMedia", () => media);
+    store("light");
+
+    expect(loadPage).not.toThrow();
+    media.matches = true;
+    for (let i = 0, len = listeners.length; i < len; i++) listeners[i]?.();
+
+    // One listener of `theme.js` and one of `theme-choice.js`.
+    expect(listeners).toHaveLength(2);
+    expect(mode()).toBe("light");
+  });
+
   it.each([
     { stored: "dark", expected: "dark" },
     { stored: null, expected: undefined },
