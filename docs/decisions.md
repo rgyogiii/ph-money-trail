@@ -155,6 +155,8 @@ The first office page read like a report: one column of about eight screens, wit
 36. **Pins.** A pin adds a step or a contractor to the current case file: the last one that was opened, made or visited. The panel names that case file before the click. One case file can now hold several records, in the same stored format.
 37. **The contractor page.** It has the layout of the office page. The map shows what the contractor received, its DPWH projects, its owners, its years and the ten offices with the largest sums. The owners stand on the map as unknown, because no open source states them. No line joins the awards and the DPWH projects: a project can also be an award, so the two sums can hold the same contract.
 38. **A sum of 0.** The build adds 0 for an award with no amount, so a sum of 0 means that no award in it has an amount. The map, the panel and the case file of a contractor show such a sum as unknown. The answer sentence at the top of the page still states the sum of the record, ₱0. This happens on the pages of 121 contractors.
+39. **The start page.** The large search box suggests up to five offices and five contractors while a person types, the largest sums first. The suggestions are links in two lists, so a person can open one in a new tab, and the arrow keys move between them. The box in the header of the other pages has no suggestions. The example shows the five steps on the map of the office page, without buttons.
+40. **The speed of the suggestions.** The search runs on every typed letter. It splits the names of an index file into words once and keeps them. Measured on 23,697 offices, a letter then takes about 3 ms in place of about 70 ms.
 
 ## Review decisions
 

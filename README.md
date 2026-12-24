@@ -24,7 +24,7 @@ Read these before you use a number from this project.
 
 | Screen | Question it answers |
 |---|---|
-| Start | Where did the money of a government office go? A search box, four ways in and one real example. |
+| Start | Where did the money of a government office go? A search box that suggests names, four ways in and one real example as a small map. |
 | Office | Where did this office's money go in a year? A map of the five steps, with the details and the source of each one beside it. |
 | Contractor | What did this contractor receive, in which years and from which offices? A map of its record, with the details and the source of each part beside it. |
 | Project | What do the records say about this DPWH project? |

@@ -16,6 +16,7 @@ No tool joined them into one trail for one office, in plain words, with every un
 It follows the money of one office and one year in five steps: assigned, released, spent, who got it, and what it built.
 Each step is an amount with its source, or the word "Unknown" with the reason and where to get the value.
 
+- The start page suggests offices and contractors while a person types a name, and shows the five steps of one real office as a small map.
 - An office page answers the question in two sentences, then shows the five steps on one map. A click on a step or a contractor shows its details and source beside the map.
 - A contractor page shows what the contractor received, its years and the offices that gave it the most, on one map. A click on a year or an office shows its details and source beside the map.
 - A project page shows what the public works department states about one contract.
