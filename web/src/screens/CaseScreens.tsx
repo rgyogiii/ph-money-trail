@@ -129,6 +129,11 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
   // A pin on another page goes to the case file that the visitor looked at last.
   useEffect(() => setCurrentCase(first.id), [first.id]);
 
+  // Another tab can add a pin while this page is open, so each change starts from the stored file.
+  function latest(): CaseFile {
+    return caseStore.get(file.id) ?? file;
+  }
+
   // Every change goes to the storage at once, so closing the tab loses nothing.
   function store(next: CaseFile) {
     caseStore.save(next);
@@ -137,7 +142,7 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
 
   function add(input: AdditionInput): string | null {
     const id = crypto.randomUUID();
-    const result = addAddition(file, { id, ...input }, today());
+    const result = addAddition(latest(), { id, ...input }, today());
     if (!result.ok) return result.message;
     store(result.file);
     return null;
@@ -160,17 +165,17 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
       <CaseQuestions
         questions={file.questions}
         onAnswer={(id, answer) =>
-          store(answerQuestion(file, id, answer, today()))
+          store(answerQuestion(latest(), id, answer, today()))
         }
       />
       <CaseAdditions
         additions={file.additions}
         onAdd={add}
-        onRemove={(id) => store(removeAddition(file, id, today()))}
+        onRemove={(id) => store(removeAddition(latest(), id, today()))}
       />
       <CaseNotes
         notes={file.notes}
-        onChange={(notes) => store(setNotes(file, notes, today()))}
+        onChange={(notes) => store(setNotes(latest(), notes, today()))}
       />
       <p className="border-t border-line pt-4">
         <Button onClick={() => deleteCase(file.id)}>
