@@ -7,11 +7,13 @@ import { caseContext, openCase } from "../caseActions";
 import { OfficeWorkspace } from "../components/OfficeWorkspace";
 import { OfficePath } from "../components/Path";
 import { YearPicker } from "../components/Picker";
+import { RecordHead } from "../components/RecordHead";
 import { ReportLink } from "../components/record";
-import { Answer, Button, ErrorNote, Loading, Missing } from "../components/ui";
+import { Button, ErrorNote, Loading, Missing } from "../components/ui";
 import { loadOffice } from "../data/load";
 import { useResource } from "../hooks";
 import { caseFromOffice } from "../lib/caseBuilders";
+import { officeFigures } from "../lib/keyFigures";
 import { hrefOf } from "../lib/route";
 import { officeAnswer } from "../lib/sentences";
 import { defaultYear } from "../lib/trail";
@@ -58,21 +60,20 @@ function OfficePage({
   return (
     <>
       <OfficePath office={office} year={year} />
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <Answer
-          about={office.name}
-          question={`Where did this office's money go in ${year}?`}
-          sentences={officeAnswer(office, year)}
-        />
-        <OfficeActions office={office} year={year} meta={meta} />
-      </div>
+      <RecordHead
+        about={office.name}
+        question={`Where did this office's money go in ${year}?`}
+        figures={officeFigures(office, entry)}
+        sentences={officeAnswer(office, year)}
+        action={<OfficeActions office={office} year={year} meta={meta} />}
+      />
       <OfficeWorkspace office={office} entry={entry} meta={meta} />
       <ReportLink kind="office" id={office.id} />
     </>
   );
 }
 
-/** The page of one office: the question, the answer in two sentences, then the map of the trail with its details. */
+/** The page of one office: the question, the key figures, the answer, then the map of the trail with its details. */
 export function OfficeScreen({
   id,
   year,

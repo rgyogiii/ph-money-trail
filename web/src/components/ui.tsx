@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { hrefOf } from "../lib/route";
+import { AnswerText, Question } from "./Question";
 
 const BUTTON_BASE =
   "inline-block rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-40";
@@ -96,8 +97,8 @@ export function OutLink({
 }
 
 /**
- * The top of every screen: the one question the screen answers, then the answer in one or two sentences.
- * The details follow below it.
+ * The top of a screen: the one question the screen answers, then the answer in one or two sentences.
+ * The details follow below it. A record page has key figures too, so it uses `RecordHead`.
  */
 export function Answer({
   question,
@@ -113,14 +114,9 @@ export function Answer({
 }) {
   return (
     // The page is wide, and a line of text is easier to read when it is short.
-    <header className="max-w-3xl space-y-3">
-      {about != null && (
-        <p className="text-sm font-medium text-muted wrap-anywhere">{about}</p>
-      )}
-      <h1 className="text-2xl font-semibold sm:text-3xl">{question}</h1>
-      <p className="text-lg wrap-anywhere" data-testid="answer">
-        {sentences.join(" ")}
-      </p>
+    <header className="max-w-3xl space-y-3 text-lg">
+      <Question about={about} question={question} />
+      <AnswerText sentences={sentences} />
     </header>
   );
 }

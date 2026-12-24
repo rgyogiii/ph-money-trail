@@ -3,11 +3,13 @@ import { type ContractorRecord } from "@ph-money-trail/pipeline/model/records";
 import { caseContext, openCase } from "../caseActions";
 import { ContractorWorkspace } from "../components/ContractorWorkspace";
 import { ContractorPath } from "../components/Path";
+import { RecordHead } from "../components/RecordHead";
 import { ReportLink } from "../components/record";
-import { Answer, Button, ErrorNote, Loading, Missing } from "../components/ui";
+import { Button, ErrorNote, Loading, Missing } from "../components/ui";
 import { loadContractor } from "../data/load";
 import { useResource } from "../hooks";
 import { caseFromContractor } from "../lib/caseBuilders";
+import { contractorFigures } from "../lib/keyFigures";
 import { type RouteOrigin } from "../lib/route";
 import { contractorAnswer } from "../lib/sentences";
 
@@ -32,23 +34,24 @@ function ContractorPage({
           origin={origin}
         />
       )}
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <Answer
-          about={contractor.name}
-          question="What did this contractor receive from the government?"
-          sentences={contractorAnswer(contractor)}
-        />
-        <Button variant="primary" onClick={open}>
-          Open a case
-        </Button>
-      </div>
+      <RecordHead
+        about={contractor.name}
+        question="What did this contractor receive from the government?"
+        figures={contractorFigures(contractor)}
+        sentences={contractorAnswer(contractor)}
+        action={
+          <Button variant="primary" onClick={open}>
+            Open a case
+          </Button>
+        }
+      />
       <ContractorWorkspace contractor={contractor} meta={meta} />
       <ReportLink kind="contractor" id={contractor.id} />
     </>
   );
 }
 
-/** The page of one contractor across every office: the question, the answer, then the map with its details. */
+/** The page of one contractor across every office: the question, the key figures, the answer, then the map. */
 export function ContractorScreen({
   id,
   origin,
