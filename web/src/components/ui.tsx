@@ -7,14 +7,15 @@ import {
 import { hrefOf } from "../lib/route";
 import { AnswerText, Question } from "./Question";
 
+// Each kind has a border, so a button is as high as a dropdown beside it.
 const BUTTON_BASE =
-  "inline-block rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-40";
+  "inline-block rounded-xl border px-4 py-2 text-sm font-medium disabled:opacity-40";
 
 const BUTTON_STYLES = {
   // The focus ring takes the text colour, and snow does not show on a light page.
   primary:
-    "bg-cobalt text-snow hover:bg-cobalt/90 focus-visible:outline-accent",
-  secondary: "border border-line bg-card text-ink hover:bg-panel",
+    "border-transparent bg-cobalt text-snow hover:bg-cobalt/90 focus-visible:outline-accent",
+  secondary: "border-line bg-card text-ink hover:bg-panel",
 } as const;
 
 /** The look of a button. A screen has one primary button at most: its main action. */
