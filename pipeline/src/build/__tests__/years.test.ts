@@ -14,6 +14,7 @@ const awards: AwardSummary = {
   total: 500,
   count: 2,
   contractors: 1,
+  unnamed: 0,
   unknownAmount: 0,
   top: [{ id: "c-1", name: "Luntian Builders", total: 500, count: 2 }],
   largest: [],

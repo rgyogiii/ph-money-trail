@@ -119,11 +119,13 @@ export function summarizeAwards(
 ): AwardSummary {
   let total = 0;
   let unknownAmount = 0;
+  let unnamed = 0;
   const groups = new Map<string, Running>();
   const known: Array<Award> = [];
   for (let i = 0, len = awards.length; i < len; i++) {
     const award = awards[i];
     if (award == null) continue;
+    if (award.contractorKey == null) unnamed += 1;
     if (award.amount == null) unknownAmount += 1;
     else {
       total += award.amount;
@@ -136,6 +138,7 @@ export function summarizeAwards(
     total,
     count: awards.length,
     contractors: groups.size,
+    unnamed,
     unknownAmount,
     top: topContractors(groups, contractorId),
     largest: largestRows(known, contractorId),

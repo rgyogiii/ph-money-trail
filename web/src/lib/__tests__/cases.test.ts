@@ -386,6 +386,7 @@ describe("caseFromOffice", () => {
             total: 3_210_000_000,
             count: 1204,
             contractors: 310,
+            unnamed: 0,
             unknownAmount: 0,
             top: [],
             largest: [],

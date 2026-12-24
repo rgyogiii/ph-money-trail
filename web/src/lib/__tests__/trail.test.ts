@@ -102,6 +102,7 @@ function awards(changes: Partial<AwardSummary> = {}): AwardSummary {
     total: 3_210_000_000,
     count: 1204,
     contractors: 310,
+    unnamed: 0,
     unknownAmount: 0,
     top: [],
     largest: [],
@@ -529,6 +530,26 @@ describe("trailOf", () => {
         label: "several awards have no amount",
         changes: { unknownAmount: 3 },
         note: "1,204 awards to 310 contractors. 3 awards have no amount and are not in the sum.",
+      },
+      {
+        label: "no award has a contractor name",
+        changes: { count: 40, contractors: 0, unnamed: 40 },
+        note: "40 awards with no contractor name that the page can show.",
+      },
+      {
+        label: "some awards have no contractor name",
+        changes: { count: 40, contractors: 6, unnamed: 15 },
+        note: "40 awards: 25 to 6 named contractors and 15 with no contractor name that the page can show.",
+      },
+      {
+        label: "some awards have no contractor name and some no amount",
+        changes: {
+          count: 40,
+          contractors: 6,
+          unnamed: 15,
+          unknownAmount: 3,
+        },
+        note: "40 awards: 25 to 6 named contractors and 15 with no contractor name that the page can show. 3 awards have no amount and are not in the sum.",
       },
     ])("notes the counts when $label", ({ changes, note }) => {
       const record = office({
