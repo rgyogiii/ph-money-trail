@@ -347,3 +347,188 @@ describe.each([
     expect(find([row], query, 10)).toEqual({ rows: [row], total: 1 });
   });
 });
+
+const EDUCATION = office("o-30", "Department of Education (DepEd)");
+const ENVIRONMENT = office(
+  "o-31",
+  "Department of Environment and Natural Resources (DENR)",
+);
+const ENERGY = office("o-32", "Department of Energy (DOE)");
+const DOE_ROWS: Array<OfficeSearchRow> = [EDUCATION, ENVIRONMENT, ENERGY];
+
+describe("the order of the offices that findOffices returns", () => {
+  it("puts the own short name first, then a full match, then a partial one", () => {
+    expect(findOffices(DOE_ROWS, "doe", 10)).toEqual({
+      rows: [ENERGY, EDUCATION, ENVIRONMENT],
+      total: 3,
+    });
+  });
+
+  it("cuts the rows at the limit after ordering and counts every match", () => {
+    expect(findOffices(DOE_ROWS, "doe", 1)).toEqual({
+      rows: [ENERGY],
+      total: 3,
+    });
+  });
+
+  it("puts initials with small words before a word that only starts so", () => {
+    const coastGuard = office("o-33", "Philippine Coast Guard");
+    const antipolo = office("o-34", "City of Antipolo");
+    const audit = office("o-35", "Commission on Audit (COA)");
+
+    expect(findOffices([coastGuard, antipolo, audit], "coa", 10)).toEqual({
+      rows: [audit, antipolo, coastGuard],
+      total: 3,
+    });
+  });
+
+  it("puts whole initials before initials that only start so", () => {
+    const powerSector = office(
+      "o-36",
+      "Power Sector Assets and Liabilities Management Corporation",
+    );
+    const statistics = office("o-37", "Philippine Statistics Authority");
+
+    expect(findOffices([powerSector, statistics], "psa", 10)).toEqual({
+      rows: [statistics, powerSector],
+      total: 2,
+    });
+  });
+
+  it("puts a short name of the fixed list before a partial match", () => {
+    const upper = office("o-38", "Upper Sample Office");
+
+    expect(findOffices([upper, DILIMAN], "up", 10)).toEqual({
+      rows: [DILIMAN, upper],
+      total: 2,
+    });
+  });
+
+  it("puts an office after others when one query word is a partial match", () => {
+    const cebuano = office(
+      "o-39",
+      "DEPARTMENT OF PUBLIC WORKS AND HIGHWAYS - Cebuano District",
+    );
+
+    expect(findOffices([cebuano, CEBU_DEO], "dpwh cebu", 10)).toEqual({
+      rows: [CEBU_DEO, cebuano],
+      total: 2,
+    });
+  });
+
+  it("does not lift an own short name when another query word is only a full match", () => {
+    const plain = office("o-40", "Department of Energy");
+
+    expect(findOffices([plain, ENERGY], "doe energy", 10)).toEqual({
+      rows: [plain, ENERGY],
+      total: 2,
+    });
+  });
+
+  it.each([
+    {
+      label: "with ' - ' in the name",
+      name: "Department of Energy - Region VI (DOE)",
+    },
+    {
+      label: "with brackets before the end of the name",
+      name: "Department of Energy (DOE) Annex",
+    },
+    {
+      label: "with two words in the brackets",
+      name: "Department of Energy (DOE Main)",
+    },
+  ])("gives no own short name to an office $label", ({ name }) => {
+    const other = office("o-41", name);
+
+    expect(findOffices([EDUCATION, other], "doe", 10)).toEqual({
+      rows: [EDUCATION, other],
+      total: 2,
+    });
+  });
+
+  it("does not count a place in brackets as the own short name", () => {
+    const province = office("o-42", "Province of Rizal");
+    const school = office("o-43", "Burgos National High School (Rizal)");
+
+    expect(findOffices([province, school], "rizal", 10)).toEqual({
+      rows: [province, school],
+      total: 2,
+    });
+  });
+
+  it("leaves findRows in input order on the same rows", () => {
+    findOffices(DOE_ROWS, "doe", 10);
+
+    expect(findRows(DOE_ROWS, "department", 10)).toEqual({
+      rows: [EDUCATION, ENVIRONMENT, ENERGY],
+      total: 3,
+    });
+  });
+});
+
+describe("findOffices initials before ' - ' and '('", () => {
+  it("finds only the office whose initials end before ' - '", () => {
+    const agriculture = office(
+      "o-44",
+      "Department of Agriculture - Region III",
+    );
+    const agrarian = office("o-45", "Department of Agrarian Reform (DAR)");
+
+    expect(findOffices([agriculture, agrarian], "dar", 10)).toEqual({
+      rows: [agrarian],
+      total: 1,
+    });
+  });
+
+  it.each([
+    { query: "doari", name: "Department of Agriculture - Region III" },
+    { query: "dohd", name: "Department of Health (DOH)" },
+  ])("does not take '$query' from all of '$name'", ({ query, name }) => {
+    expect(findOffices([office("o-46", name)], query, 10)).toEqual({
+      rows: [],
+      total: 0,
+    });
+  });
+
+  it("continues the initials past a hyphen without spaces", () => {
+    const row = office("o-47", "Anti-Red Tape Authority");
+
+    expect(findOffices([row], "arta", 10)).toEqual({ rows: [row], total: 1 });
+  });
+});
+
+describe("findOffices with more short names of the fixed list", () => {
+  it.each([
+    { query: "dole", name: "Department of Labor and Employment - Region VI" },
+    { query: "dost", name: "Department of Science and Technology - Region VI" },
+    {
+      query: "philhealth",
+      name: "Philippine Health Insurance Corporation - Region VI",
+    },
+    { query: "comelec", name: "Commission on Elections - Region VI" },
+    {
+      query: "pagcor",
+      name: "Philippine Amusement and Gaming Corporation - Region VI",
+    },
+    {
+      query: "phivolcs",
+      name: "Philippine Institute of Volcanology and Seismology - Region VI",
+    },
+  ])("finds '$name' for '$query'", ({ query, name }) => {
+    const row = office("o-48", name);
+
+    expect(findOffices([row], query, 10)).toEqual({ rows: [row], total: 1 });
+  });
+
+  it.each([
+    { query: "dole", name: "Department of Laboratories" },
+    { query: "dole", name: "Department of Labor and Employments" },
+    { query: "comelec", name: "Sample Office of the Commission on Elections" },
+  ])("does not find '$name' for '$query'", ({ query, name }) => {
+    expect(findOffices([office("o-49", name)], query, 10)).toEqual({
+      rows: [],
+      total: 0,
+    });
+  });
+});
