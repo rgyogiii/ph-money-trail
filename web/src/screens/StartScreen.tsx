@@ -2,6 +2,7 @@ import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { type OfficeRecord } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
 import { retrievedOf } from "../caseActions";
+import { BudgetOverview } from "../components/BudgetOverview";
 import { ContractorResults, OfficeResults } from "../components/SearchResults";
 import { TrailSteps } from "../components/TrailSteps";
 import {
@@ -9,10 +10,12 @@ import {
   ButtonLink,
   ErrorNote,
   Loading,
+  Missing,
   Section,
 } from "../components/ui";
-import { loadOffice } from "../data/load";
+import { loadOffice, loadOverview } from "../data/load";
 import { useResource } from "../hooks";
+import { overviewYears, startYear } from "../lib/overview";
 import { hrefOf } from "../lib/route";
 import { MIN_QUERY } from "../lib/search";
 import { officeAnswer } from "../lib/sentences";
@@ -113,36 +116,77 @@ function WaysIn() {
   );
 }
 
-/** The start screen: four ways in and one real example, or the results of the words in the header's search. */
+/** The top of the screen when it shows no budget. */
+function SearchAnswer() {
+  return (
+    <Answer
+      question="Where did the money of a government office go?"
+      sentences={[
+        "Search an office or a contractor to follow public money in five steps: assigned, released, spent, who got it and what it built.",
+      ]}
+    />
+  );
+}
+
+/** The budget of a year, then the four ways in and the example, which show also when the budget does not load. */
+function BudgetStart({ meta, year }: { meta: BuildMeta; year: number | null }) {
+  const overview = useResource("overview", loadOverview);
+  let budget = (
+    <>
+      <SearchAnswer />
+      <Loading />
+    </>
+  );
+  if (overview.status === "error") {
+    budget = (
+      <>
+        <SearchAnswer />
+        <ErrorNote message={overview.message} />
+      </>
+    );
+  }
+  if (overview.status === "ready") {
+    const file = overview.data;
+    const shown = year ?? startYear(file, meta.example?.year ?? null);
+    if (shown == null) {
+      budget = <SearchAnswer />;
+    } else {
+      if (!overviewYears(file).includes(shown)) return <Missing what="page" />;
+      budget = <BudgetOverview file={file} year={shown} meta={meta} />;
+    }
+  }
+  return (
+    <>
+      {budget}
+      <WaysIn />
+      <Example meta={meta} />
+    </>
+  );
+}
+
+/** The start screen: the budget at a glance with the ways in, or the results of the words in the header's search. */
 export function StartScreen({
   meta,
   query,
+  year,
 }: {
   /** The facts about the build. */
   meta: BuildMeta;
   /** The query of the address, or `""`. */
   query: string;
+  /** The budget year of the address, or `null` for the year that the screen picks. */
+  year: number | null;
 }) {
-  const searching = query.trim().length >= MIN_QUERY;
+  if (query.trim().length < MIN_QUERY) {
+    return <BudgetStart meta={meta} year={year} />;
+  }
   return (
     <>
-      <Answer
-        question="Where did the money of a government office go?"
-        sentences={[
-          "Search an office or a contractor to follow public money in five steps: assigned, released, spent, who got it and what it built.",
-        ]}
-      />
-      {searching ? (
-        <div className="grid items-start gap-8 lg:grid-cols-2">
-          <OfficeResults key={`o:${query}`} query={query} />
-          <ContractorResults key={`c:${query}`} query={query} />
-        </div>
-      ) : (
-        <>
-          <WaysIn />
-          <Example meta={meta} />
-        </>
-      )}
+      <SearchAnswer />
+      <div className="grid items-start gap-8 lg:grid-cols-2">
+        <OfficeResults key={`o:${query}`} query={query} />
+        <ContractorResults key={`c:${query}`} query={query} />
+      </div>
     </>
   );
 }

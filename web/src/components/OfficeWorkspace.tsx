@@ -29,7 +29,12 @@ function SelectionDetails({
 }) {
   if (selection.kind === "contractor") {
     return (
-      <ContractorDetails share={selection.share} entry={entry} meta={meta} />
+      <ContractorDetails
+        share={selection.share}
+        entry={entry}
+        meta={meta}
+        origin={{ id: office.id, year: entry.year }}
+      />
     );
   }
   const index = steps.findIndex((step) => step.id === selection.id);

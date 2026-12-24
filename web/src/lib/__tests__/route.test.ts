@@ -61,6 +61,35 @@ const TABLE: Array<{ hash: string; route: Route }> = [
   { hash: "#/cases", route: { view: "cases" } },
   { hash: "#/case/abc-123", route: { view: "case", id: "abc-123" } },
   { hash: "#/sources", route: { view: "sources" } },
+  { hash: "#/budget/2023", route: { view: "budget", year: 2023 } },
+  {
+    hash: "#/department/07/2024",
+    route: { view: "department", id: "07", year: 2024 },
+  },
+  {
+    hash: "#/department/07",
+    route: { view: "department", id: "07", year: null },
+  },
+  {
+    hash: "#/department/01-funds/2024",
+    route: { view: "department", id: "01-funds", year: 2024 },
+  },
+  {
+    hash: "#/contractor/c-1/from/a-18-001/2024",
+    route: {
+      view: "contractor",
+      id: "c-1",
+      from: { id: "a-18-001", year: 2024 },
+    },
+  },
+  {
+    hash: "#/contractor/c-1/from/a-18-001",
+    route: {
+      view: "contractor",
+      id: "c-1",
+      from: { id: "a-18-001", year: null },
+    },
+  },
 ];
 
 describe("parseRoute", () => {
@@ -78,8 +107,21 @@ describe("parseRoute", () => {
     "#/sources/extra",
     "#/contractor/c-1/extra",
     "#/office/%E0%A4%A",
+    "#/budget",
+    "#/budget/abc",
+    "#/department/07/2024/extra",
+    "#/contractor/c-1/from",
+    "#/contractor/c-1/to/a-18-001",
+    "#/contractor/c-1/from/a-18-001/2024/extra",
   ])("shows the not-found view for '%s'", (hash: string) => {
     expect(parseRoute(hash)).toEqual({ view: "not-found" });
+  });
+
+  it("gives a contractor with no origin no 'from' key", () => {
+    expect(parseRoute("#/contractor/c-1")).toStrictEqual({
+      view: "contractor",
+      id: "c-1",
+    });
   });
 });
 
@@ -109,6 +151,32 @@ describe("hrefOf", () => {
     },
     { route: { view: "find", kind: "contractor" }, href: "#/contractors" },
     { route: { view: "not-found" }, href: "#/" },
+    { route: { view: "budget", year: 2023 }, href: "#/budget/2023" },
+    {
+      route: { view: "department", id: "07", year: 2024 },
+      href: "#/department/07/2024",
+    },
+    {
+      route: { view: "department", id: "07", year: null },
+      href: "#/department/07",
+    },
+    { route: { view: "contractor", id: "c-1" }, href: "#/contractor/c-1" },
+    {
+      route: {
+        view: "contractor",
+        id: "c-1",
+        from: { id: "a-18-001", year: 2024 },
+      },
+      href: "#/contractor/c-1/from/a-18-001/2024",
+    },
+    {
+      route: {
+        view: "contractor",
+        id: "c-1",
+        from: { id: "a-18-001", year: null },
+      },
+      href: "#/contractor/c-1/from/a-18-001",
+    },
   ])("writes the link $href", ({ route, href }) => {
     expect(hrefOf(route)).toBe(href);
   });

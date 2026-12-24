@@ -1,5 +1,6 @@
 import {
   type BuildMeta,
+  type OverviewFile,
   type SourceSnapshot,
 } from "@ph-money-trail/pipeline/model/files";
 import {
@@ -28,6 +29,7 @@ import {
   loadMeta,
   loadOffice,
   loadOfficeSearch,
+  loadOverview,
   loadProject,
 } from "../data/load";
 import { type CaseFile } from "../lib/cases";
@@ -220,12 +222,27 @@ const FLAGGED_OFFICE: OfficeRecord = {
   flagCount: 1,
 };
 
+/** A budget for the start page. Its names differ from the office records, so no query matches both. */
+const OVERVIEW: OverviewFile = {
+  groups: [{ id: "99", name: "Department of Overview Affairs", isFund: false }],
+  agencies: [
+    {
+      id: "a-99-001",
+      name: "Department of Overview Affairs",
+      groupId: "99",
+      years: [[2024, 1_000_000_000, 900_000_000, 450_000_000, 0, 0]],
+    },
+  ],
+  awards: [[2024, 100_000_000, 5]],
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
 
   vi.mocked(loadMeta).mockResolvedValue(META);
+  vi.mocked(loadOverview).mockResolvedValue(OVERVIEW);
   vi.mocked(loadOffice).mockImplementation(async (id) => {
     if (id === AGENCY_OFFICE.id) return AGENCY_OFFICE;
     if (id === WATER_OFFICE.id) return WATER_OFFICE;
@@ -549,7 +566,9 @@ describe("the contractors on the map", () => {
     expect(panelHeading("Luntian Builders")).toBeTruthy();
     expect(panel().textContent).toContain("₱88.5 million");
     const link = within(panel()).getByRole("link", { name: "Open its page" });
-    expect(link.getAttribute("href")).toBe("#/contractor/c-0000000001");
+    expect(link.getAttribute("href")).toBe(
+      "#/contractor/c-0000000001/from/a-00-001/2024",
+    );
     expect(window.location.hash).toBe(AGENCY_PAGE);
   });
 
@@ -911,7 +930,9 @@ describe("the panel of a contractor that does not load", () => {
 
     expect(pinButtons()).toHaveLength(0);
     const link = within(panel()).getByRole("link", { name: "Open its page" });
-    expect(link.getAttribute("href")).toBe("#/contractor/c-0000000001");
+    expect(link.getAttribute("href")).toBe(
+      "#/contractor/c-0000000001/from/a-00-001/2024",
+    );
   });
 
   it("shows an alert and keeps the name when the load fails", async () => {

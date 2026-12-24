@@ -6,6 +6,7 @@ import { useResource, useRoute, useTopOfNewPage } from "./hooks";
 import { type Route } from "./lib/route";
 import { CaseScreen, CasesScreen } from "./screens/CaseScreens";
 import { ContractorScreen } from "./screens/ContractorScreen";
+import { DepartmentScreen } from "./screens/DepartmentScreen";
 import { FindScreen } from "./screens/FindScreen";
 import { FlagsScreen } from "./screens/FlagScreens";
 import {
@@ -24,13 +25,23 @@ import { StartScreen } from "./screens/StartScreen";
 function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
   switch (route.view) {
     case "start":
-      return <StartScreen meta={meta} query={route.query} />;
+      return <StartScreen meta={meta} query={route.query} year={null} />;
+    case "budget":
+      return <StartScreen meta={meta} query="" year={route.year} />;
+    case "department":
+      return <DepartmentScreen id={route.id} year={route.year} meta={meta} />;
     case "find":
       return <FindScreen key={route.kind} kind={route.kind} />;
     case "office":
       return <OfficeScreen id={route.id} year={route.year} meta={meta} />;
     case "contractor":
-      return <ContractorScreen id={route.id} meta={meta} />;
+      return (
+        <ContractorScreen
+          id={route.id}
+          origin={route.from ?? null}
+          meta={meta}
+        />
+      );
     case "places":
       return <PlacesScreen />;
     case "place":
