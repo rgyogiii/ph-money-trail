@@ -21,12 +21,18 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import {
+  loadCleaning,
   loadContractor,
   loadContractorIndex,
   loadContractorShard,
+  loadCoverage,
+  loadFlagIndex,
   loadMeta,
+  loadNoAwards,
   loadOffice,
   loadOfficeSearch,
+  loadPlaces,
+  loadProjectOffices,
 } from "../data/load";
 
 vi.mock("../data/load");
@@ -240,6 +246,17 @@ beforeEach(() => {
     id === CONTRACTOR.id ? CONTRACTOR : null,
   );
   useRows(OFFICE_ROWS, CONTRACTOR_ROWS.slice(0, 1));
+  vi.mocked(loadFlagIndex).mockResolvedValue([]);
+  vi.mocked(loadPlaces).mockResolvedValue([]);
+  vi.mocked(loadProjectOffices).mockResolvedValue([]);
+  vi.mocked(loadNoAwards).mockResolvedValue([]);
+  vi.mocked(loadCoverage).mockResolvedValue([]);
+  vi.mocked(loadCleaning).mockResolvedValue({
+    read: 10,
+    kept: 9,
+    withheld: 1,
+    rules: [],
+  });
 });
 
 afterEach(() => {
@@ -950,6 +967,24 @@ describe("closing the suggestions", () => {
     expect(window.location.hash).toBe("#/search/sample");
   });
 
+  it("happens on the suggestion of the contractor whose page already shows", async () => {
+    useRows(OFFICE_ROWS, [
+      ["c-0000000001", "SAMPLE NARRA BUILDERS", 88_500_000, 42],
+    ]);
+    renderAt("#/contractor/c-0000000001");
+    await screen.findByTestId("answer");
+    type("sample");
+    await screen.findByRole("list", { name: CONTRACTOR_LIST });
+    const link = linkIn(CONTRACTOR_LIST, "SAMPLE NARRA BUILDERS");
+    expect(link.getAttribute("href")).toBe("#/contractor/c-0000000001");
+
+    fireEvent.click(link);
+    await navigationEnds();
+
+    expectClosed();
+    expect(window.location.hash).toBe("#/contractor/c-0000000001");
+  });
+
   it("keeps the focus in the box on a mouse press on the link to all results", async () => {
     await suggest("sample");
 
@@ -1026,29 +1061,360 @@ describe("closing the suggestions", () => {
   );
 });
 
-describe("the search box in the header of a record page", () => {
+const START_HEADING = "Where did the money of a government office go?";
+
+/** The pages other than the start page, each with the heading that shows when it is ready. */
+const OTHER_PAGES = [
+  {
+    page: "office page",
+    hash: AGENCY_PAGE,
+    heading: "Where did this office's money go in 2024?",
+  },
+  { page: "contractor page", hash: "#/contractor/c-0000000001", heading: /./ },
+  {
+    page: "list of offices",
+    hash: "#/offices",
+    heading: "Which office do you want to follow?",
+  },
+  {
+    page: "list of contractors",
+    hash: "#/contractors",
+    heading: "Which contractor do you want to look up?",
+  },
+  {
+    page: "patterns page",
+    hash: "#/patterns",
+    heading: "Which patterns do the rules look for?",
+  },
+  {
+    page: "places page",
+    hash: "#/places",
+    heading: "Which place do you want to look at?",
+  },
+  {
+    page: "projects page",
+    hash: "#/projects",
+    heading: "Which office of the public works department built what?",
+  },
+  {
+    page: "page of agencies with no award",
+    hash: "#/no-awards",
+    heading: "Which agencies have a budget and no award on PhilGEPS?",
+  },
+  {
+    page: "list of case files",
+    hash: "#/cases",
+    heading: "Which case files do you have?",
+  },
+  {
+    page: "sources page",
+    hash: "#/sources",
+    heading: "Where do the records come from?",
+  },
+  {
+    page: "page of an unknown address",
+    hash: "#/no-such-address",
+    heading: "No page has this address",
+  },
+];
+
+async function openHeading(hash: string, heading: string | RegExp) {
+  renderAt(hash);
+  await screen.findByRole("heading", { level: 1, name: heading });
+}
+
+/** Types the words in the box and waits for the suggested offices. */
+async function typeAndWait(query: string) {
+  type(query);
+  await screen.findByRole("list", { name: OFFICE_LIST });
+}
+
+/** Opens an address on the rendered app. jsdom fires `hashchange` late, so the helper fires it at once. */
+function go(hash: string) {
+  act(() => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+describe("the suggestions on every page", () => {
+  it.each(OTHER_PAGES)(
+    "shows five offices, five contractors and the link to all results on the $page",
+    async ({ hash, heading }) => {
+      useRows(OFFICE_ROWS, CONTRACTOR_ROWS);
+      await openHeading(hash, heading);
+
+      await typeAndWait("sample");
+
+      expectLinks(OFFICE_LIST, [
+        "Sample Harbor Agency",
+        "Sample Bayan Town",
+        "Sample Cedar College",
+        "Sample Aster Village",
+        "Sample Delta Corporation",
+      ]);
+      expectLinks(CONTRACTOR_LIST, [
+        "SAMPLE NARRA BUILDERS",
+        "SAMPLE AMIHAN SUPPLY",
+        "SAMPLE TALA WORKS",
+        "SAMPLE BITUIN TRADING",
+        "SAMPLE DALOY ENTERPRISES",
+      ]);
+      const all = screen.getByRole("link", {
+        name: "See all 7 offices and 6 contractors",
+      });
+      expect(all.getAttribute("href")).toBe("#/search/sample");
+    },
+  );
+
+  it.each(OTHER_PAGES)(
+    "follows the arrow keys and Escape on the $page",
+    async ({ hash, heading }) => {
+      await openHeading(hash, heading);
+      await typeAndWait("sample");
+
+      press("ArrowDown");
+      expect(document.activeElement).toBe(
+        linkIn(OFFICE_LIST, "Sample Harbor Agency"),
+      );
+      press("ArrowUp");
+      expect(document.activeElement).toBe(box());
+      press("Escape");
+
+      expectClosed();
+      expect(box().value).toBe("sample");
+      expect(document.activeElement).toBe(box());
+    },
+  );
+});
+
+describe("the header box after a suggestion", () => {
+  const OFFICES: Array<OfficeSearchRow> = [
+    [
+      "a-00-001",
+      "Sample Harbor Agency",
+      "national-agency",
+      3_210_000_000,
+      1204,
+    ],
+    ["o-0000000002", "Sample Bayan Town", "local-government", 900_000_000, 50],
+  ];
+  const CONTRACTORS: Array<ContractorSearchRow> = [
+    ["c-0000000001", "SAMPLE NARRA BUILDERS", 88_500_000, 42],
+  ];
+
   it.each([
-    { page: "office", hash: AGENCY_PAGE, ready: "step-assigned" },
-    { page: "contractor", hash: "#/contractor/c-0000000001", ready: "answer" },
-  ])("gives no suggestions on the $page page", async ({ hash, ready }) => {
-    renderAt(hash);
-    await screen.findByTestId(ready);
+    {
+      from: "the start page",
+      hash: "#/",
+      heading: START_HEADING,
+      list: CONTRACTOR_LIST,
+      name: "SAMPLE NARRA BUILDERS",
+      href: "#/contractor/c-0000000001",
+      ready: "answer",
+    },
+    {
+      from: "the results of other words",
+      hash: "#/search/town",
+      heading: START_HEADING,
+      list: OFFICE_LIST,
+      name: "Sample Harbor Agency",
+      href: "#/office/a-00-001",
+      ready: "step-assigned",
+    },
+    {
+      from: "an office page to a contractor",
+      hash: AGENCY_PAGE,
+      heading: "Where did this office's money go in 2024?",
+      list: CONTRACTOR_LIST,
+      name: "SAMPLE NARRA BUILDERS",
+      href: "#/contractor/c-0000000001",
+      ready: "answer",
+    },
+    {
+      from: "an office page to another office",
+      hash: AGENCY_PAGE,
+      heading: "Where did this office's money go in 2024?",
+      list: OFFICE_LIST,
+      name: "Sample Bayan Town",
+      href: "#/office/o-0000000002",
+      ready: "step-assigned",
+    },
+    {
+      from: "a contractor page",
+      hash: "#/contractor/c-0000000001",
+      heading: /./,
+      list: OFFICE_LIST,
+      name: "Sample Harbor Agency",
+      href: "#/office/a-00-001",
+      ready: "step-assigned",
+    },
+    {
+      from: "the list of offices",
+      hash: "#/offices",
+      heading: "Which office do you want to follow?",
+      list: CONTRACTOR_LIST,
+      name: "SAMPLE NARRA BUILDERS",
+      href: "#/contractor/c-0000000001",
+      ready: "answer",
+    },
+    {
+      from: "the sources page",
+      hash: "#/sources",
+      heading: "Where do the records come from?",
+      list: OFFICE_LIST,
+      name: "Sample Harbor Agency",
+      href: "#/office/a-00-001",
+      ready: "step-assigned",
+    },
+  ])(
+    "is empty and closed after a suggestion from $from",
+    async ({ hash, heading, list, name, href, ready }) => {
+      useRows(OFFICES, CONTRACTORS);
+      await openHeading(hash, heading);
+      await typeAndWait("sample");
+      const link = linkIn(list, name);
+      expect(link.getAttribute("href")).toBe(href);
 
-    type("sample");
-    await act(async () => {});
+      fireEvent.click(link);
+      go(href);
+      await navigationEnds();
 
+      await screen.findByTestId(ready);
+      expect(box().closest("header")).not.toBeNull();
+      expect(box().value).toBe("");
+      expectClosed();
+    },
+  );
+
+  it("holds the words and is closed after the link to all results", async () => {
+    useRows(OFFICE_ROWS, CONTRACTOR_ROWS);
+    await openHeading("#/sources", "Where do the records come from?");
+    await typeAndWait("sample");
+
+    fireEvent.click(
+      screen.getByRole("link", {
+        name: "See all 7 offices and 6 contractors",
+      }),
+    );
+    go("#/search/sample");
+    await navigationEnds();
+
+    await screen.findByRole("heading", { name: "Offices (7 results)" });
+    expect(box().closest("header")).not.toBeNull();
+    expect(box().value).toBe("sample");
     expectClosed();
-    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+  });
+});
+
+describe("the header box at the address of a search", () => {
+  it.each([
+    { hash: "#/search/sample", words: "sample" },
+    { hash: "#/search/sample%20office", words: "sample office" },
+  ])("holds '$words' at $hash", async ({ hash, words }) => {
+    await openHeading(hash, START_HEADING);
+
+    expect(box().closest("header")).not.toBeNull();
+    expect(box().value).toBe(words);
+    expectClosed();
   });
 
-  it("is not in the header of the start page", async () => {
+  it("takes the words of each new address and stays closed until the visitor types", async () => {
+    await openHeading("#/sources", "Where do the records come from?");
+
+    go("#/search/sample");
+    await screen.findByRole("heading", { name: "Offices (7 results)" });
+    expect(box().closest("header")).not.toBeNull();
+    expect(box().value).toBe("sample");
+    expectClosed();
+
+    go("#/search/town");
+    await screen.findByRole("heading", { name: "Offices (1 result)" });
+    expect(box().value).toBe("town");
+    expectClosed();
+
+    await typeAndWait("sample");
+    expect(officeList()).not.toBeNull();
+  });
+});
+
+describe.each([
+  { action: "the button Search", send: () => fireEvent.click(searchButton()) },
+  {
+    // jsdom does not submit a form on a key press, so the test sends the submit that Enter causes.
+    action: "Enter",
+    send: () => {
+      const { form } = box();
+      if (form == null) throw new Error("the box is in no form");
+      fireEvent.submit(form);
+    },
+  },
+])("a search from the header box with $action", ({ send }) => {
+  it.each([
+    { page: "start page", hash: "#/", heading: START_HEADING },
+    {
+      page: "results of other words",
+      hash: "#/search/town",
+      heading: START_HEADING,
+    },
+    ...OTHER_PAGES,
+  ])(
+    "opens the results of the typed words from the $page",
+    async ({ hash, heading }) => {
+      await openHeading(hash, heading);
+      expect(box().closest("header")).not.toBeNull();
+      await typeAndWait("sample");
+
+      send();
+
+      expect(window.location.hash).toBe("#/search/sample");
+      expectClosed();
+      await navigationEnds();
+      await screen.findByRole("heading", { name: "Offices (7 results)" });
+      expect(box().closest("header")).not.toBeNull();
+      expect(box().value).toBe("sample");
+      expectClosed();
+    },
+  );
+});
+
+describe("the search box in the header", () => {
+  it("stays the one search box, with closed suggestions, after a change of the year on an office page", async () => {
+    vi.mocked(loadOffice).mockResolvedValue({
+      ...AGENCY_OFFICE,
+      years: [
+        ...AGENCY_OFFICE.years,
+        { year: 2023, budgetLaw: null, audit: null, awards: null },
+      ],
+    });
+    await openHeading(AGENCY_PAGE, "Where did this office's money go in 2024?");
+    await typeAndWait("sample");
+    const picker = screen.getByRole("combobox", { name: "Year" });
+    act(() => picker.focus());
+
+    fireEvent.change(picker, { target: { value: "2023" } });
+    expect(window.location.hash).toBe("#/office/a-00-001/2023");
+    go(window.location.hash);
+    await navigationEnds();
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Where did this office's money go in 2023?",
+    });
+
+    expectClosed();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(box().closest("header")).not.toBeNull();
+  });
+
+  it("is the one search box of the start page, and not in the main part", async () => {
     await openStart();
 
     const header = screen
       .getByRole("navigation", { name: "Main" })
       .closest("header");
     if (header == null) throw new Error("no header");
-    expect(within(header).queryByRole("searchbox")).toBeNull();
+    expect(within(header).getByRole("searchbox")).toBe(box());
+    expect(box().closest("main")).toBeNull();
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
   });
 
@@ -1063,7 +1429,7 @@ describe("the search box in the header of a record page", () => {
       page: "office page",
       hash: AGENCY_PAGE,
       ready: "step-assigned",
-      placeholder: "Name of an office or a contractor",
+      placeholder: "Office or contractor",
     },
   ])(
     "has the placeholder '$placeholder' on the $page",
@@ -1093,13 +1459,21 @@ describe("a sum of 0 in the search results", () => {
   );
 
   it.each([
-    { hash: "#/offices", name: "Sample Unpriced Office" },
-    { hash: "#/contractors", name: "SAMPLE UNPRICED BUILDERS" },
-  ])("reads as no known amount at $hash", async ({ hash, name }) => {
+    {
+      hash: "#/offices",
+      filter: "Name of an office",
+      name: "Sample Unpriced Office",
+    },
+    {
+      hash: "#/contractors",
+      filter: "Name of a contractor",
+      name: "SAMPLE UNPRICED BUILDERS",
+    },
+  ])("reads as no known amount at $hash", async ({ hash, filter, name }) => {
     useRows([UNPRICED_OFFICE], [UNPRICED_CONTRACTOR]);
     renderAt(hash);
 
-    fireEvent.change(await screen.findByRole("searchbox"), {
+    fireEvent.change(await screen.findByRole("searchbox", { name: filter }), {
       target: { value: "sample" },
     });
     const link = await screen.findByRole("link", { name });

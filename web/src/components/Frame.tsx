@@ -1,6 +1,6 @@
 import { INDEPENDENCE_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
-import { hrefOf } from "../lib/route";
+import { hrefOf, type Route } from "../lib/route";
 import { REPO_URL, SITE_NAME } from "../site";
 import { SearchBox } from "./SearchBox";
 import { OutLink, TextLink } from "./ui";
@@ -11,23 +11,18 @@ const NAV = [
   { title: "Sources and credits", href: hrefOf({ view: "sources" }) },
 ] as const;
 
-/** The frame of every screen: the name, the independence notice, the three fixed links and the footer. */
+/** The frame of every screen: the name, the search, the independence notice, the three fixed links and the footer. */
 export function Frame({
-  wide = false,
-  search = false,
+  route,
   children,
 }: {
-  /** A screen with a map needs more width than a screen of text. */
-  wide?: boolean;
-  /** Puts the search in the header, so a visitor can go to the next record from there. */
-  search?: boolean;
+  /** The route of the screen. The search box holds the words of a route that has them. */
+  route: Route;
   children: ReactNode;
 }) {
-  const width = wide ? "max-w-7xl" : "max-w-3xl";
+  const query = route.view === "start" ? route.query : "";
   return (
-    <div
-      className={`mx-auto flex min-h-dvh flex-col px-4 sm:px-6 ${width} w-full`}
-    >
+    <div className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-4 sm:px-6">
       <header className="space-y-2 border-b border-line py-4">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <a
@@ -36,11 +31,10 @@ export function Frame({
           >
             {SITE_NAME}
           </a>
-          {search && (
-            <div className="order-last w-full md:order-none md:w-auto md:max-w-md md:grow">
-              <SearchBox query="" />
-            </div>
-          )}
+          <div className="order-last w-full md:order-none md:w-auto md:max-w-lg md:grow">
+            {/* The frame stays while the screens change, so the key gives each address a closed box with its own words. */}
+            <SearchBox key={hrefOf(route)} query={query} />
+          </div>
           <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1">
             {NAV.map((item) => (
               <a

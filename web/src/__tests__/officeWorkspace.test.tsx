@@ -361,19 +361,24 @@ describe("the search form in the header", () => {
   it.each([
     { hash: "#/sources", heading: "Where do the records come from?" },
     { hash: "#/cases", heading: /./ },
-  ])("is not on $hash", async ({ hash, heading }) => {
+  ])("is on $hash", async ({ hash, heading }) => {
     renderAt(hash);
     await screen.findByRole("heading", { level: 1, name: heading });
 
-    expect(screen.queryByRole("searchbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    const box = screen.getByRole("searchbox", {
+      name: "Name of an office or a contractor",
+    });
+    expect(box.closest("header")).not.toBeNull();
+    expect(box.closest("main")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Search" })).toHaveLength(1);
   });
 
-  it("does not add a second search box to the start screen", async () => {
+  it("is the one search box of the start screen", async () => {
     renderAt("#/");
     await screen.findByTestId("example");
 
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.getByRole("searchbox").closest("header")).not.toBeNull();
     expect(screen.getAllByRole("button", { name: "Search" })).toHaveLength(1);
   });
 });
