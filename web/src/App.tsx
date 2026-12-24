@@ -1,11 +1,68 @@
-import { INDEPENDENCE_NOTICE } from "@ph-money-trail/pipeline/model";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model";
+import { Frame } from "./components/Frame";
+import { ErrorNote, Loading, Missing } from "./components/ui";
+import { loadMeta } from "./data/load";
+import { useResource, useRoute } from "./hooks";
+import { type Route } from "./lib/route";
+import { CaseScreen, CasesScreen } from "./screens/CaseScreens";
+import { ContractorScreen } from "./screens/ContractorScreen";
+import { FindScreen } from "./screens/FindScreen";
+import { FlagsScreen, NoAwardsScreen } from "./screens/FlagScreens";
+import { GraphScreen } from "./screens/GraphScreen";
+import { OfficeScreen } from "./screens/OfficeScreen";
+import { PlaceScreen, PlacesScreen } from "./screens/PlaceScreens";
+import { ProjectScreen } from "./screens/ProjectScreen";
+import { ProjectOfficeScreen, ProjectsScreen } from "./screens/ProjectScreens";
+import { SourcesScreen } from "./screens/SourcesScreen";
+import { StartScreen } from "./screens/StartScreen";
 
-/** The application. The screens arrive in a later step; this shell shows the name and the independence notice. */
+/** The screen of a route. Every screen gets the facts about the build that it needs. */
+function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
+  switch (route.view) {
+    case "start":
+      return <StartScreen meta={meta} query={route.query} />;
+    case "find":
+      return <FindScreen key={route.kind} kind={route.kind} />;
+    case "office":
+      return <OfficeScreen id={route.id} year={route.year} meta={meta} />;
+    case "contractor":
+      return <ContractorScreen id={route.id} meta={meta} />;
+    case "places":
+      return <PlacesScreen />;
+    case "place":
+      return <PlaceScreen key={route.id} id={route.id} />;
+    case "projects":
+      return <ProjectsScreen />;
+    case "project-office":
+      return <ProjectOfficeScreen key={route.name} name={route.name} />;
+    case "project":
+      return <ProjectScreen id={route.id} meta={meta} />;
+    case "no-awards":
+      return <NoAwardsScreen />;
+    case "flags":
+      return <FlagsScreen rule={route.rule} meta={meta} />;
+    case "graph":
+      return <GraphScreen kind={route.kind} id={route.id} year={route.year} />;
+    case "cases":
+      return <CasesScreen />;
+    case "case":
+      return <CaseScreen id={route.id} meta={meta} />;
+    case "sources":
+      return <SourcesScreen meta={meta} />;
+    case "not-found":
+      return <Missing what="page" />;
+  }
+}
+
+/** The application: the frame, and inside it the screen that the address names. */
 export function App() {
+  const route = useRoute();
+  const meta = useResource("meta", loadMeta);
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">PH Money Trail</h1>
-      <p className="mt-4 text-muted">{INDEPENDENCE_NOTICE}</p>
-    </main>
+    <Frame>
+      {meta.status === "loading" && <Loading />}
+      {meta.status === "error" && <ErrorNote message={meta.message} />}
+      {meta.status === "ready" && <Screen route={route} meta={meta.data} />}
+    </Frame>
   );
 }
