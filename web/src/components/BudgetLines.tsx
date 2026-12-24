@@ -59,10 +59,7 @@ export function BudgetLines({
   }
   if (!answer.ok) {
     return (
-      <p
-        className="rounded-xl border border-dashed border-line p-3 text-sm text-muted"
-        role="status"
-      >
+      <p className="card border-dashed p-4 text-sm text-muted" role="status">
         {answer.message}: the Budget API of BetterGov.ph.{" "}
         <OutLink href={answer.link}>Open its site</OutLink>
       </p>
