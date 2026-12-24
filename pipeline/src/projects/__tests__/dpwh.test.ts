@@ -62,6 +62,7 @@ describe("dpwhProject", () => {
       program: "Regular Infra",
       fundSource: "Sample budget line",
       bidders: 3,
+      budgetLine: null,
     });
   });
 

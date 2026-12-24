@@ -1,4 +1,5 @@
 import { type DuckDBConnection } from "@duckdb/node-api";
+import { type BudgetLineRow } from "../match/budget-lines";
 import { type BudgetAgency } from "../match/offices";
 import { numberOf, readRows, textOf } from "./duck";
 
@@ -78,4 +79,44 @@ export async function readBudget(
     agencies.push(agency);
   }
   return { agencies, amounts };
+}
+
+/**
+ * One row for each year, title and line of a department. A line is a programme code with its operating unit.
+ * The files of 2020 and 2021 state no level, so a row with no level counts as a line.
+ */
+const LINES_SQL = `
+  SELECT
+    CAST(year AS INTEGER) AS year,
+    trim(dsc) AS title,
+    coalesce(prexc_fpap_id, '') || '|' || coalesce(operunit, '') AS line,
+    CAST(sum(amt) AS DOUBLE) AS thousands
+  FROM read_parquet($path)
+  WHERE department = $department
+    AND (prexc_level = '7' OR prexc_level IS NULL)
+    AND dsc IS NOT NULL AND dsc <> 'nan'
+    AND year IS NOT NULL
+  GROUP BY 1, 2, 3
+  ORDER BY 1, 2, 3
+`;
+
+/** Reads the budget lines of one department, by year, title and line in ascending order, with amounts in pesos. */
+export async function readBudgetLines(
+  connection: DuckDBConnection,
+  path: string,
+  department: string,
+): Promise<Array<BudgetLineRow>> {
+  const rows = await readRows(connection, LINES_SQL, { path, department });
+  const result: Array<BudgetLineRow> = [];
+  for (let i = 0, len = rows.length; i < len; i++) {
+    const row = rows[i];
+    if (row == null) continue;
+    const year = numberOf(row.year);
+    const title = textOf(row.title);
+    const line = textOf(row.line);
+    if (year == null || title == null || line == null) continue;
+    const amount = Math.round((numberOf(row.thousands) ?? 0) * THOUSAND);
+    result.push({ year, title, line, amount });
+  }
+  return result;
 }

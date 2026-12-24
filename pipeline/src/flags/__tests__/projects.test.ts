@@ -27,6 +27,7 @@ function project(fields: Partial<ProjectRecord> = {}): ProjectRecord {
     program: "Regular Infra",
     fundSource: null,
     bidders: null,
+    budgetLine: null,
     ...fields,
   };
 }

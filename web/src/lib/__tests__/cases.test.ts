@@ -149,6 +149,7 @@ function project(): ProjectRecord {
     program: null,
     fundSource: null,
     bidders: null,
+    budgetLine: null,
   };
 }
 

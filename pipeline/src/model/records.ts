@@ -289,6 +289,18 @@ export interface PossibleMatch {
   score: number;
 }
 
+/** The line of the national budget that carries the title of a project. */
+export interface ProjectBudgetLine {
+  /** The title of the budget line as the budget prints it. */
+  title: string;
+  /** The year of the budget law. */
+  year: number;
+  /** The amount of the line in pesos. */
+  amount: number;
+  /** How the build found the line. */
+  link: Link;
+}
+
 /** One DPWH project, as the project data states it. */
 export interface ProjectRecord {
   /** The contract id of DPWH. */
@@ -323,8 +335,10 @@ export interface ProjectRecord {
   year: number | null;
   /** The programme, for example "Regular Infra". */
   program: string | null;
-  /** The budget line that funds it, as DPWH prints it. */
+  /** The source of funds as DPWH prints it, for example "Regular Infra - GAA 2025 OO-1". */
   fundSource: string | null;
+  /** The budget line with the title of the project, or `null` when no single line of its year has it. */
+  budgetLine: ProjectBudgetLine | null;
   /** The count of bidders that DPWH lists. */
   bidders: number | null;
 }

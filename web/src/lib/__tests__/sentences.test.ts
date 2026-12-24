@@ -130,6 +130,7 @@ function project(changes: Partial<ProjectRecord> = {}): ProjectRecord {
     program: null,
     fundSource: null,
     bidders: null,
+    budgetLine: null,
     ...changes,
   };
 }

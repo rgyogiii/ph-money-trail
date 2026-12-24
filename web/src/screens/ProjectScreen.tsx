@@ -53,6 +53,7 @@ function ProjectPage({
       <ProjectDetails
         project={project}
         retrieved={meta.sources.dpwh?.retrieved ?? ""}
+        budgetRetrieved={meta.sources.gaa?.retrieved ?? ""}
       />
       <Section title="What the records do not say">
         <UnknownNote

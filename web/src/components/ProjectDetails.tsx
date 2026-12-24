@@ -50,14 +50,50 @@ function OfficeDetail({ project }: { project: ProjectRecord }) {
   );
 }
 
-/** Every field of a DPWH project that the data states, with the source one click away. */
-export function ProjectDetails({
+/** The budget line that carries the project's title, with its amount and the method of the match. */
+function BudgetLineDetail({
   project,
   retrieved,
 }: {
   project: ProjectRecord;
+  /** The day the build downloaded the budget file. */
+  retrieved: string;
+}) {
+  const line = project.budgetLine;
+  if (line == null) {
+    return (
+      <span className="text-muted">
+        No single budget line carries the title of this project.
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className="block">{line.title}</span>
+      <span className="block">
+        {formatPesos(line.amount)} ({formatPesosExact(line.amount)})
+      </span>
+      <LinkNote link={line.link} />
+      <SourceNote
+        source="gaa"
+        date={retrieved}
+        locator={`Budget law of ${line.year}`}
+      />
+    </>
+  );
+}
+
+/** Every field of a DPWH project that the data states, with the source one click away. */
+export function ProjectDetails({
+  project,
+  retrieved,
+  budgetRetrieved,
+}: {
+  project: ProjectRecord;
   /** The day the build downloaded the project data. */
   retrieved: string;
+  /** The day the build downloaded the budget file. */
+  budgetRetrieved: string;
 }) {
   let cost: string | null = null;
   if (project.budget != null) {
@@ -82,8 +118,11 @@ export function ProjectDetails({
           {stated(project.program)}
           {project.year != null && `, ${project.year}`}
         </Detail>
-        <Detail label="Budget line that funds it">
+        <Detail label="Source of funds that DPWH states">
           {stated(project.fundSource)}
+        </Detail>
+        <Detail label="Budget line of the national budget">
+          <BudgetLineDetail project={project} retrieved={budgetRetrieved} />
         </Detail>
         <Detail label="Start date">{stated(project.startDate)}</Detail>
         <Detail label="Completion date">

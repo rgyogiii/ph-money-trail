@@ -88,6 +88,8 @@ export function dpwhProject(row: DpwhRow): ProjectRecord {
     year,
     program: textOrNull(row.programName),
     fundSource: textOrNull(row.sourceOfFunds),
+    // The build fills it once it has read the budget lines.
+    budgetLine: null,
     bidders,
   };
 }
