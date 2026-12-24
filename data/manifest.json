@@ -1,8 +1,8 @@
 {
   "note": "The fingerprints of one run of `bun run build:data`. The results themselves are not in the repository.",
-  "snapshot": "e866614cab6abc14f2ca42b19a23a5cebff00bdb2efc91f437d85372966efebe",
+  "snapshot": "200b57928dae1ab4b50052cba3c5dd0d256727ec7ebf74e0c1bfdb55b348d129",
   "files": 2767,
-  "bytes": 1639177076,
+  "bytes": 1638633705,
   "meta": {
     "built": "2026-12-24",
     "sources": {
@@ -35,9 +35,9 @@
       "awards": 4888471,
       "offices": 23973,
       "agencies": 420,
-      "contractors": 118556,
+      "contractors": 118278,
       "projects": 248421,
-      "flags": 9564
+      "flags": 9621
     },
     "buckets": {
       "offices": 256,
@@ -58,18 +58,18 @@
   "folders": {
     "awards": {
       "files": 1559,
-      "bytes": 892491073,
-      "fingerprint": "bceb987a21ce0a7b9d0e5de5ef12f6f10f11241ea6dc9e0f43f4c10a3ba199c6"
+      "bytes": 892699860,
+      "fingerprint": "95e99a540bef83ebbe860a5a4d505cfe549b12179705ec1b4531ecdf9ad9843d"
     },
     "cleaning-report.json": {
       "files": 1,
       "bytes": 1574,
-      "fingerprint": "53ba17e1b1356e9e35cfeb8d34102a17fdd6b5bed047e4df5af708c4f12009bd"
+      "fingerprint": "d9f5343ad88bf7b218575ed91ad83819d0649a80c789fb317a2fcad7a862d8e9"
     },
     "contractors": {
       "files": 512,
-      "bytes": 378804691,
-      "fingerprint": "9c05746413ed217fd72c59be49b050f38e51da90aa617e6bba1ba302aba460c4"
+      "bytes": 378087166,
+      "fingerprint": "7212e2cd4d7ab1c357bd00df231bcda3ea160994e4f78254d3f8ce42ce36ac96"
     },
     "coverage.json": {
       "files": 1,
@@ -78,13 +78,13 @@
     },
     "flags": {
       "files": 9,
-      "bytes": 2697245,
-      "fingerprint": "449915ea01f9f3094f918bc6bfd11ac6a6f0c3ecfc09c53be4e59b83121ac67d"
+      "bytes": 2697069,
+      "fingerprint": "01b1acb149db030b42cd931515159944a7876c82fb6dfe1ede17af8791975fa1"
     },
     "meta.json": {
       "files": 1,
       "bytes": 1031,
-      "fingerprint": "bd25141a3ca5241c49c9c8166b0dc04fe7c382067865823d0776d4a21d7a9a9f"
+      "fingerprint": "dada539bfe4fbdb8e8415ea268dfa22675ce4183a45afdb9d779b2245344a041"
     },
     "no-awards.json": {
       "files": 1,
@@ -93,8 +93,8 @@
     },
     "offices": {
       "files": 256,
-      "bytes": 122701554,
-      "fingerprint": "2cad022d87724d728b7cafc195c9f8e59de41a8ef3746409b750d05de5021e1b"
+      "bytes": 122718841,
+      "fingerprint": "663252d3b9a38d4c69db759ec4c3a126347e941c2ee83124173e620fe7b37f88"
     },
     "places.json": {
       "files": 1,
@@ -118,18 +118,18 @@
     },
     "projects": {
       "files": 256,
-      "bytes": 173963927,
-      "fingerprint": "5a85412ae522f8fbe2a6961c9239dcac3c874a92cd4f91da17fc87c78aeb8f17"
+      "bytes": 173958528,
+      "fingerprint": "f8d4978d51505ef6064225fa85944ee7a708ec8bd835926df4479803a3b7ef92"
     },
     "review": {
       "files": 4,
-      "bytes": 1877520,
-      "fingerprint": "5ceb0dddde9103ea5f2bfe27caf18bb341f7679c1c6abbca88e4598a592a9abc"
+      "bytes": 1877404,
+      "fingerprint": "8a2d09bf8bae4b0d8fc6188d126cbd5cf28bb90f079a9b9156f181afb3dfa4a9"
     },
     "search": {
       "files": 38,
-      "bytes": 22458006,
-      "fingerprint": "f12b9db177fff519d394e7b8ee8d04a8636f613492c12f5ff3908b9160322eea"
+      "bytes": 22411777,
+      "fingerprint": "02d4ba999700be60aa015b06ed2f04fae5d2a40d9cf0f3757a6a775d7da58ec8"
     }
   }
 }
