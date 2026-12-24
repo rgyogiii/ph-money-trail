@@ -6,11 +6,51 @@ import {
 } from "@ph-money-trail/pipeline/model/records";
 import { useMemo, useRef, useState } from "react";
 import { retrievedOf } from "../caseActions";
-import { trailOf } from "../lib/trail";
+import { type TrailStep, trailOf } from "../lib/trail";
 import { type Selection } from "../lib/trailMap";
 import { ContractorDetails, DetailsPanel, StepDetails } from "./DetailsPanel";
 import { OfficeTabs } from "./OfficeTabs";
 import { OfficeTrail } from "./OfficeTrail";
+
+/** What the panel shows for the picked step or contractor. The keys give each record its own state. */
+function SelectionDetails({
+  selection,
+  steps,
+  office,
+  entry,
+  meta,
+}: {
+  selection: Selection;
+  steps: ReadonlyArray<TrailStep>;
+  office: OfficeRecord;
+  entry: OfficeYear;
+  meta: BuildMeta;
+}) {
+  if (selection.kind === "contractor") {
+    const share = selection.share;
+    return (
+      <ContractorDetails
+        key={share.id}
+        share={share}
+        entry={entry}
+        meta={meta}
+      />
+    );
+  }
+  const index = steps.findIndex((step) => step.id === selection.id);
+  const step = steps[index];
+  if (step == null) return null;
+  return (
+    <StepDetails
+      key={step.id}
+      office={office}
+      entry={entry}
+      step={step}
+      position={index + 1}
+      meta={meta}
+    />
+  );
+}
 
 /** The working part of an office page: the map of the trail, the panel with the details, and the tabs below the map. */
 export function OfficeWorkspace({
@@ -49,50 +89,30 @@ export function OfficeWorkspace({
       ?.focus();
   }
 
-  let details = null;
-  if (selection.kind === "contractor") {
-    const share = selection.share;
-    details = (
-      <ContractorDetails
-        key={share.id}
-        share={share}
-        entry={entry}
-        meta={meta}
-      />
-    );
-  } else {
-    const index = steps.findIndex((step) => step.id === selection.id);
-    const step = steps[index];
-    if (step != null) {
-      details = (
-        <StepDetails
-          key={step.id}
+  return (
+    // The second row takes the rest of the height, so a panel taller than the map leaves no gap above the tabs.
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div ref={map} className="min-w-0">
+        <OfficeTrail
+          steps={steps}
+          awards={entry.awards}
+          selection={selection}
+          onSelect={select}
+        />
+      </div>
+      {/* The panel comes before the tabs, so the Tab key reaches it right after the map. */}
+      <DetailsPanel open={open} onClose={close}>
+        <SelectionDetails
+          selection={selection}
+          steps={steps}
           office={office}
           entry={entry}
-          step={step}
-          position={index + 1}
           meta={meta}
         />
-      );
-    }
-  }
-
-  return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="min-w-0 space-y-8">
-        <div ref={map}>
-          <OfficeTrail
-            steps={steps}
-            awards={entry.awards}
-            selection={selection}
-            onSelect={select}
-          />
-        </div>
+      </DetailsPanel>
+      <div className="min-w-0">
         <OfficeTabs office={office} entry={entry} meta={meta} />
       </div>
-      <DetailsPanel open={open} onClose={close}>
-        {details}
-      </DetailsPanel>
     </div>
   );
 }

@@ -1094,3 +1094,118 @@ describe("what a contractor received across the government", () => {
     expect(panel().textContent).not.toContain("A pattern is not a finding.");
   });
 });
+
+/** Tells whether `later` stands after `earlier` in the document. */
+function isAfter(earlier: Element, later: Element): boolean {
+  const position = earlier.compareDocumentPosition(later);
+  return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+describe("the order of the page", () => {
+  it("puts the details after the map and before the tabs", async () => {
+    await openPage(AGENCY_PAGE);
+    const details = panel();
+    const tabs = screen.getByRole("tablist", {
+      name: "More about this office",
+    });
+
+    expect(isAfter(step("built"), details)).toBe(true);
+    expect(
+      isAfter(screen.getByRole("list", { name: LIST_NAME }), details),
+    ).toBe(true);
+    expect(isAfter(details, tabs)).toBe(true);
+  });
+});
+
+function statusOfPanel(): HTMLElement {
+  return within(panel()).getByRole("status");
+}
+
+/** Presses `Pin to case` as a keyboard user does, with the focus on the button. */
+function pinWithFocus() {
+  const button = within(panel()).getByRole("button", { name: "Pin to case" });
+  act(() => button.focus());
+  fireEvent.click(button);
+}
+
+/** Selects the step or the contractor of the map, and waits until the panel can pin it. */
+async function selectToPin(
+  button: () => HTMLElement,
+  sentence: string | null,
+): Promise<void> {
+  await openPage(AGENCY_PAGE);
+  fireEvent.click(button());
+  if (sentence != null) await within(panel()).findByText(sentence);
+}
+
+const PINNABLE = [
+  { label: "step", button: () => step("spent"), sentence: null },
+  {
+    label: "contractor",
+    button: () => contractorButton("Luntian Builders"),
+    sentence: CONTRACTOR_SENTENCE,
+  },
+];
+
+describe("the status of the pin", () => {
+  it.each([
+    {
+      label: "no current case",
+      current: null,
+      note: "Starts a new case file in this browser.",
+      title: CASE_TITLE,
+    },
+    {
+      label: "a current case",
+      current: emptyCase("case-a", "First sample case"),
+      note: 'Goes to your case "First sample case".',
+      title: "First sample case",
+    },
+  ])(
+    "is one element before and after the pin with $label",
+    async ({ current, note, title }) => {
+      if (current != null) {
+        window.localStorage.setItem(CASES_KEY, JSON.stringify([current]));
+        window.localStorage.setItem(CURRENT_KEY, current.id);
+      }
+      await openPage(AGENCY_PAGE);
+      const before = statusOfPanel();
+      expect(before.textContent).toContain(note);
+
+      pin();
+
+      const after = statusOfPanel();
+      expect(after).toBe(before);
+      expect(after.textContent).toContain(`Pinned to "${title}".`);
+      expect(after.textContent).not.toContain(note);
+      expect(
+        within(after).getByRole("link", { name: "Open the case" }),
+      ).toBeTruthy();
+    },
+  );
+
+  it.each(PINNABLE)(
+    "has the focus after the pin of a $label",
+    async ({ button, sentence }) => {
+      await selectToPin(button, sentence);
+      pinWithFocus();
+
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toBe(statusOfPanel());
+    },
+  );
+
+  it.each(PINNABLE)(
+    "leaves Escape able to close the details after the pin of a $label",
+    async ({ button, sentence }) => {
+      await selectToPin(button, sentence);
+      pinWithFocus();
+      const focused = document.activeElement;
+      if (focused == null) throw new Error("nothing has the focus");
+
+      fireEvent.keyDown(focused, { key: "Escape" });
+
+      expect(document.activeElement).toBe(button());
+    },
+  );
+});
