@@ -1,6 +1,7 @@
 import { contractorGroupKey, nameKey } from "../match/normalize";
 import { type CleaningCount } from "../model/files";
 import { AWARD_YEARS, type Award } from "../model/records";
+import { decodeEntities } from "./text";
 
 /** One award as the loader reads it from the PhilGEPS file, before any cleaning rule. */
 export interface RawAward {
@@ -38,6 +39,8 @@ export const CLEANING_RULES = {
     "An award with several line items repeats its amount on each line. The build counts the award once.",
   "republished-counted-once":
     "Some quarters were exported more than once. The build counts an award that is in several exports once.",
+  "entities-decoded":
+    'A name or a title with an HTML entity such as "&amp;" is written with the plain character.',
   "cancelled-removed": "A cancelled award is removed.",
   "not-approved-removed": "An award that still waits for approval is removed.",
   "no-office-removed": "An award with no office name is removed.",
@@ -77,6 +80,33 @@ function trimmed(text: string | null): string | null {
   if (text == null) return null;
   const value = text.trim();
   return value === "" ? null : value;
+}
+
+/** The office name, the title and the contractor name of a raw award, with their HTML entities decoded. */
+interface DecodedTexts {
+  officeName: string | null;
+  title: string | null;
+  contractorName: string | null;
+  /** Whether the decoding changed one of the three. */
+  changed: boolean;
+}
+
+function decodeTexts(raw: RawAward): DecodedTexts {
+  const texts = [raw.officeName, raw.title, raw.contractorName];
+  let changed = false;
+  for (let i = 0, len = texts.length; i < len; i++) {
+    const text = texts[i];
+    if (text == null) continue;
+    const decoded = decodeEntities(text);
+    if (decoded !== text) changed = true;
+    texts[i] = decoded;
+  }
+  return {
+    officeName: texts[0] ?? null,
+    title: texts[1] ?? null,
+    contractorName: texts[2] ?? null,
+    changed,
+  };
 }
 
 /** The rule that removes an award because of the status of its notice, or `null`. */
@@ -137,8 +167,8 @@ function closingAfterNotice(
 }
 
 /**
- * Applies the cleaning rules to one award. A rule never guesses a value: it removes the award, or it turns a value
- * that cannot be right into an unknown.
+ * Applies the cleaning rules to one award. A rule never guesses a value: it removes the award, it turns a value
+ * that cannot be right into an unknown, or it writes an HTML entity as its plain character.
  * @example
  * cleanAward({ ...raw, amount: -5 }) // → { award: { ..., amount: null }, applied: ["amount-not-positive"] }
  */
@@ -146,13 +176,16 @@ export function cleanAward(raw: RawAward): CleanResult {
   const applied: Array<CleaningRuleId> = [];
   if (raw.lineItems > 1) applied.push("line-items-collapsed");
   if (raw.sourceFiles > 1) applied.push("republished-counted-once");
+  // Decode before any other rule reads a name: "&nbsp;" alone is an empty name.
+  const texts = decodeTexts(raw);
+  if (texts.changed) applied.push("entities-decoded");
 
   const removal = statusRemoval(raw.status);
   if (removal != null) {
     applied.push(removal);
     return { award: null, applied };
   }
-  const officeName = trimmed(raw.officeName);
+  const officeName = trimmed(texts.officeName);
   if (officeName == null) {
     applied.push("no-office-removed");
     return { award: null, applied };
@@ -167,7 +200,7 @@ export function cleanAward(raw: RawAward): CleanResult {
   );
   const { awardDate, year } = awardDateInRange(raw.awardDate, applied);
 
-  const contractorName = trimmed(raw.contractorName);
+  const contractorName = trimmed(texts.contractorName);
   let contractorKey: string | null = null;
   if (contractorName != null) {
     const key = contractorGroupKey(contractorName);
@@ -182,7 +215,7 @@ export function cleanAward(raw: RawAward): CleanResult {
       ref: raw.ref,
       officeKey: nameKey(officeName),
       officeName,
-      title: trimmed(raw.title),
+      title: trimmed(texts.title),
       contractorKey,
       contractorName,
       amount,

@@ -18,6 +18,11 @@ const DESCRIPTIONS = [
     description:
       "Some quarters were exported more than once. The build counts an award that is in several exports once.",
   },
+  {
+    rule: "entities-decoded",
+    description:
+      'A name or a title with an HTML entity such as "&amp;" is written with the plain character.',
+  },
   { rule: "cancelled-removed", description: "A cancelled award is removed." },
   {
     rule: "not-approved-removed",
@@ -213,6 +218,104 @@ describe("cleanAward", () => {
     expect(result).toEqual({
       award: null,
       applied: ["line-items-collapsed", "republished-counted-once", rule],
+    });
+  });
+
+  it("writes a contractor with an entity as the plain name and groups it with that name", () => {
+    const { award, applied } = cleanAward(
+      rawAward({ contractorName: "Mabini &AMP; Sons Trading" }),
+    );
+    const plain = cleanAward(
+      rawAward({ contractorName: "Mabini & Sons Trading" }),
+    );
+
+    expect(applied).toEqual(["entities-decoded"]);
+    expect(award).toMatchObject({ contractorName: "Mabini & Sons Trading" });
+    expect(award?.contractorKey).toBe(plain.award?.contractorKey);
+  });
+
+  it("decodes an office name before it makes the office key", () => {
+    const { award, applied } = cleanAward(
+      rawAward({ officeName: "Bureau of Parks &amp; Wildlife" }),
+    );
+
+    expect(applied).toEqual(["entities-decoded"]);
+    expect(award).toMatchObject({
+      officeName: "Bureau of Parks & Wildlife",
+      officeKey: "BUREAU OF PARKS & WILDLIFE",
+    });
+  });
+
+  it("decodes an entity in a title", () => {
+    const { award, applied } = cleanAward(
+      rawAward({ title: "Supply of &quot;A4&quot; paper" }),
+    );
+
+    expect(applied).toEqual(["entities-decoded"]);
+    expect(award).toMatchObject({ title: 'Supply of "A4" paper' });
+  });
+
+  it("notes the decoding once for an award with entities in two values", () => {
+    const { award, applied } = cleanAward(
+      rawAward({
+        officeName: "Bureau of Parks &amp; Wildlife",
+        contractorName: "Mabini &amp; Sons Trading",
+      }),
+    );
+
+    expect(applied).toEqual(["entities-decoded"]);
+    expect(award).toMatchObject({
+      officeName: "Bureau of Parks & Wildlife",
+      contractorName: "Mabini & Sons Trading",
+    });
+  });
+
+  it("keeps an entity that is not in the table and applies no rule", () => {
+    const { award, applied } = cleanAward(
+      rawAward({ contractorName: "Mabini &mpcsr; Trading" }),
+    );
+
+    expect(applied).toEqual([]);
+    expect(award).toMatchObject({ contractorName: "Mabini &mpcsr; Trading" });
+  });
+
+  it("reads a contractor of only a space entity as unknown", () => {
+    const { award, applied } = cleanAward(
+      rawAward({ contractorName: "&nbsp;" }),
+    );
+
+    expect(applied).toEqual(["entities-decoded", "no-contractor"]);
+    expect(award).toMatchObject({
+      contractorName: null,
+      contractorKey: null,
+    });
+  });
+
+  it("removes an award whose office name is only a space entity", () => {
+    expect(cleanAward(rawAward({ officeName: "&nbsp;" }))).toEqual({
+      award: null,
+      applied: ["entities-decoded", "no-office-removed"],
+    });
+  });
+
+  it("notes the decoding after the count rules and before a removal", () => {
+    const result = cleanAward(
+      rawAward({
+        lineItems: 2,
+        sourceFiles: 2,
+        status: "Cancelled",
+        contractorName: "Mabini &amp; Sons",
+      }),
+    );
+
+    expect(result).toEqual({
+      award: null,
+      applied: [
+        "line-items-collapsed",
+        "republished-counted-once",
+        "entities-decoded",
+        "cancelled-removed",
+      ],
     });
   });
 
