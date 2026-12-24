@@ -17,7 +17,7 @@ It follows the money of one office and one year in five steps: assigned, release
 Each step is an amount with its source, or the word "Unknown" with the reason and where to get the value.
 
 - An office page answers the question in two sentences, then shows the five steps on one map. A click on a step or a contractor shows its details and source beside the map.
-- A contractor page lists every office that gave the contractor an award.
+- A contractor page shows what the contractor received, its years and the offices that gave it the most, on one map. A click on a year or an office shows its details and source beside the map.
 - A project page shows what the public works department states about one contract.
 - Eight rules look for patterns in the records, such as one contractor with most of an office's awards.
 - A case file collects the facts, the open questions and a person's own sourced notes. It stays in the browser and exports to Markdown with every source.

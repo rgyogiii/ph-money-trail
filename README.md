@@ -26,7 +26,7 @@ Read these before you use a number from this project.
 |---|---|
 | Start | Where did the money of a government office go? A search box, four ways in and one real example. |
 | Office | Where did this office's money go in a year? A map of the five steps, with the details and the source of each one beside it. |
-| Contractor | What did this contractor receive, from which offices? |
+| Contractor | What did this contractor receive, in which years and from which offices? A map of its record, with the details and the source of each part beside it. |
 | Project | What do the records say about this DPWH project? |
 | Place | Which offices in this province posted awards? |
 | No awards | Which agencies have a budget and no award on PhilGEPS? |
