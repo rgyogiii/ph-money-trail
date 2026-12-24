@@ -6,7 +6,7 @@ import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
 import { LinkNote } from "./record";
-import { RecordList, Section, TextLink } from "./ui";
+import { RecordList, Section } from "./ui";
 
 /** How many offices the page lists before it says that there are more. */
 const OFFICES_SHOWN = 30;
@@ -25,12 +25,6 @@ export function ContractorOffices({
   meta: BuildMeta;
 }) {
   const title = `Offices that gave it awards (${countOf(contractor.officeCount, "office")})`;
-  const graph = hrefOf({
-    view: "graph",
-    kind: "contractor",
-    id: contractor.id,
-    year: null,
-  });
   return (
     <Section title={title}>
       <RecordList
@@ -40,7 +34,8 @@ export function ContractorOffices({
           href: hrefOf({ view: "office", id: office.id, year: null }),
           name: office.name,
           note: `${countOf(office.count, "award")}${yearsNote(office.firstYear, office.lastYear)}`,
-          value: formatPesos(office.total),
+          // A sum of 0 means that no award from the office has an amount.
+          value: office.total > 0 ? formatPesos(office.total) : "? Unknown",
         }))}
       />
       {contractor.officeCount > OFFICES_SHOWN && (
@@ -48,9 +43,6 @@ export function ContractorOffices({
           The list shows the {OFFICES_SHOWN} offices with the largest sums.
         </p>
       )}
-      <p className="text-sm">
-        <TextLink href={graph}>See these offices as a graph</TextLink>
-      </p>
       <SourceNote
         source="philgeps"
         date={meta.sources.philgeps?.retrieved ?? ""}

@@ -880,6 +880,7 @@ describe("the DPWH projects of a contractor", () => {
     });
     renderAt("#/contractor/c-0000000001");
 
+    fireEvent.click(await screen.findByRole("tab", { name: "Projects (1)" }));
     const link = await screen.findByRole("link", {
       name: "Construction of Example Road",
     });
