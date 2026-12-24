@@ -1,0 +1,1061 @@
+import {
+  type BuildMeta,
+  type NoAwardsRow,
+  type OfficeSearchRow,
+  type PlaceOfficeRow,
+  type PlaceRecord,
+  type ProjectListRow,
+  type ProjectOffice,
+  type SourceSnapshot,
+} from "@ph-money-trail/pipeline/model/files";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import {
+  loadContractorIndex,
+  loadContractorShard,
+  loadMeta,
+  loadNoAwards,
+  loadOfficeSearch,
+  loadPlaceOffices,
+  loadPlaces,
+  loadProjectList,
+  loadProjectOffices,
+} from "../data/load";
+
+vi.mock("../data/load");
+
+const AGENCY_NAME = "Department of Example Affairs";
+const UNKNOWN = "? Unknown";
+const SORT = "Sort by";
+const MILLION = 1_000_000;
+const BILLION = 1_000_000_000;
+const MATCHED = "An office on PhilGEPS matches it, with no dated award";
+const UNMATCHED = "No office name on PhilGEPS matches it";
+const PROJECT_FILTER = "Name of an implementing office or a region";
+const LOCAL = "Province, city or municipality";
+
+interface Page {
+  hash: string;
+  heading: string;
+}
+
+const PLACES_PAGE: Page = {
+  hash: "#/places",
+  heading: "Which place do you want to look at?",
+};
+const PLACE_PAGE: Page = {
+  hash: "#/place/p-a",
+  heading: "Which offices in this place posted awards?",
+};
+const PROJECTS_PAGE: Page = {
+  hash: "#/projects",
+  heading: "Which office of the public works department built what?",
+};
+const PROJECT_OFFICE_PAGE: Page = {
+  hash: "#/projects/Example%201st%20DEO",
+  heading: "What did this office of the public works department build?",
+};
+const NO_AWARDS_PAGE: Page = {
+  hash: "#/no-awards",
+  heading: "Which agencies have a budget and no award on PhilGEPS?",
+};
+const OFFICES_PAGE: Page = {
+  hash: "#/offices",
+  heading: "Which office do you want to follow?",
+};
+
+function snapshot(file: string): SourceSnapshot {
+  return { file, retrieved: "2026-12-01", sha256: "abc123", bytes: 10 };
+}
+
+const META: BuildMeta = {
+  built: "2026-12-24",
+  sources: {
+    philgeps: snapshot("awards.parquet"),
+    gaa: snapshot("budget.parquet"),
+    coa: snapshot("audit.parquet"),
+    dpwh: snapshot("projects.parquet"),
+  },
+  counts: {
+    awards: 1204,
+    offices: 2,
+    agencies: 1,
+    contractors: 1,
+    projects: 1,
+    flags: 1,
+  },
+  buckets: {
+    offices: 1,
+    contractors: 1,
+    awards: 1,
+    projects: 1,
+    projectLists: 1,
+  },
+  example: null,
+  projectOffice: { id: "a-00-001", name: AGENCY_NAME },
+};
+
+function place(
+  id: string,
+  province: string,
+  region: string,
+  offices: number,
+  total: number,
+): PlaceRecord {
+  return { id, province, region, offices, total };
+}
+
+const PLACES: Array<PlaceRecord> = [
+  place("p-a", "Sample Norte", "Region B", 8, 5 * BILLION),
+  place("p-b", "Example Sur", "Region C", 1, 9 * BILLION),
+  place("p-c", "Sample Oriental", "Region A", 3, 0),
+  place("p-d", "Example Centro", "Region B", 20, 7 * BILLION),
+];
+
+const PLACE_OFFICES: Array<PlaceOfficeRow> = [
+  [
+    "a-00-001",
+    "Example Water Office",
+    "national-agency",
+    "Example City",
+    3 * BILLION,
+    2,
+  ],
+  [
+    "o-1",
+    "Example Bayan Office",
+    "local-government",
+    "Sample City",
+    2 * BILLION,
+    5,
+  ],
+  ["o-2", "Sample Barangay Uno", "barangay", null, 0, 9],
+  ["o-4", "Example Alpha Town", "local-government", null, BILLION, 7],
+];
+
+const PROJECT_OFFICES: Array<ProjectOffice> = [
+  {
+    name: "Example 1st DEO",
+    region: "Region C",
+    count: 1754,
+    total: 2 * BILLION,
+  },
+  { name: "Sample Norte DEO", region: null, count: 12, total: 9 * BILLION },
+  { name: "Example 2nd DEO", region: "Region A", count: 300, total: 0 },
+  {
+    name: "Sample City DEO",
+    region: "Region A",
+    count: 5,
+    total: 4 * BILLION,
+  },
+];
+
+const PROJECTS: Array<ProjectListRow> = [
+  ["P1", "Bridge of Example", 2022, "Completed", 5 * MILLION],
+  ["P2", "Canal of Example", null, null, null],
+  ["P3", "Dike of Example", 2024, null, 0],
+  ["P4", "Alley of Example", 2019, "On-Going", 9 * MILLION],
+  ["P5", "Embankment of Example", 2024, "On-Going", 2 * MILLION],
+];
+
+function agencyRow(
+  id: string,
+  name: string,
+  departmentName: string,
+  budgetLaw: number | null,
+  matched: boolean,
+): NoAwardsRow {
+  return { id, name, departmentName, budgetLaw, matched };
+}
+
+const AGENCIES: Array<NoAwardsRow> = [
+  agencyRow(
+    "a-01-003",
+    "Example Bureau of Samples",
+    AGENCY_NAME,
+    2 * BILLION,
+    true,
+  ),
+  agencyRow(
+    "a-02-001",
+    "Sample Commission",
+    "Department of Sample Works",
+    0,
+    false,
+  ),
+  agencyRow("a-03-001", "Example Council", AGENCY_NAME, null, false),
+  agencyRow("a-04-001", "Sample Authority", AGENCY_NAME, 5 * BILLION, false),
+];
+
+const SEARCH_ROWS: Array<OfficeSearchRow> = [
+  ["a-00-001", AGENCY_NAME, "national-agency", 3_210_000_000, 1204],
+  ["o-unpriced", "Sample Unpriced Office", "barangay", 0, 3],
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+
+  vi.mocked(loadMeta).mockResolvedValue(META);
+  vi.mocked(loadPlaces).mockResolvedValue(PLACES);
+  vi.mocked(loadPlaceOffices).mockResolvedValue(PLACE_OFFICES);
+  vi.mocked(loadProjectOffices).mockResolvedValue(PROJECT_OFFICES);
+  vi.mocked(loadProjectList).mockResolvedValue(PROJECTS);
+  vi.mocked(loadNoAwards).mockResolvedValue(AGENCIES);
+  vi.mocked(loadOfficeSearch).mockResolvedValue(SEARCH_ROWS);
+  vi.mocked(loadContractorIndex).mockResolvedValue({
+    stop: [],
+    shards: [],
+    contractors: 0,
+  });
+  vi.mocked(loadContractorShard).mockResolvedValue([]);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+async function openPage({ hash, heading }: Page) {
+  window.history.replaceState(null, "", hash);
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: heading });
+}
+
+function rowsOf(listName: string): Array<HTMLElement> {
+  const list = screen.getByRole("list", { name: listName });
+  return within(list).getAllByRole("listitem");
+}
+
+function namesOf(listName: string): Array<string | null> {
+  return rowsOf(listName).map(
+    (item) => within(item).getByRole("link").textContent,
+  );
+}
+
+function rowOf(listName: string, name: string): HTMLElement {
+  const list = screen.getByRole("list", { name: listName });
+  const item = within(list).getByRole("link", { name }).closest("li");
+  if (item == null) throw new Error("the link is in no list item");
+  return item;
+}
+
+function sortPicker(): HTMLSelectElement {
+  return screen.getByRole<HTMLSelectElement>("combobox", { name: SORT });
+}
+
+function pick(label: string, title: string) {
+  const select = screen.getByRole<HTMLSelectElement>("combobox", {
+    name: label,
+  });
+  const option = [...select.options].find((item) => item.textContent === title);
+  if (option == null) throw new Error(`no option ${title}`);
+  fireEvent.change(select, { target: { value: option.value } });
+}
+
+function squash(text: string): string {
+  return text.replace(/\s+/g, "");
+}
+
+/** Asserts that the row holds these texts and no other text. The decorative bar does not count. */
+function expectParts(item: Element, parts: ReadonlyArray<string>) {
+  const copy = document.createElement("div");
+  copy.innerHTML = item.innerHTML;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) {
+    hidden.remove();
+  }
+  let rest = squash(copy.textContent ?? "");
+  // The longest part goes first, so a short text is not taken out of a longer one.
+  const longestFirst = parts.map(squash).sort((a, b) => b.length - a.length);
+  for (const part of longestFirst) {
+    expect(rest).toContain(part);
+    rest = rest.replace(part, "");
+  }
+  expect(rest).toBe("");
+}
+
+const SORTED_PAGES = [
+  {
+    page: PLACES_PAGE,
+    list: "Places",
+    orders: {
+      "Largest amount": [
+        "Example Sur",
+        "Example Centro",
+        "Sample Norte",
+        "Sample Oriental",
+      ],
+      "Most offices": [
+        "Example Centro",
+        "Sample Norte",
+        "Sample Oriental",
+        "Example Sur",
+      ],
+      Name: [
+        "Example Centro",
+        "Example Sur",
+        "Sample Norte",
+        "Sample Oriental",
+      ],
+      Region: [
+        "Sample Oriental",
+        "Example Centro",
+        "Sample Norte",
+        "Example Sur",
+      ],
+    },
+  },
+  {
+    page: PLACE_PAGE,
+    list: "Offices",
+    orders: {
+      "Largest amount": [
+        "Example Water Office",
+        "Example Bayan Office",
+        "Example Alpha Town",
+        "Sample Barangay Uno",
+      ],
+      "Most awards": [
+        "Sample Barangay Uno",
+        "Example Alpha Town",
+        "Example Bayan Office",
+        "Example Water Office",
+      ],
+      Name: [
+        "Example Alpha Town",
+        "Example Bayan Office",
+        "Example Water Office",
+        "Sample Barangay Uno",
+      ],
+    },
+  },
+  {
+    page: PROJECTS_PAGE,
+    list: "Implementing offices",
+    orders: {
+      "Largest amount": [
+        "Sample Norte DEO",
+        "Sample City DEO",
+        "Example 1st DEO",
+        "Example 2nd DEO",
+      ],
+      "Most projects": [
+        "Example 1st DEO",
+        "Example 2nd DEO",
+        "Sample Norte DEO",
+        "Sample City DEO",
+      ],
+      Name: [
+        "Example 1st DEO",
+        "Example 2nd DEO",
+        "Sample City DEO",
+        "Sample Norte DEO",
+      ],
+      Region: [
+        "Sample City DEO",
+        "Example 2nd DEO",
+        "Example 1st DEO",
+        "Sample Norte DEO",
+      ],
+    },
+  },
+  {
+    page: PROJECT_OFFICE_PAGE,
+    list: "Projects",
+    orders: {
+      "Largest amount": [
+        "Alley of Example",
+        "Bridge of Example",
+        "Embankment of Example",
+        "Dike of Example",
+        "Canal of Example",
+      ],
+      "Newest year": [
+        "Embankment of Example",
+        "Dike of Example",
+        "Bridge of Example",
+        "Alley of Example",
+        "Canal of Example",
+      ],
+      Name: [
+        "Alley of Example",
+        "Bridge of Example",
+        "Canal of Example",
+        "Dike of Example",
+        "Embankment of Example",
+      ],
+    },
+  },
+  {
+    page: NO_AWARDS_PAGE,
+    list: "Agencies",
+    orders: {
+      "Largest amount": [
+        "Sample Authority",
+        "Example Bureau of Samples",
+        "Sample Commission",
+        "Example Council",
+      ],
+      Name: [
+        "Example Bureau of Samples",
+        "Example Council",
+        "Sample Authority",
+        "Sample Commission",
+      ],
+    },
+  },
+];
+
+describe("the picker of a list", () => {
+  it.each(SORTED_PAGES)(
+    "offers the sort orders of the list '$list', the first one picked",
+    async ({ page, orders }) => {
+      await openPage(page);
+
+      const select = sortPicker();
+      expect([...select.options].map((option) => option.textContent)).toEqual(
+        Object.keys(orders),
+      );
+      expect(select.selectedIndex).toBe(0);
+    },
+  );
+
+  it.each(SORTED_PAGES)(
+    "shows the list '$list' with the largest amount first",
+    async ({ page, list, orders }) => {
+      await openPage(page);
+
+      expect(namesOf(list)).toEqual(orders["Largest amount"]);
+    },
+  );
+
+  it.each(
+    SORTED_PAGES.flatMap(({ page, list, orders }) =>
+      Object.entries(orders)
+        .slice(1)
+        .map(([option, names]) => ({
+          page,
+          list,
+          option,
+          names,
+          largest: orders["Largest amount"],
+        })),
+    ),
+  )(
+    "reorders the list '$list' by '$option'",
+    async ({ page, list, option, names, largest }) => {
+      await openPage(page);
+
+      pick(SORT, option);
+      expect(namesOf(list)).toEqual(names);
+
+      pick(SORT, "Largest amount");
+      expect(namesOf(list)).toEqual(largest);
+    },
+  );
+});
+
+describe("a row of a list", () => {
+  it.each([
+    {
+      page: PLACES_PAGE,
+      list: "Places",
+      name: "Example Sur",
+      href: "#/place/p-b",
+      texts: ["₱9 billion", "Region C", "1 office"],
+    },
+    {
+      page: PLACES_PAGE,
+      list: "Places",
+      name: "Sample Oriental",
+      href: "#/place/p-c",
+      texts: [UNKNOWN, "Region A", "3 offices"],
+    },
+    {
+      page: PLACE_PAGE,
+      list: "Offices",
+      name: "Example Bayan Office",
+      href: "#/office/o-1",
+      texts: ["₱2 billion", `${LOCAL} · Sample City`, "5 awards"],
+    },
+    {
+      page: PLACE_PAGE,
+      list: "Offices",
+      name: "Sample Barangay Uno",
+      href: "#/office/o-2",
+      texts: [UNKNOWN, "Barangay", "9 awards"],
+    },
+    {
+      page: PROJECTS_PAGE,
+      list: "Implementing offices",
+      name: "Example 1st DEO",
+      href: "#/projects/Example%201st%20DEO",
+      texts: ["₱2 billion", "Region C", "1,754 projects"],
+    },
+    {
+      page: PROJECTS_PAGE,
+      list: "Implementing offices",
+      name: "Sample Norte DEO",
+      href: "#/projects/Sample%20Norte%20DEO",
+      texts: ["₱9 billion", "? No region stated", "12 projects"],
+    },
+    {
+      page: PROJECTS_PAGE,
+      list: "Implementing offices",
+      name: "Example 2nd DEO",
+      href: "#/projects/Example%202nd%20DEO",
+      texts: [UNKNOWN, "Region A", "300 projects"],
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      list: "Projects",
+      name: "Bridge of Example",
+      href: "#/project/P1",
+      texts: ["₱5 million", "2022 · Completed"],
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      list: "Projects",
+      name: "Dike of Example",
+      href: "#/project/P3",
+      texts: ["₱0", "2024"],
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      list: "Projects",
+      name: "Canal of Example",
+      href: "#/project/P2",
+      texts: [UNKNOWN],
+    },
+    {
+      page: NO_AWARDS_PAGE,
+      list: "Agencies",
+      name: "Example Bureau of Samples",
+      href: "#/office/a-01-003",
+      texts: ["₱2 billion", `${AGENCY_NAME} · ${MATCHED}`],
+    },
+    {
+      page: NO_AWARDS_PAGE,
+      list: "Agencies",
+      name: "Sample Commission",
+      href: "#/office/a-02-001",
+      texts: ["₱0", `Department of Sample Works · ${UNMATCHED}`],
+    },
+    {
+      page: NO_AWARDS_PAGE,
+      list: "Agencies",
+      name: "Example Council",
+      href: "#/office/a-03-001",
+      texts: [UNKNOWN, `${AGENCY_NAME} · ${UNMATCHED}`],
+    },
+  ])(
+    "of the list '$list' links $name and states its facts",
+    async ({ page, list, name, href, texts }) => {
+      await openPage(page);
+
+      const item = rowOf(list, name);
+      expect(
+        within(item).getByRole("link", { name }).getAttribute("href"),
+      ).toBe(href);
+      expectParts(item, [name, ...texts]);
+    },
+  );
+
+  it("shows a status with no year as the whole note of a project", async () => {
+    vi.mocked(loadProjectList).mockResolvedValue([
+      ["P6", "Footbridge of Example", null, "On-Going", 3 * MILLION],
+    ]);
+    await openPage(PROJECT_OFFICE_PAGE);
+
+    expectParts(rowOf("Projects", "Footbridge of Example"), [
+      "Footbridge of Example",
+      "₱3 million",
+      "On-Going",
+    ]);
+  });
+});
+
+describe("an agency with no award", () => {
+  it.each([
+    { name: "Example Bureau of Samples", href: "#/office/a-01-003" },
+    { name: "Sample Authority", href: "#/office/a-04-001" },
+  ])("links $name to its office page at $href", async ({ name, href }) => {
+    await openPage(NO_AWARDS_PAGE);
+
+    const link = screen.getByRole("link", { name });
+    expect(link.getAttribute("href")).toBe(href);
+  });
+});
+
+describe("the list of places", () => {
+  it("holds every place in one list, with no heading for a region", async () => {
+    await openPage(PLACES_PAGE);
+
+    expect(rowsOf("Places")).toHaveLength(4);
+    for (const name of ["Region A", "Region B", "Region C"]) {
+      expect(screen.queryByRole("heading", { name })).toBeNull();
+    }
+  });
+});
+
+describe("a filter of a list", () => {
+  it("keeps the picked sort order when the kind of office changes", async () => {
+    await openPage(PLACE_PAGE);
+
+    pick(SORT, "Name");
+    pick("Kind of office", LOCAL);
+
+    expect(namesOf("Offices")).toEqual([
+      "Example Alpha Town",
+      "Example Bayan Office",
+    ]);
+    expect(sortPicker().selectedOptions[0]?.textContent).toBe("Name");
+  });
+
+  it("keeps the picked sort order when the visitor types a region", async () => {
+    await openPage(PROJECTS_PAGE);
+
+    pick(SORT, "Name");
+    fireEvent.change(screen.getByRole("searchbox", { name: PROJECT_FILTER }), {
+      target: { value: "region a" },
+    });
+
+    expect(namesOf("Implementing offices")).toEqual([
+      "Example 2nd DEO",
+      "Sample City DEO",
+    ]);
+    expect(sortPicker().selectedOptions[0]?.textContent).toBe("Name");
+  });
+});
+
+/** Names that sort in the order of their numbers. Each amount is larger than the one before it. */
+function numbered(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    number: String(index + 1).padStart(3, "0"),
+    name: `Example Row ${String(index + 1).padStart(3, "0")}`,
+    amount: (index + 1) * MILLION,
+  }));
+}
+
+function manyPlaces(count: number) {
+  vi.mocked(loadPlaces).mockResolvedValue(
+    numbered(count).map(({ number, name, amount }) =>
+      place(`p-${number}`, name, "Region A", 1, amount),
+    ),
+  );
+}
+
+const PAGED = [
+  {
+    noun: "places",
+    page: PLACES_PAGE,
+    list: "Places",
+    load: manyPlaces,
+  },
+  {
+    noun: "offices",
+    page: PLACE_PAGE,
+    list: "Offices",
+    load: (count: number) => {
+      vi.mocked(loadPlaceOffices).mockResolvedValue(
+        numbered(count).map(
+          ({ number, name, amount }): PlaceOfficeRow => [
+            `o-${number}`,
+            name,
+            "barangay",
+            null,
+            amount,
+            1,
+          ],
+        ),
+      );
+    },
+  },
+  {
+    noun: "implementing offices",
+    page: PROJECTS_PAGE,
+    list: "Implementing offices",
+    load: (count: number) => {
+      vi.mocked(loadProjectOffices).mockResolvedValue(
+        numbered(count).map(({ name, amount }) => ({
+          name,
+          region: "Region A",
+          count: 1,
+          total: amount,
+        })),
+      );
+    },
+  },
+  {
+    noun: "projects",
+    page: PROJECT_OFFICE_PAGE,
+    list: "Projects",
+    load: (count: number) => {
+      vi.mocked(loadProjectList).mockResolvedValue(
+        numbered(count).map(
+          ({ number, name, amount }): ProjectListRow => [
+            `P${number}`,
+            name,
+            2024,
+            null,
+            amount,
+          ],
+        ),
+      );
+    },
+  },
+  {
+    noun: "agencies",
+    page: NO_AWARDS_PAGE,
+    list: "Agencies",
+    load: (count: number) => {
+      vi.mocked(loadNoAwards).mockResolvedValue(
+        numbered(count).map(({ number, name, amount }) =>
+          agencyRow(`a-05-${number}`, name, AGENCY_NAME, amount, false),
+        ),
+      );
+    },
+  },
+];
+
+function showMore(total: number, noun: string): HTMLElement {
+  return screen.getByRole("button", {
+    name: `Show more of the ${total} ${noun}`,
+  });
+}
+
+function queryShowMore(): HTMLElement | null {
+  return screen.queryByRole("button", { name: /^Show more/ });
+}
+
+function firstName(listName: string): string | null {
+  const [first] = rowsOf(listName);
+  if (first == null) throw new Error("no row");
+  return within(first).getByRole("link").textContent;
+}
+
+describe("a long list", () => {
+  it.each(PAGED)(
+    "shows the 50 largest of 95 $noun, then all of them",
+    async ({ noun, page, list, load }) => {
+      load(95);
+      await openPage(page);
+
+      expect(rowsOf(list)).toHaveLength(50);
+      expect(firstName(list)).toBe("Example Row 095");
+
+      fireEvent.click(showMore(95, noun));
+
+      expect(rowsOf(list)).toHaveLength(95);
+      expect(queryShowMore()).toBeNull();
+    },
+  );
+
+  it.each([
+    { count: 50, shown: 50, button: false },
+    { count: 51, shown: 50, button: true },
+  ])(
+    "shows $shown rows of $count, with the button: $button",
+    async ({ count, shown, button }) => {
+      manyPlaces(count);
+      await openPage(PLACES_PAGE);
+
+      expect(rowsOf("Places")).toHaveLength(shown);
+      expect(queryShowMore() != null).toBe(button);
+    },
+  );
+
+  it("adds 200 rows with each press of the button", async () => {
+    manyPlaces(251);
+    await openPage(PLACES_PAGE);
+
+    fireEvent.click(showMore(251, "places"));
+    expect(rowsOf("Places")).toHaveLength(250);
+
+    fireEvent.click(showMore(251, "places"));
+    expect(rowsOf("Places")).toHaveLength(251);
+    expect(queryShowMore()).toBeNull();
+  });
+
+  it("sorts every row before it takes the first 50", async () => {
+    manyPlaces(95);
+    await openPage(PLACES_PAGE);
+
+    pick(SORT, "Name");
+
+    expect(rowsOf("Places")).toHaveLength(50);
+    expect(firstName("Places")).toBe("Example Row 001");
+  });
+
+  it("counts in the button only the implementing offices of the filter", async () => {
+    vi.mocked(loadProjectOffices).mockResolvedValue(
+      numbered(120).map(({ name, amount }, index) => ({
+        name,
+        region: index < 60 ? "Region North" : "Region South",
+        count: 1,
+        total: amount,
+      })),
+    );
+    await openPage(PROJECTS_PAGE);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: PROJECT_FILTER }), {
+      target: { value: "north" },
+    });
+
+    expect(rowsOf("Implementing offices")).toHaveLength(50);
+    expect(showMore(60, "implementing offices")).toBeTruthy();
+  });
+});
+
+describe("a list with no rows", () => {
+  it.each([
+    {
+      page: PLACES_PAGE,
+      text: "No place.",
+      load: () => {
+        vi.mocked(loadPlaces).mockResolvedValue([]);
+      },
+    },
+    {
+      page: PLACE_PAGE,
+      text: "No office of this kind.",
+      load: () => {
+        vi.mocked(loadPlaceOffices).mockResolvedValue([]);
+      },
+    },
+    {
+      page: PROJECTS_PAGE,
+      text: "No implementing office has these words in its name.",
+      load: () => {
+        vi.mocked(loadProjectOffices).mockResolvedValue([]);
+      },
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      text: "No project.",
+      load: () => {
+        vi.mocked(loadProjectList).mockResolvedValue([]);
+      },
+    },
+    {
+      page: NO_AWARDS_PAGE,
+      text: "Every agency of the budget has an award.",
+      load: () => {
+        vi.mocked(loadNoAwards).mockResolvedValue([]);
+      },
+    },
+    {
+      page: OFFICES_PAGE,
+      text: "The data holds no office.",
+      load: () => {
+        vi.mocked(loadOfficeSearch).mockResolvedValue([]);
+      },
+    },
+  ])("says '$text'", async ({ page, text, load }) => {
+    load();
+    await openPage(page);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+});
+
+const LARGEST_TITLE = "The 20 offices with the largest sums of awards";
+const LARGEST_LIST = "Largest offices";
+
+async function openLargest() {
+  await openPage(OFFICES_PAGE);
+  await screen.findByRole("heading", { level: 2, name: LARGEST_TITLE });
+}
+
+describe("the largest offices", () => {
+  it.each([
+    {
+      name: AGENCY_NAME,
+      href: "#/office/a-00-001",
+      texts: ["₱3.2 billion", "National agency", "1,204 awards"],
+    },
+    {
+      name: "Sample Unpriced Office",
+      href: "#/office/o-unpriced",
+      texts: [UNKNOWN, "Barangay", "3 awards"],
+    },
+  ])("states the facts of $name", async ({ name, href, texts }) => {
+    await openLargest();
+
+    const item = rowOf(LARGEST_LIST, name);
+    expect(within(item).getByRole("link", { name }).getAttribute("href")).toBe(
+      href,
+    );
+    expectParts(item, [name, ...texts]);
+  });
+
+  it("lists 20 offices, with no picker of the order and no button for more", async () => {
+    vi.mocked(loadOfficeSearch).mockResolvedValue(
+      numbered(22)
+        .reverse()
+        .map(
+          ({ number, name, amount }): OfficeSearchRow => [
+            `o-${number}`,
+            name,
+            "barangay",
+            amount,
+            1,
+          ],
+        ),
+    );
+    await openLargest();
+
+    expect(rowsOf(LARGEST_LIST)).toHaveLength(20);
+    expect(screen.queryByRole("combobox", { name: SORT })).toBeNull();
+    expect(queryShowMore()).toBeNull();
+  });
+});
+
+describe("an implementing office with the name of its region", () => {
+  const OFFICES: Array<ProjectOffice> = [
+    { name: "Region X", region: "Region X", count: 3, total: BILLION },
+    {
+      name: "Example Upper DEO",
+      region: "Region Y",
+      count: 1,
+      total: 5 * BILLION,
+    },
+    {
+      name: "Sample Lower DEO",
+      region: "Region A",
+      count: 1,
+      total: 2 * BILLION,
+    },
+    {
+      name: "Sample Unstated DEO",
+      region: null,
+      count: 1,
+      total: 9 * BILLION,
+    },
+  ];
+
+  beforeEach(() => {
+    vi.mocked(loadProjectOffices).mockResolvedValue(OFFICES);
+  });
+
+  it("states the name once, with no note", async () => {
+    await openPage(PROJECTS_PAGE);
+
+    expectParts(rowOf("Implementing offices", "Region X"), [
+      "Region X",
+      "₱1 billion",
+      "3 projects",
+    ]);
+  });
+
+  it("stands at its region in the order 'Region'", async () => {
+    await openPage(PROJECTS_PAGE);
+
+    pick(SORT, "Region");
+
+    expect(namesOf("Implementing offices")).toEqual([
+      "Sample Lower DEO",
+      "Region X",
+      "Example Upper DEO",
+      "Sample Unstated DEO",
+    ]);
+  });
+});
+
+/** The filled part of the bar of a row, or `null` when the bar is empty. */
+function fillOf(listName: string, name: string): HTMLElement | null {
+  const bar = rowOf(listName, name).querySelector('[aria-hidden="true"]');
+  if (bar == null) throw new Error(`no bar of ${name}`);
+  return bar.querySelector<HTMLElement>(":scope > *");
+}
+
+describe("the bar of a row", () => {
+  it.each([
+    { page: PLACES_PAGE, list: "Places", name: "Sample Norte", filled: true },
+    {
+      page: PLACES_PAGE,
+      list: "Places",
+      name: "Sample Oriental",
+      filled: false,
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      list: "Projects",
+      name: "Bridge of Example",
+      filled: true,
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      list: "Projects",
+      name: "Dike of Example",
+      filled: false,
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      list: "Projects",
+      name: "Canal of Example",
+      filled: false,
+    },
+  ])(
+    "of $name in the list '$list' has a filled part: $filled",
+    async ({ page, list, name, filled }) => {
+      await openPage(page);
+
+      expect(fillOf(list, name) != null).toBe(filled);
+    },
+  );
+
+  it.each([
+    { page: PLACES_PAGE, list: "Places", name: "Example Sur" },
+    { page: PLACE_PAGE, list: "Offices", name: "Example Water Office" },
+    {
+      page: PROJECTS_PAGE,
+      list: "Implementing offices",
+      name: "Sample Norte DEO",
+    },
+    {
+      page: PROJECT_OFFICE_PAGE,
+      list: "Projects",
+      name: "Alley of Example",
+    },
+    { page: NO_AWARDS_PAGE, list: "Agencies", name: "Sample Authority" },
+  ])(
+    "fills the whole width for $name, the largest of the list '$list'",
+    async ({ page, list, name }) => {
+      await openPage(page);
+
+      expect(fillOf(list, name)?.style.width).toBe("100%");
+    },
+  );
+
+  it("fills the whole width for the largest office that a filter leaves", async () => {
+    await openPage(PLACE_PAGE);
+    expect(fillOf("Offices", "Example Bayan Office")?.style.width).not.toBe(
+      "100%",
+    );
+
+    pick("Kind of office", LOCAL);
+
+    expect(fillOf("Offices", "Example Bayan Office")?.style.width).toBe("100%");
+  });
+
+  it.each([
+    { name: AGENCY_NAME, width: "100%" },
+    { name: "Sample Unpriced Office", width: null },
+  ])(
+    "of $name in the largest offices has the width $width",
+    async ({ name, width }) => {
+      await openLargest();
+
+      expect(fillOf(LARGEST_LIST, name)?.style.width ?? null).toBe(width);
+    },
+  );
+});

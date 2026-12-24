@@ -1,9 +1,7 @@
-import {
-  formatPercent,
-  formatPesos,
-} from "@ph-money-trail/pipeline/model/format";
-import { barLength } from "../lib/trailMap";
+import { formatPercent } from "@ph-money-trail/pipeline/model/format";
+import { sumOrUnknown } from "../lib/keyFigures";
 import { countOf } from "../lib/words";
+import { AmountBar } from "./bars";
 import { SelectButton } from "./ui";
 
 /** The sum of the awards between one office and one contractor. */
@@ -68,18 +66,13 @@ export function BarList<Row extends BarRow>({
                   {row.name}
                 </span>
                 <span className="shrink-0 font-semibold">
-                  {row.total > 0 ? formatPesos(row.total) : "? Unknown"}
+                  {sumOrUnknown(row.total)}
                 </span>
               </span>
               {/* The bars of two neighbours stay on one line when only one name wraps. */}
               <span className="mt-auto flex items-center gap-3 pt-1.5 text-muted">
-                <span aria-hidden="true" className="h-1.5 grow">
-                  {row.total > 0 && (
-                    <span
-                      className="block h-full rounded-sm bg-accent/60"
-                      style={{ width: barLength(row.total / largest) }}
-                    />
-                  )}
+                <span className="grow">
+                  <AmountBar amount={row.total} largest={largest} />
                 </span>
                 <span className="w-20 shrink-0 text-right text-xs">
                   {countOf(row.count, "award")}

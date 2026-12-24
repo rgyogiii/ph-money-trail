@@ -1,44 +1,27 @@
 /** The parts of a budget at a glance: a map of the largest ones, then a list of every one. */
-import {
-  formatPercent,
-  formatPesos,
-} from "@ph-money-trail/pipeline/model/format";
+import { formatPercent } from "@ph-money-trail/pipeline/model/format";
 import { useMemo, useRef } from "react";
 import { layOutMap } from "../lib/budgetMap";
+import { pesosOrUnknown } from "../lib/keyFigures";
 import { type BudgetPart } from "../lib/overview";
-import { BudgetMap, PaidBar } from "./BudgetMap";
+import { AmountItem } from "./AmountList";
+import { BudgetMap } from "./BudgetMap";
+import { PaidBar } from "./bars";
 import { Section, Tag } from "./ui";
 
 function PartRow({ part, tagFund }: { part: BudgetPart; tagFund: boolean }) {
   const { name, budget, spent, href } = part;
   return (
-    <li className="relative rounded-xl p-3 text-sm focus-within:bg-panel hover:bg-panel">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0 wrap-anywhere">
-          <a
-            href={href}
-            // The link covers the row, so its focus ring goes around the row and not around the name.
-            className="font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-ink"
-          >
-            {name}
-          </a>{" "}
-          {tagFund && part.isFund && <Tag>Fund</Tag>}
-        </div>
-        <span className="shrink-0 font-semibold">
-          {budget == null ? "? Unknown" : formatPesos(budget)}
-        </span>
-      </div>
-      <div className="flex items-center gap-3 pt-1.5">
-        <div className="grow">
-          <PaidBar share={spent} />
-        </div>
-        <span className="w-32 shrink-0 text-right text-xs text-muted">
-          {spent == null
-            ? "paid out: unknown"
-            : `${formatPercent(spent)} paid out`}
-        </span>
-      </div>
-    </li>
+    <AmountItem
+      name={name}
+      href={href}
+      tag={tagFund && part.isFund && <Tag>Fund</Tag>}
+      value={pesosOrUnknown(budget)}
+      bar={<PaidBar share={spent} />}
+      barNote={
+        spent == null ? "paid out: unknown" : `${formatPercent(spent)} paid out`
+      }
+    />
   );
 }
 
