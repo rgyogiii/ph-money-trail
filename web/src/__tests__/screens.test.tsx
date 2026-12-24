@@ -1,0 +1,724 @@
+import {
+  type BuildMeta,
+  type ContractorRecord,
+  type ContractorSearchRow,
+  type FlagRecord,
+  type OfficeRecord,
+  type OfficeSearchRow,
+  type ProjectRecord,
+  type SourceSnapshot,
+} from "@ph-money-trail/pipeline/model";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import {
+  loadCleaning,
+  loadContractor,
+  loadContractorIndex,
+  loadContractorShard,
+  loadCoverage,
+  loadFlagIndex,
+  loadFlags,
+  loadMeta,
+  loadOffice,
+  loadOfficeSearch,
+  loadProject,
+} from "../data/load";
+
+vi.mock("../data/load");
+
+const AGENCY_NAME = "Department of Example Affairs";
+const AGENCY_PAGE = "#/office/a-00-001/2024";
+const WATER_PAGE = "#/office/o-0000000002/2023";
+const CASES_KEY = "ph-money-trail.cases.v1";
+const NOTICE = "An independent project. Not a government website.";
+const PATTERN_NOTICE = "This pattern does not show wrongdoing.";
+const EXAMPLE =
+  "In 2024, Department of Example Affairs was assigned ₱12.4 billion and paid out ₱10.1 billion, 81% of it. It posted 1,204 awards worth ₱3.2 billion on PhilGEPS, to 310 contractors.";
+
+function snapshot(file: string): SourceSnapshot {
+  return { file, retrieved: "2026-12-01", sha256: "abc123", bytes: 10 };
+}
+
+const META: BuildMeta = {
+  built: "2026-12-24",
+  sources: {
+    philgeps: snapshot("awards.parquet"),
+    gaa: snapshot("budget.parquet"),
+    coa: snapshot("audit.parquet"),
+    dpwh: snapshot("projects.parquet"),
+  },
+  counts: {
+    awards: 1204,
+    offices: 2,
+    agencies: 1,
+    contractors: 1,
+    projects: 1,
+    flags: 1,
+  },
+  buckets: {
+    offices: 1,
+    contractors: 1,
+    awards: 1,
+    projects: 1,
+    projectLists: 1,
+  },
+  example: { officeId: "a-00-001", year: 2024 },
+  projectOffice: { id: "a-00-001", name: AGENCY_NAME },
+};
+
+const AGENCY_OFFICE: OfficeRecord = {
+  id: "a-00-001",
+  name: AGENCY_NAME,
+  kind: "national-agency",
+  kindLink: { method: "Sample method", score: 1 },
+  agency: {
+    id: "00-001",
+    name: AGENCY_NAME,
+    departmentId: "00",
+    departmentName: AGENCY_NAME,
+  },
+  agencyLink: null,
+  auditLink: null,
+  members: [],
+  memberCount: 1,
+  place: null,
+  hasProjects: false,
+  projectYears: [],
+  years: [
+    {
+      year: 2024,
+      budgetLaw: null,
+      audit: {
+        assigned: 12_440_000_000,
+        released: 11_000_000_000,
+        committed: 10_500_000_000,
+        paid: 10_076_400_000,
+        page: 12,
+        printedName: AGENCY_NAME,
+      },
+      awards: {
+        total: 3_210_000_000,
+        count: 1204,
+        contractors: 310,
+        unknownAmount: 0,
+        top: [
+          {
+            id: "c-0000000001",
+            name: "Luntian Builders",
+            count: 42,
+            total: 88_500_000,
+          },
+        ],
+        largest: [],
+      },
+    },
+  ],
+  undatedAwards: 0,
+  flags: [],
+  flagCount: 0,
+};
+
+const WATER_OFFICE: OfficeRecord = {
+  id: "o-0000000002",
+  name: "Example Town Water Office",
+  kind: "unclassified",
+  kindLink: { method: "Sample method", score: 1 },
+  agency: null,
+  agencyLink: null,
+  auditLink: null,
+  members: [],
+  memberCount: 0,
+  place: null,
+  hasProjects: false,
+  projectYears: [],
+  years: [
+    {
+      year: 2023,
+      budgetLaw: null,
+      audit: null,
+      awards: {
+        total: 1_500_000,
+        count: 3,
+        contractors: 2,
+        unknownAmount: 0,
+        top: [],
+        largest: [],
+      },
+    },
+  ],
+  undatedAwards: 0,
+  flags: [],
+  flagCount: 0,
+};
+
+const CONTRACTOR: ContractorRecord = {
+  id: "c-0000000001",
+  name: "Luntian Builders",
+  spellings: [{ name: "Luntian Builders", count: 42 }],
+  total: 88_500_000,
+  count: 42,
+  unknownAmount: 0,
+  years: [
+    { year: 2024, total: 80_000_000, count: 40 },
+    { year: 2019, total: 8_500_000, count: 2 },
+  ],
+  offices: [],
+  officeCount: 5,
+  largest: [],
+  possible: [],
+  partners: [],
+  projects: null,
+  flags: [],
+  flagCount: 0,
+};
+
+const PROJECT: ProjectRecord = {
+  id: "24XX0001",
+  description: "Construction of Example Road",
+  category: null,
+  status: "Completed",
+  budget: 12_400_000,
+  progress: 85,
+  contractorName: "Luntian Builders",
+  contractorId: "c-0000000001",
+  contractorLink: { method: "Same name after normalizing", score: 1 },
+  office: "Example Works District Office",
+  region: "Region X",
+  startDate: null,
+  completionDate: null,
+  expiryDate: null,
+  year: 2024,
+  program: null,
+  fundSource: null,
+  bidders: null,
+};
+
+const FLAG: FlagRecord = {
+  id: "contractor-share:a-00-001:c-0000000001:2024",
+  rule: "contractor-share",
+  officeId: "a-00-001",
+  officeName: AGENCY_NAME,
+  contractorId: "c-0000000001",
+  contractorName: "Luntian Builders",
+  year: 2024,
+  values: {
+    share: 0.6,
+    contractorTotal: 12_000_000,
+    officeTotal: 20_000_000,
+    awards: 3,
+    officeAwards: 12,
+  },
+  records: ["REF-0001", "REF-0002", "REF-0003"],
+  recordCount: 3,
+  strength: 0.1,
+};
+
+const AGENCY_ROW: OfficeSearchRow = [
+  "a-00-001",
+  AGENCY_NAME,
+  "national-agency",
+  3_210_000_000,
+  1204,
+];
+
+const CONTRACTOR_ROW: ContractorSearchRow = [
+  "c-0000000001",
+  "LUNTIAN BUILDERS",
+  88_500_000,
+  42,
+];
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+
+  vi.mocked(loadMeta).mockResolvedValue(META);
+  vi.mocked(loadOffice).mockImplementation(async (id) => {
+    if (id === AGENCY_OFFICE.id) return AGENCY_OFFICE;
+    if (id === WATER_OFFICE.id) return WATER_OFFICE;
+    return null;
+  });
+  vi.mocked(loadContractor).mockImplementation(async (id) =>
+    id === CONTRACTOR.id ? CONTRACTOR : null,
+  );
+  vi.mocked(loadProject).mockImplementation(async (id) =>
+    id === PROJECT.id ? PROJECT : null,
+  );
+  vi.mocked(loadOfficeSearch).mockResolvedValue([AGENCY_ROW]);
+  vi.mocked(loadContractorIndex).mockResolvedValue({
+    stop: [],
+    shards: [],
+    contractors: 0,
+  });
+  vi.mocked(loadContractorShard).mockResolvedValue([]);
+  vi.mocked(loadFlagIndex).mockResolvedValue([
+    { rule: "contractor-share", total: 1 },
+  ]);
+  vi.mocked(loadFlags).mockResolvedValue({ total: 1, flags: [FLAG] });
+  vi.mocked(loadCoverage).mockResolvedValue([]);
+  vi.mocked(loadCleaning).mockResolvedValue({
+    read: 10,
+    kept: 9,
+    withheld: 1,
+    rules: [],
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function renderAt(hash: string) {
+  window.location.hash = hash;
+  return render(<App />);
+}
+
+/** Opens an address on the rendered app. jsdom fires `hashchange` late, so the helper fires it at once. */
+function go(hash: string) {
+  act(() => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+function follow(link: HTMLElement) {
+  const href = link.getAttribute("href");
+  expect(href).not.toBeNull();
+  go(href ?? "");
+}
+
+function search(query: string) {
+  const box = screen.getByRole("searchbox", {
+    name: "Name of an office or a contractor",
+  });
+  fireEvent.change(box, { target: { value: query } });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+}
+
+function storedCases(): Array<{ additions: Array<unknown> }> {
+  const text = window.localStorage.getItem(CASES_KEY);
+  const parsed: unknown = JSON.parse(text ?? "[]");
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+/** Tells whether `later` stands after `earlier` in the document. */
+function isAfter(earlier: Element, later: Element): boolean {
+  const position = earlier.compareDocumentPosition(later);
+  return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+describe("every page", () => {
+  it.each([
+    {
+      hash: "#/",
+      heading: "Where did the money of a government office go?",
+    },
+    {
+      hash: "#/office/a-00-001",
+      heading: "Where did this office's money go in 2024?",
+    },
+    { hash: "#/sources", heading: "Where do the records come from?" },
+  ])("states the independence notice on $hash", async ({ hash, heading }) => {
+    renderAt(hash);
+    await screen.findByRole("heading", { level: 1, name: heading });
+    expect(screen.getAllByText(NOTICE).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("the start screen", () => {
+  it("asks one question and offers a search box and four ways in", async () => {
+    const { container } = renderAt("#/");
+    await screen.findByTestId("example");
+
+    const headings = container.querySelectorAll("h1");
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.textContent).toBe(
+      "Where did the money of a government office go?",
+    );
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Name of an office or a contractor",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
+    for (const name of [
+      /^Start with an office/,
+      /^Start with a place/,
+      /^Start with a contractor/,
+      /^Start with a project/,
+    ]) {
+      expect(screen.getByRole("link", { name })).toBeTruthy();
+    }
+  });
+
+  it("shows one real example with a link to follow its money", async () => {
+    renderAt("#/");
+    const example = await screen.findByTestId("example");
+
+    expect(example.textContent).toBe(EXAMPLE);
+    const link = screen.getByRole("link", { name: "Follow this money" });
+    expect(link.getAttribute("href")?.endsWith(AGENCY_PAGE)).toBe(true);
+  });
+
+  it("shows no dashboard: no table and no chart", async () => {
+    const { container } = renderAt("#/");
+    await screen.findByTestId("example");
+
+    expect(container.querySelector("table")).toBeNull();
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+  });
+});
+
+describe("the office budget trail", () => {
+  it("is reached from the start in three actions, with its five steps in order", async () => {
+    renderAt("#/");
+    await screen.findByRole("searchbox");
+
+    // Actions 1 and 2: type the name, then search.
+    search("example");
+    // Action 3: follow the result.
+    follow(await screen.findByRole("link", { name: AGENCY_NAME }));
+
+    await screen.findByTestId("step-assigned");
+    const steps = [...document.querySelectorAll('[data-testid^="step-"]')];
+    expect(steps.map((step) => step.getAttribute("data-testid"))).toEqual([
+      "step-assigned",
+      "step-released",
+      "step-spent",
+      "step-who",
+      "step-built",
+    ]);
+  });
+
+  it("says what the office got and paid out in the first two sentences", async () => {
+    const { container } = renderAt(AGENCY_PAGE);
+    const answer = await screen.findByTestId("answer");
+
+    expect(answer.textContent).toBe(EXAMPLE);
+    const headings = container.querySelectorAll("h1");
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.textContent).toBe(
+      "Where did this office's money go in 2024?",
+    );
+  });
+
+  it.each(["assigned", "released", "spent", "built"])(
+    "shows the unknown %s amount as a question mark with the reason and where to get it",
+    async (id) => {
+      renderAt(WATER_PAGE);
+      const step = await screen.findByTestId(`step-${id}`);
+
+      const notes = within(step).getAllByTestId("unknown");
+      expect(notes).toHaveLength(1);
+      const text = notes[0]?.textContent ?? "";
+      expect(text.startsWith("?")).toBe(true);
+      expect(text).toContain("Unknown: ");
+      expect(text).toContain("Where to get it: ");
+    },
+  );
+
+  it("shows the known awards of an office whose other amounts are unknown", async () => {
+    renderAt(WATER_PAGE);
+    const who = await screen.findByTestId("step-who");
+
+    expect(within(who).queryAllByTestId("unknown")).toHaveLength(0);
+    expect(who.textContent).toContain("₱1.5 million");
+  });
+
+  it("never shows a missing amount as zero", async () => {
+    renderAt(WATER_PAGE);
+    await screen.findByTestId("step-assigned");
+
+    const steps = [...document.querySelectorAll('[data-testid^="step-"]')];
+    expect(steps).toHaveLength(5);
+    for (const step of steps) {
+      expect(step.textContent).not.toContain("₱0");
+    }
+  });
+
+  it("writes an amount in plain words with the exact figure in the details", async () => {
+    renderAt(AGENCY_PAGE);
+    const step = await screen.findByTestId("step-assigned");
+
+    expect(step.textContent).toContain("₱12.4 billion");
+    expect(step.textContent).toContain("Exact figure: ₱12,440,000,000.00");
+  });
+
+  it("opens the source of a fact in one action", async () => {
+    renderAt(AGENCY_PAGE);
+    const step = await screen.findByTestId("step-assigned");
+
+    const summary = within(step).getByText("Source", { selector: "summary" });
+    const details = summary.closest("details");
+    expect(details).not.toBeNull();
+    if (details == null) return;
+    fireEvent.click(summary);
+
+    const source = within(details);
+    expect(source.getByText("Retrieved on 2026-12-01.")).toBeTruthy();
+    expect(
+      source.getByText(
+        'Page 12 of the report, row "Department of Example Affairs".',
+      ),
+    ).toBeTruthy();
+    const link = source.getByRole("link", { name: "Open the source" });
+    expect(link.getAttribute("href")?.startsWith("https://")).toBe(true);
+  });
+});
+
+describe("a record page", () => {
+  it.each([
+    { kind: "office", hash: AGENCY_PAGE },
+    { kind: "contractor", hash: "#/contractor/c-0000000001" },
+    { kind: "project", hash: "#/project/24XX0001" },
+  ])(
+    "has one main action and a report link on the $kind page",
+    async ({ hash }) => {
+      renderAt(hash);
+      await screen.findByTestId("answer");
+
+      expect(
+        screen.getAllByRole("button", { name: "Open a case" }),
+      ).toHaveLength(1);
+      const report = screen.getByRole("link", {
+        name: "Report a problem with this record",
+      });
+      expect(
+        report
+          .getAttribute("href")
+          ?.startsWith("https://github.com/rgyogiii/ph-money-trail/issues/new"),
+      ).toBe(true);
+    },
+  );
+});
+
+describe("the contractor page", () => {
+  it("is reached from the start in three actions", async () => {
+    vi.mocked(loadContractorIndex).mockResolvedValue({
+      stop: [],
+      shards: ["l"],
+      contractors: 1,
+    });
+    vi.mocked(loadContractorShard).mockResolvedValue([CONTRACTOR_ROW]);
+    renderAt("#/");
+    await screen.findByRole("searchbox");
+
+    // Actions 1 and 2: type the name, then search.
+    search("luntian");
+    // Action 3: follow the result.
+    follow(await screen.findByRole("link", { name: "LUNTIAN BUILDERS" }));
+
+    const answer = await screen.findByText(/^Luntian Builders received/, {
+      selector: '[data-testid="answer"]',
+    });
+    expect(answer.textContent).toBe(
+      "Luntian Builders received 42 awards worth ₱88.5 million from 5 offices, from 2019 to 2024. The DPWH project data lists no project under this name.",
+    );
+  });
+});
+
+describe("a flag", () => {
+  it("reads as the pattern, why it may be normal, then the records", async () => {
+    renderAt("#/patterns/contractor-share");
+    const card = await screen.findByTestId("pattern");
+    expect(screen.getAllByTestId("pattern")).toHaveLength(1);
+
+    const inside = within(card);
+    const word = inside.getByText("Pattern");
+    const sentence = inside.getByText(/Department of Example Affairs/, {
+      selector: "p",
+    });
+    const heading = inside.getByRole("heading", {
+      name: "Why this may be normal",
+    });
+    const notice = inside.getByText(PATTERN_NOTICE);
+    const summary = inside.getByText(/ the rule used$/, {
+      selector: "summary",
+    });
+
+    expect(sentence.textContent).toContain("Luntian Builders");
+    expect(summary.textContent?.startsWith("The ")).toBe(true);
+    expect(summary.closest("details")).not.toBeNull();
+    expect(isAfter(word, sentence)).toBe(true);
+    expect(isAfter(sentence, heading)).toBe(true);
+    expect(isAfter(heading, notice)).toBe(true);
+    expect(isAfter(notice, summary)).toBe(true);
+  });
+
+  it("uses the review colour and never red", async () => {
+    renderAt("#/patterns/contractor-share");
+    const card = await screen.findByTestId("pattern");
+
+    expect(card.className).toContain("border-review");
+    expect(card.className).not.toContain("stop");
+  });
+});
+
+describe("a flagged project", () => {
+  it("says what is unusual from the first sentences", async () => {
+    renderAt("#/project/24XX0001");
+    const answer = await screen.findByTestId("answer");
+
+    expect(answer.textContent).toBe(
+      "This DPWH project has a contract cost of ₱12.4 million, and its contractor is Luntian Builders. DPWH marks it as Completed, with progress at 85%.",
+    );
+    const cards = screen.getAllByTestId("pattern");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.textContent).toContain(PATTERN_NOTICE);
+  });
+
+  it("shows no pattern when the progress is 100%", async () => {
+    vi.mocked(loadProject).mockResolvedValue({ ...PROJECT, progress: 100 });
+    renderAt("#/project/24XX0001");
+    await screen.findByTestId("answer");
+
+    expect(screen.queryAllByTestId("pattern")).toHaveLength(0);
+  });
+});
+
+/** Goes from the start to a new case file of the flag in three actions. */
+async function openCaseFromFlag() {
+  renderAt("#/");
+  await screen.findByTestId("example");
+
+  // Action 1: the header link.
+  const header = screen.getByRole("navigation", { name: "Main" });
+  const patterns = within(header).getByRole("link", { name: "Patterns" });
+  expect(patterns.getAttribute("href")?.endsWith("#/patterns")).toBe(true);
+  follow(patterns);
+
+  // Action 2: the link of the rule.
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "Which patterns do the rules look for?",
+  });
+  const rule = screen
+    .getAllByRole("link")
+    .find((link) =>
+      link.getAttribute("href")?.endsWith("#/patterns/contractor-share"),
+    );
+  expect(rule).toBeDefined();
+  if (rule == null) throw new Error("no link of the rule");
+  follow(rule);
+
+  // Action 3: the button of the pattern.
+  const card = await screen.findByTestId("pattern");
+  fireEvent.click(within(card).getByRole("button", { name: "Open a case" }));
+}
+
+describe("a case file", () => {
+  it("is opened from a flag in three actions", async () => {
+    await openCaseFromFlag();
+
+    expect(window.location.hash.startsWith("#/case/")).toBe(true);
+    expect(storedCases()).toHaveLength(1);
+  });
+
+  it("is exported as Markdown with the fourth action", async () => {
+    const create = vi.fn((_object: Blob | MediaSource) => "blob:test");
+    const revoke = vi.fn((_url: string) => {});
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = create;
+    URL.revokeObjectURL = revoke;
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      await openCaseFromFlag();
+      go(window.location.hash);
+
+      // Action 4: export.
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Export with every source",
+        }),
+      );
+
+      expect(create).toHaveBeenCalledTimes(1);
+      const blob = create.mock.calls[0]?.[0];
+      expect(blob).toBeInstanceOf(Blob);
+      expect(blob).toHaveProperty("type", "text/markdown;charset=utf-8");
+    } finally {
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
+  });
+
+  it("refuses an addition with no source and keeps one with a source", async () => {
+    await openCaseFromFlag();
+    go(window.location.hash);
+
+    const found = await screen.findByRole("textbox", {
+      name: "What you found",
+    });
+    const source = screen.getByRole("textbox", {
+      name: "Its source: a document, a page or an address",
+    });
+    const add = screen.getByRole("button", { name: "Add to the case file" });
+    fireEvent.change(found, {
+      target: { value: "Checked the notice of award" },
+    });
+    fireEvent.click(add);
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Name the source, so a reader can check it.",
+    );
+    expect(storedCases()[0]?.additions).toHaveLength(0);
+
+    fireEvent.change(source, { target: { value: "Notice of award, page 2" } });
+    fireEvent.click(add);
+
+    expect(screen.getByText("Source: Notice of award, page 2")).toBeTruthy();
+    expect(storedCases()[0]?.additions).toHaveLength(1);
+  });
+});
+
+describe("the sources and credits page", () => {
+  it("asks where the records come from and credits BetterGov.ph", async () => {
+    renderAt("#/sources");
+    const heading = await screen.findByRole("heading", { level: 1 });
+
+    expect(heading.textContent).toBe("Where do the records come from?");
+    expect(document.body.textContent).toContain("BetterGov.ph");
+  });
+
+  it("heads the known problems of a source", async () => {
+    renderAt("#/sources");
+    await screen.findByRole("heading", { level: 1 });
+
+    expect(
+      screen.queryAllByRole("heading", { name: "Known problems" }).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it.each([
+    "PhilGEPS awards",
+    "National budget (GAA)",
+    "Audit commission's annual financial reports",
+    "DPWH projects",
+    "Budget API of BetterGov.ph",
+    "Added by you",
+  ])("names the source %s", async (name) => {
+    renderAt("#/sources");
+    await screen.findByRole("heading", { level: 1 });
+
+    expect(screen.queryAllByText(name).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("missing data", () => {
+  it("says so when the facts about the build do not load", async () => {
+    vi.mocked(loadMeta).mockRejectedValue(new Error("boom"));
+    renderAt("#/");
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+});
