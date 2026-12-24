@@ -2,6 +2,7 @@ import {
   type BuildMeta,
   type ContractorSearchRow,
   type OfficeSearchRow,
+  type OverviewFile,
   type SourceSnapshot,
 } from "@ph-money-trail/pipeline/model/files";
 import {
@@ -31,6 +32,7 @@ import {
   loadNoAwards,
   loadOffice,
   loadOfficeSearch,
+  loadOverview,
   loadPlaces,
   loadProjectOffices,
 } from "../data/load";
@@ -231,12 +233,27 @@ function useRows(
   );
 }
 
+/** A budget for the start page. Its names differ from the office records, so no query matches both. */
+const OVERVIEW: OverviewFile = {
+  groups: [{ id: "99", name: "Department of Overview Affairs", isFund: false }],
+  agencies: [
+    {
+      id: "a-99-001",
+      name: "Department of Overview Affairs",
+      groupId: "99",
+      years: [[2024, 1_000_000_000, 900_000_000, 450_000_000, 0, 0]],
+    },
+  ],
+  awards: [[2024, 100_000_000, 5]],
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
 
   vi.mocked(loadMeta).mockResolvedValue(META);
+  vi.mocked(loadOverview).mockResolvedValue(OVERVIEW);
   vi.mocked(loadOffice).mockImplementation(async (id) => {
     if (id === AGENCY_OFFICE.id) return AGENCY_OFFICE;
     if (id === WATER_OFFICE.id) return WATER_OFFICE;
@@ -1096,6 +1113,7 @@ describe("closing the suggestions", () => {
 });
 
 const START_HEADING = "Where did the money of a government office go?";
+const BUDGET_HEADING = "Where does the national budget of 2024 go?";
 
 /** The pages other than the start page, each with the heading that shows when it is ready. */
 const OTHER_PAGES = [
@@ -1241,7 +1259,7 @@ describe("the header box after a suggestion", () => {
     {
       from: "the start page",
       hash: "#/",
-      heading: START_HEADING,
+      heading: BUDGET_HEADING,
       list: CONTRACTOR_LIST,
       name: "SAMPLE NARRA BUILDERS",
       href: "#/contractor/c-0000000001",
@@ -1385,7 +1403,7 @@ describe.each([
   },
 ])("a search from the header box with $action", ({ send }) => {
   it.each([
-    { page: "start page", hash: "#/", heading: START_HEADING },
+    { page: "start page", hash: "#/", heading: BUDGET_HEADING },
     {
       page: "results of other words",
       hash: "#/search/town",

@@ -230,6 +230,46 @@ export function projectOfficeAnswer(office: ProjectOffice): string {
   return `DPWH lists ${countOf(office.count, "project")} with contract costs of ${formatPesos(office.total)} under ${office.name}.`;
 }
 
+/** Answers "Where does the national budget go?" in one sentence. */
+export function budgetAnswer(
+  year: number,
+  total: number | null,
+  parts: number,
+): string {
+  if (total == null) return unknownBudget(year);
+  const receivers = countOf(
+    parts,
+    "department or group of funds",
+    "departments and groups of funds",
+  );
+  return `The budget law of ${year} gives ${formatPesos(total)} to ${receivers}.`;
+}
+
+/** Answers "Where does its budget go?" for a department, or for a group of funds. */
+export function departmentAnswer(
+  year: number,
+  total: number | null,
+  parts: number,
+  isFund: boolean,
+): Array<string> {
+  let sentence = unknownBudget(year);
+  if (total != null) {
+    const receivers = isFund
+      ? countOf(parts, "fund")
+      : countOf(parts, "agency", "agencies");
+    sentence = `The budget law of ${year} gives ${formatPesos(total)} to its ${receivers}.`;
+  }
+  if (!isFund) return [sentence];
+  return [
+    sentence,
+    "These are funds and not offices: the budget law files them under the code of another department.",
+  ];
+}
+
+function unknownBudget(year: number): string {
+  return `The amount of the budget law for ${year} is unknown.`;
+}
+
 /** Says what the graph of an office or a contractor shows, in one sentence. */
 export function graphAnswer(
   name: string,

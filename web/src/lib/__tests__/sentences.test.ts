@@ -14,9 +14,11 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   awardRecipients,
+  budgetAnswer,
   caseAnswer,
   casesAnswer,
   contractorAnswer,
+  departmentAnswer,
   flagsAnswer,
   flagsOfYearAnswer,
   graphAnswer,
@@ -695,4 +697,92 @@ describe("flagsAnswer", () => {
       expect(flagsAnswer(total, shown)).toBe(sentence);
     },
   );
+});
+
+describe("budgetAnswer", () => {
+  it.each([
+    {
+      total: 5_800_000_000_000,
+      parts: 39,
+      sentence:
+        "The budget law of 2024 gives ₱5.8 trillion to 39 departments and groups of funds.",
+    },
+    {
+      total: 70_000_000_000,
+      parts: 1,
+      sentence:
+        "The budget law of 2024 gives ₱70 billion to 1 department or group of funds.",
+    },
+    {
+      total: null,
+      parts: 2,
+      sentence: "The amount of the budget law for 2024 is unknown.",
+    },
+  ])(
+    "states a total of $total for $parts parts",
+    ({ total, parts, sentence }) => {
+      expect(budgetAnswer(2024, total, parts)).toBe(sentence);
+    },
+  );
+});
+
+describe("departmentAnswer", () => {
+  const funds =
+    "These are funds and not offices: the budget law files them under the code of another department.";
+  const unknown = "The amount of the budget law for 2024 is unknown.";
+
+  it.each([
+    {
+      label: "several agencies",
+      total: 762_100_000_000,
+      parts: 8,
+      isFund: false,
+      sentences: [
+        "The budget law of 2024 gives ₱762.1 billion to its 8 agencies.",
+      ],
+    },
+    {
+      label: "one agency",
+      total: 90_000_000_000,
+      parts: 1,
+      isFund: false,
+      sentences: ["The budget law of 2024 gives ₱90 billion to its 1 agency."],
+    },
+    {
+      label: "several funds",
+      total: 300_000_000_000,
+      parts: 2,
+      isFund: true,
+      sentences: [
+        "The budget law of 2024 gives ₱300 billion to its 2 funds.",
+        funds,
+      ],
+    },
+    {
+      label: "one fund",
+      total: 80_000_000_000,
+      parts: 1,
+      isFund: true,
+      sentences: [
+        "The budget law of 2024 gives ₱80 billion to its 1 fund.",
+        funds,
+      ],
+    },
+    {
+      label: "agencies with no known total",
+      total: null,
+      parts: 3,
+      isFund: false,
+      sentences: [unknown],
+    },
+    {
+      label: "funds with no known total",
+      total: null,
+      parts: 2,
+      isFund: true,
+      sentences: [unknown, funds],
+    },
+  ])("describes $label", ({ total, parts, isFund, sentences }) => {
+    expect(departmentAnswer(2024, total, parts, isFund)).toEqual(sentences);
+  });
 });

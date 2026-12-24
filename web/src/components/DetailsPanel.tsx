@@ -13,7 +13,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { loadContractor } from "../data/load";
 import { useResource } from "../hooks";
 import { caseFromContractor, caseFromStep } from "../lib/caseBuilders";
-import { hrefOf } from "../lib/route";
+import { hrefOf, type RouteOrigin } from "../lib/route";
 import { contractorAnswer } from "../lib/sentences";
 import { type TrailStep } from "../lib/trail";
 import { countOf } from "../lib/words";
@@ -180,11 +180,14 @@ export function ContractorDetails({
   share,
   entry,
   meta,
+  origin,
   children,
 }: {
   share: ContractorShare;
   entry: OfficeYear;
   meta: BuildMeta;
+  /** The office page that shows the panel, so the contractor's page can lead back to it. */
+  origin?: RouteOrigin;
   /** More links, below the link to the contractor's page. */
   children?: ReactNode;
 }) {
@@ -209,7 +212,9 @@ export function ContractorDetails({
         date={meta.sources.philgeps?.retrieved ?? ""}
         method={`Sum of the contract amounts of its awards from this office in ${entry.year}`}
       />
-      <ButtonLink href={hrefOf({ view: "contractor", id: share.id })}>
+      <ButtonLink
+        href={hrefOf({ view: "contractor", id: share.id, from: origin })}
+      >
         Open its page
       </ButtonLink>
       {children}

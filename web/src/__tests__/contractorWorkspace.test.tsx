@@ -1,6 +1,7 @@
 import { UNKNOWN_REASONS } from "@ph-money-trail/pipeline/model/evidence";
 import {
   type BuildMeta,
+  type OverviewFile,
   type SourceSnapshot,
 } from "@ph-money-trail/pipeline/model/files";
 import {
@@ -28,6 +29,7 @@ import {
   loadMeta,
   loadOffice,
   loadOfficeSearch,
+  loadOverview,
   loadProject,
 } from "../data/load";
 import { type CaseFile } from "../lib/cases";
@@ -244,12 +246,27 @@ const AMOUNTLESS: ContractorRecord = {
   flagCount: 0,
 };
 
+/** A budget for the start page. Its names differ from the office records, so no query matches both. */
+const OVERVIEW: OverviewFile = {
+  groups: [{ id: "99", name: "Department of Overview Affairs", isFund: false }],
+  agencies: [
+    {
+      id: "a-99-001",
+      name: "Department of Overview Affairs",
+      groupId: "99",
+      years: [[2024, 1_000_000_000, 900_000_000, 450_000_000, 0, 0]],
+    },
+  ],
+  awards: [[2024, 100_000_000, 5]],
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
 
   vi.mocked(loadMeta).mockResolvedValue(META);
+  vi.mocked(loadOverview).mockResolvedValue(OVERVIEW);
   vi.mocked(loadContractor).mockResolvedValue(FULL);
   vi.mocked(loadOffice).mockResolvedValue(null);
   vi.mocked(loadProject).mockResolvedValue(null);

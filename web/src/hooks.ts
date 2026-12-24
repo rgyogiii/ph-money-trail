@@ -85,6 +85,8 @@ export function useRoute(): Route {
  * change from one rule to another.
  */
 function pageOf(route: Route): string {
+  // The start screen with the budget of a picked year is still the start screen.
+  if (route.view === "budget") return "start";
   let page: string = route.view;
   if ("kind" in route) page += `:${route.kind}`;
   if ("id" in route) page += `:${route.id}`;

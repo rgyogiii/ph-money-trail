@@ -2,6 +2,7 @@ import {
   type BuildMeta,
   type ContractorSearchRow,
   type OfficeSearchRow,
+  type OverviewFile,
   type SourceSnapshot,
 } from "@ph-money-trail/pipeline/model/files";
 import {
@@ -32,6 +33,7 @@ import {
   loadNoAwards,
   loadOffice,
   loadOfficeSearch,
+  loadOverview,
   loadPlaces,
   loadProject,
   loadProjectOffices,
@@ -245,11 +247,26 @@ const CONTRACTOR_ROW: ContractorSearchRow = [
   42,
 ];
 
+/** A budget for the start page. Its names differ from the office records, so no query matches both. */
+const OVERVIEW: OverviewFile = {
+  groups: [{ id: "99", name: "Department of Overview Affairs", isFund: false }],
+  agencies: [
+    {
+      id: "a-99-001",
+      name: "Department of Overview Affairs",
+      groupId: "99",
+      years: [[2024, 1_000_000_000, 900_000_000, 450_000_000, 0, 0]],
+    },
+  ],
+  awards: [[2024, 100_000_000, 5]],
+};
+
 beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
 
   vi.mocked(loadMeta).mockResolvedValue(META);
+  vi.mocked(loadOverview).mockResolvedValue(OVERVIEW);
   vi.mocked(loadOffice).mockImplementation(async (id) => {
     if (id === AGENCY_OFFICE.id) return AGENCY_OFFICE;
     if (id === WATER_OFFICE.id) return WATER_OFFICE;
@@ -338,7 +355,7 @@ describe("every page", () => {
   it.each([
     {
       hash: "#/",
-      heading: "Where did the money of a government office go?",
+      heading: "Where does the national budget of 2024 go?",
     },
     {
       hash: "#/office/a-00-001",
@@ -356,7 +373,7 @@ const HEADER_BOX = "Name of an office or a contractor";
 
 /** The pages with no search box of their own. */
 const ONE_BOX_PAGES = [
-  { hash: "#/", heading: "Where did the money of a government office go?" },
+  { hash: "#/", heading: "Where does the national budget of 2024 go?" },
   {
     hash: "#/search/example",
     heading: "Where did the money of a government office go?",
@@ -463,7 +480,7 @@ describe("the start screen", () => {
     expect(
       within(main).getByRole("heading", {
         level: 1,
-        name: "Where did the money of a government office go?",
+        name: "Where does the national budget of 2024 go?",
       }),
     ).toBeTruthy();
     for (const name of [
@@ -484,7 +501,7 @@ describe("the start screen", () => {
     const headings = container.querySelectorAll("h1");
     expect(headings).toHaveLength(1);
     expect(headings[0]?.textContent).toBe(
-      "Where did the money of a government office go?",
+      "Where does the national budget of 2024 go?",
     );
     expect(
       screen.getByRole("searchbox", {
@@ -509,14 +526,6 @@ describe("the start screen", () => {
     expect(example.textContent).toBe(EXAMPLE);
     const link = screen.getByRole("link", { name: "Follow this money" });
     expect(link.getAttribute("href")?.endsWith(AGENCY_PAGE)).toBe(true);
-  });
-
-  it("shows no dashboard: no table and no chart", async () => {
-    const { container } = renderAt("#/");
-    await screen.findByTestId("example");
-
-    expect(container.querySelector("table")).toBeNull();
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
 });
 

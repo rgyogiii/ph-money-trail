@@ -37,6 +37,110 @@
   }
 }
 
+/* A box of the budget map. Its size follows the data, so its words grow with it, and words that do not fit are left
+   out. The link keeps the whole text as its name and its tooltip. */
+@utility map-box {
+  container-type: size;
+
+  & > a {
+    padding: 0.625rem;
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+  }
+
+  & .map-name {
+    display: -webkit-box;
+    flex-shrink: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  & .map-amount {
+    flex-shrink: 0;
+  }
+
+  @container (width >= 17rem) and (height >= 10rem) {
+    & > a {
+      padding: 1rem;
+      font-size: var(--text-base);
+      line-height: 1.5rem;
+    }
+
+    & .map-amount {
+      font-size: var(--text-3xl);
+      line-height: 2.5rem;
+    }
+  }
+
+  @container (height < 9rem) {
+    & .map-name {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+  }
+
+  @container (height < 7rem) {
+    & .map-paid {
+      display: none;
+    }
+  }
+
+  @container (height < 5rem) {
+    & .map-name {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
+  }
+
+  @container (width < 8rem) {
+    & > a {
+      padding: 0.375rem 0.25rem;
+      font-size: var(--text-xs);
+      line-height: 1rem;
+    }
+
+    & .map-paid {
+      display: none;
+    }
+  }
+
+  @container (height < 3.5rem) {
+    & .map-amount {
+      display: none;
+    }
+  }
+
+  /* A tall and narrow box has no room for a word across it, so its words run from top to bottom. */
+  @container (width < 4rem) {
+    & > a {
+      padding: 0.5rem 0.25rem;
+      justify-content: center;
+      writing-mode: vertical-rl;
+    }
+
+    & .map-name {
+      display: block;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  @container (width < 2.75rem) or (height < 2.5rem) or (
+    (width < 4rem) and (height < 6rem)
+  ) {
+    & > a {
+      padding: 0;
+    }
+
+    & .map-name,
+    & .map-amount {
+      display: none;
+    }
+  }
+}
+
 /* The one box of the application. A card has the radius `2xl`, and every control inside or outside it has `xl`. */
 @utility card {
   border: 1px solid var(--color-line);

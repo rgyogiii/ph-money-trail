@@ -10,6 +10,7 @@ import {
   type FlagList,
   type NoAwardsRow,
   type OfficeSearchRow,
+  type OverviewFile,
   type PlaceOfficeRow,
   type PlaceRecord,
   type ProjectListRow,
@@ -97,6 +98,11 @@ async function entry<T>(path: string, id: string): Promise<T | null> {
 /** The facts about the build: sources, counts and the example of the start screen. */
 export function loadMeta(): Promise<BuildMeta> {
   return need<BuildMeta>("meta.json");
+}
+
+/** The whole budget by department and agency. */
+export function loadOverview(): Promise<OverviewFile> {
+  return need<OverviewFile>("overview.json");
 }
 
 /** One office, or `null` when no office has the id. */

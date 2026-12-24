@@ -34,3 +34,32 @@ export function Picker({
     </div>
   );
 }
+
+/** The choice of the year of a page. A choice opens the address of that year. */
+export function YearPicker({
+  year,
+  years,
+  hrefOfYear,
+}: {
+  /** The year that the page shows. */
+  year: number;
+  /** The years to offer, in their order. */
+  years: ReadonlyArray<number>;
+  hrefOfYear(year: number): string;
+}) {
+  // An address can name a year outside the list. The select needs an option for it, or it would show another year.
+  const options = years.includes(year) ? years : [year, ...years];
+  return (
+    <Picker
+      label="Year"
+      value={String(year)}
+      options={options.map((item) => ({
+        id: String(item),
+        title: String(item),
+      }))}
+      onChange={(value) => {
+        window.location.hash = hrefOfYear(Number(value));
+      }}
+    />
+  );
+}

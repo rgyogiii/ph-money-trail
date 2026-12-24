@@ -5,7 +5,8 @@ import {
 } from "@ph-money-trail/pipeline/model/records";
 import { caseContext, openCase } from "../caseActions";
 import { OfficeWorkspace } from "../components/OfficeWorkspace";
-import { Picker } from "../components/Picker";
+import { OfficePath } from "../components/Path";
+import { YearPicker } from "../components/Picker";
 import { ReportLink } from "../components/record";
 import { Answer, Button, ErrorNote, Loading, Missing } from "../components/ui";
 import { loadOffice } from "../data/load";
@@ -28,23 +29,14 @@ function OfficeActions({
   function open() {
     openCase(caseFromOffice(office, year, caseContext(meta)));
   }
-  function choose(value: string) {
-    window.location.hash = hrefOf({
-      view: "office",
-      id: office.id,
-      year: Number(value),
-    });
-  }
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <Picker
-        label="Year"
-        value={String(year)}
-        options={office.years.map((item) => ({
-          id: String(item.year),
-          title: String(item.year),
-        }))}
-        onChange={choose}
+      <YearPicker
+        year={year}
+        years={office.years.map((item) => item.year)}
+        hrefOfYear={(next) =>
+          hrefOf({ view: "office", id: office.id, year: next })
+        }
       />
       <Button variant="primary" onClick={open}>
         Open a case
@@ -65,6 +57,7 @@ function OfficePage({
   const year = entry.year;
   return (
     <>
+      <OfficePath office={office} year={year} />
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <Answer
           about={office.name}
