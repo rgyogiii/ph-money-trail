@@ -6,12 +6,12 @@ import { type BudgetAgency } from "../match/offices";
 import {
   type ContractorSearchRow,
   type CoverageRow,
-  type OfficeRecord,
   type OfficeSearchRow,
   type PlaceOfficeRow,
   type PlaceRecord,
   type SourceSnapshot,
-} from "../model/records";
+} from "../model/files";
+import { type OfficeRecord } from "../model/records";
 import { type BundleWriter } from "./bundle-writer";
 import { coverageTable } from "./coverage";
 import { type OfficeInfo } from "./directory";

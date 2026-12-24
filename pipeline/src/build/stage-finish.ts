@@ -3,9 +3,9 @@ import { type PossiblePair } from "../match/contractors";
 import {
   type ContractorSearchRow,
   type CoverageRow,
-  OFFICE_KINDS,
   type PlaceRecord,
-} from "../model/records";
+} from "../model/files";
+import { OFFICE_KINDS } from "../model/records";
 import { searchWords, shardOf } from "../model/search";
 import { type BuildContext, writeJson, writeText } from "./context";
 import { type CsvCell, toCsv } from "./csv";
@@ -138,14 +138,10 @@ export function writeFlags(context: BuildContext) {
 }
 
 /**
- * Writes the review files: the matches a person can check by hand.
- * They hold names from the public records, so they stay in the results folder and never enter the repository.
+ * Makes the rows of the two office review files: the offices with a proposed or decided agency, and the offices
+ * with neither.
  */
-export function writeReview(
-  context: BuildContext,
-  unmatchedAudit: ReadonlyArray<AuditRow>,
-  pairs: ReadonlyArray<PossiblePair>,
-) {
+function officeReviewRows(context: BuildContext) {
   const matches: Array<Array<CsvCell>> = [
     [
       "office",
@@ -188,6 +184,36 @@ export function writeReview(
       unmatched.push([info.name, info.count, info.total, info.kind]);
     }
   }
+  return { matches, unmatched };
+}
+
+/** Makes the rows of the review file of possible contractors. */
+function possibleReviewRows(
+  context: BuildContext,
+  pairs: ReadonlyArray<PossiblePair>,
+): Array<Array<CsvCell>> {
+  const possible: Array<Array<CsvCell>> = [["name_a", "name_b", "score"]];
+  for (let i = 0, len = Math.min(pairs.length, REVIEW_LIMIT); i < len; i++) {
+    const pair = pairs[i];
+    if (pair == null) continue;
+    const left = context.contractors.get(pair.a);
+    const right = context.contractors.get(pair.b);
+    if (left == null || right == null) continue;
+    possible.push([left.name, right.name, pair.score]);
+  }
+  return possible;
+}
+
+/**
+ * Writes the review files: the matches a person can check by hand.
+ * They hold names from the public records, so they stay in the results folder and never enter the repository.
+ */
+export function writeReview(
+  context: BuildContext,
+  unmatchedAudit: ReadonlyArray<AuditRow>,
+  pairs: ReadonlyArray<PossiblePair>,
+) {
+  const { matches, unmatched } = officeReviewRows(context);
   const outDir = context.options.outDir;
   writeText(outDir, "review/agency-matches.csv", toCsv(matches));
   writeText(outDir, "review/unmatched-offices.csv", toCsv(unmatched));
@@ -198,15 +224,6 @@ export function writeReview(
     if (row != null) audit.push([row.year, row.departmentName, row.name]);
   }
   writeText(outDir, "review/audit-unmatched.csv", toCsv(audit));
-
-  const possible: Array<Array<CsvCell>> = [["name_a", "name_b", "score"]];
-  for (let i = 0, len = Math.min(pairs.length, REVIEW_LIMIT); i < len; i++) {
-    const pair = pairs[i];
-    if (pair == null) continue;
-    const left = context.contractors.get(pair.a);
-    const right = context.contractors.get(pair.b);
-    if (left == null || right == null) continue;
-    possible.push([left.name, right.name, pair.score]);
-  }
+  const possible = possibleReviewRows(context, pairs);
   writeText(outDir, "review/possible-contractors.csv", toCsv(possible));
 }

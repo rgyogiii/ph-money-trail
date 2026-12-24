@@ -43,6 +43,72 @@ interface Running {
   count: number;
 }
 
+/** Adds one award to the group of its contractor. An award with no contractor is left out. */
+function addToContractorGroup(groups: Map<string, Running>, award: Award) {
+  if (award.contractorKey == null) return;
+  let group = groups.get(award.contractorKey);
+  if (group == null) {
+    group = {
+      key: award.contractorKey,
+      name: award.contractorName ?? "",
+      largest: null,
+      total: 0,
+      count: 0,
+    };
+    groups.set(award.contractorKey, group);
+  }
+  group.count += 1;
+  if (award.amount == null) return;
+  group.total += award.amount;
+  if (group.largest == null || award.amount > group.largest) {
+    group.largest = award.amount;
+    group.name = award.contractorName ?? group.name;
+  }
+}
+
+/** The contractors with the largest sums, at most `TOP_COUNT`. */
+function topContractors(
+  groups: ReadonlyMap<string, Running>,
+  contractorId: (key: string) => string,
+): Array<ContractorShare> {
+  const ranked = [...groups.values()].sort((left, right) => {
+    if (left.total !== right.total) return right.total - left.total;
+    if (left.name === right.name) return 0;
+    return left.name < right.name ? -1 : 1;
+  });
+  const top: Array<ContractorShare> = [];
+  for (let i = 0, len = Math.min(ranked.length, TOP_COUNT); i < len; i++) {
+    const group = ranked[i];
+    if (group == null) continue;
+    top.push({
+      id: contractorId(group.key),
+      name: group.name,
+      total: group.total,
+      count: group.count,
+    });
+  }
+  return top;
+}
+
+/** The rows of the awards with the largest amounts, at most `TOP_COUNT`. */
+function largestRows(
+  awards: ReadonlyArray<Award>,
+  contractorId: (key: string) => string,
+): Array<AwardRow> {
+  const sorted = [...awards].sort((left, right) => {
+    const difference = (right.amount ?? 0) - (left.amount ?? 0);
+    if (difference !== 0) return difference;
+    if (left.ref === right.ref) return 0;
+    return left.ref < right.ref ? -1 : 1;
+  });
+  const largest: Array<AwardRow> = [];
+  for (let i = 0, len = Math.min(sorted.length, TOP_COUNT); i < len; i++) {
+    const award = sorted[i];
+    if (award != null) largest.push(toAwardRow(award, contractorId));
+  }
+  return largest;
+}
+
 /**
  * Adds up a set of awards: the sum, the counts, the ten contractors with the largest sums and the ten largest awards.
  * An award with an unknown amount is in the counts and in no sum.
@@ -63,54 +129,7 @@ export function summarizeAwards(
       total += award.amount;
       known.push(award);
     }
-    if (award.contractorKey == null) continue;
-    let group = groups.get(award.contractorKey);
-    if (group == null) {
-      group = {
-        key: award.contractorKey,
-        name: award.contractorName ?? "",
-        largest: null,
-        total: 0,
-        count: 0,
-      };
-      groups.set(award.contractorKey, group);
-    }
-    group.count += 1;
-    if (award.amount == null) continue;
-    group.total += award.amount;
-    if (group.largest == null || award.amount > group.largest) {
-      group.largest = award.amount;
-      group.name = award.contractorName ?? group.name;
-    }
-  }
-
-  const ranked = [...groups.values()].sort((left, right) => {
-    if (left.total !== right.total) return right.total - left.total;
-    if (left.name === right.name) return 0;
-    return left.name < right.name ? -1 : 1;
-  });
-  const top: Array<ContractorShare> = [];
-  for (let i = 0, len = Math.min(ranked.length, TOP_COUNT); i < len; i++) {
-    const group = ranked[i];
-    if (group == null) continue;
-    top.push({
-      id: contractorId(group.key),
-      name: group.name,
-      total: group.total,
-      count: group.count,
-    });
-  }
-
-  known.sort((left, right) => {
-    const difference = (right.amount ?? 0) - (left.amount ?? 0);
-    if (difference !== 0) return difference;
-    if (left.ref === right.ref) return 0;
-    return left.ref < right.ref ? -1 : 1;
-  });
-  const largest: Array<AwardRow> = [];
-  for (let i = 0, len = Math.min(known.length, TOP_COUNT); i < len; i++) {
-    const award = known[i];
-    if (award != null) largest.push(toAwardRow(award, contractorId));
+    addToContractorGroup(groups, award);
   }
 
   return {
@@ -118,7 +137,7 @@ export function summarizeAwards(
     count: awards.length,
     contractors: groups.size,
     unknownAmount,
-    top,
-    largest,
+    top: topContractors(groups, contractorId),
+    largest: largestRows(known, contractorId),
   };
 }

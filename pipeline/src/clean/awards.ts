@@ -1,5 +1,6 @@
 import { contractorGroupKey, nameKey } from "../match/normalize";
-import { AWARD_YEARS, type Award, type CleaningCount } from "../model/records";
+import { type CleaningCount } from "../model/files";
+import { AWARD_YEARS, type Award } from "../model/records";
 
 /** One award as the loader reads it from the PhilGEPS file, before any cleaning rule. */
 export interface RawAward {
@@ -78,6 +79,63 @@ function trimmed(text: string | null): string | null {
   return value === "" ? null : value;
 }
 
+/** The rule that removes an award because of the status of its notice, or `null`. */
+function statusRemoval(status: string | null): CleaningRuleId | null {
+  const value = status == null ? "" : status.trim().toLowerCase();
+  if (value === "cancelled") return "cancelled-removed";
+  if (value === "for approval") return "not-approved-removed";
+  return null;
+}
+
+/** Turns an amount of zero or less into an unknown, and adds `rule` to `applied` when it does. */
+function dropNotPositive(
+  value: number | null,
+  rule: CleaningRuleId,
+  applied: Array<CleaningRuleId>,
+): number | null {
+  if (value != null && value <= 0) {
+    applied.push(rule);
+    return null;
+  }
+  return value;
+}
+
+/** The award date and its year. A date that is missing or outside `AWARD_YEARS` is unknown. */
+function awardDateInRange(
+  date: string | null,
+  applied: Array<CleaningRuleId>,
+): { awardDate: string | null; year: number | null } {
+  let year: number | null = null;
+  if (date != null) year = Number(date.slice(0, 4));
+  if (
+    year == null ||
+    Number.isNaN(year) ||
+    year < AWARD_YEARS.first ||
+    year > AWARD_YEARS.last
+  ) {
+    applied.push("award-date-out-of-range");
+    return { awardDate: null, year: null };
+  }
+  return { awardDate: date, year };
+}
+
+/** The closing date of the notice. A closing date before the notice date is unknown. */
+function closingAfterNotice(
+  raw: RawAward,
+  applied: Array<CleaningRuleId>,
+): string | null {
+  // Dates as `YYYY-MM-DD` sort the same way as text and as days.
+  if (
+    raw.closingDate != null &&
+    raw.publishedDate != null &&
+    raw.closingDate < raw.publishedDate
+  ) {
+    applied.push("closing-before-notice");
+    return null;
+  }
+  return raw.closingDate;
+}
+
 /**
  * Applies the cleaning rules to one award. A rule never guesses a value: it removes the award, or it turns a value
  * that cannot be right into an unknown.
@@ -89,13 +147,9 @@ export function cleanAward(raw: RawAward): CleanResult {
   if (raw.lineItems > 1) applied.push("line-items-collapsed");
   if (raw.sourceFiles > 1) applied.push("republished-counted-once");
 
-  const status = raw.status == null ? "" : raw.status.trim().toLowerCase();
-  if (status === "cancelled") {
-    applied.push("cancelled-removed");
-    return { award: null, applied };
-  }
-  if (status === "for approval") {
-    applied.push("not-approved-removed");
+  const removal = statusRemoval(raw.status);
+  if (removal != null) {
+    applied.push(removal);
     return { award: null, applied };
   }
   const officeName = trimmed(raw.officeName);
@@ -104,32 +158,14 @@ export function cleanAward(raw: RawAward): CleanResult {
     return { award: null, applied };
   }
 
-  let amount = raw.amount;
-  if (amount == null) applied.push("amount-missing");
-  else if (amount <= 0) {
-    applied.push("amount-not-positive");
-    amount = null;
-  }
-
-  let approvedBudget = raw.approvedBudget;
-  if (approvedBudget != null && approvedBudget <= 0) {
-    applied.push("budget-not-positive");
-    approvedBudget = null;
-  }
-
-  let awardDate = raw.awardDate;
-  let year: number | null = null;
-  if (awardDate != null) year = Number(awardDate.slice(0, 4));
-  if (
-    year == null ||
-    Number.isNaN(year) ||
-    year < AWARD_YEARS.first ||
-    year > AWARD_YEARS.last
-  ) {
-    applied.push("award-date-out-of-range");
-    awardDate = null;
-    year = null;
-  }
+  if (raw.amount == null) applied.push("amount-missing");
+  const amount = dropNotPositive(raw.amount, "amount-not-positive", applied);
+  const approvedBudget = dropNotPositive(
+    raw.approvedBudget,
+    "budget-not-positive",
+    applied,
+  );
+  const { awardDate, year } = awardDateInRange(raw.awardDate, applied);
 
   const contractorName = trimmed(raw.contractorName);
   let contractorKey: string | null = null;
@@ -139,16 +175,7 @@ export function cleanAward(raw: RawAward): CleanResult {
   }
   if (contractorName == null) applied.push("no-contractor");
 
-  let closingDate = raw.closingDate;
-  // Dates as `YYYY-MM-DD` sort the same way as text and as days.
-  if (
-    closingDate != null &&
-    raw.publishedDate != null &&
-    closingDate < raw.publishedDate
-  ) {
-    applied.push("closing-before-notice");
-    closingDate = null;
-  }
+  const closingDate = closingAfterNotice(raw, applied);
 
   return {
     award: {

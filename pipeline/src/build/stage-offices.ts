@@ -72,6 +72,60 @@ function addToPlace(context: BuildContext, info: OfficeInfo) {
   ]);
 }
 
+/** Writes the awards bundles of one office, one for each year, and adds up each year. */
+function writeAwardYears(
+  context: BuildContext,
+  officeId: string,
+  awards: ReadonlyArray<Award>,
+  contractorId: (key: string) => string,
+) {
+  const bucket = bucketOf(officeId, BUCKETS.awards);
+  const summaries = new Map<number, AwardSummary>();
+  let undatedAwards = 0;
+  for (const [year, list] of splitByYear(awards)) {
+    list.sort(byAmount);
+    const rows: Array<AwardRow> = [];
+    for (let i = 0, len = list.length; i < len; i++) {
+      const award = list[i];
+      if (award != null) rows.push(toAwardRow(award, contractorId));
+    }
+    context.writer.add(
+      `awards/${year ?? "unknown"}/${bucket}.json`,
+      officeId,
+      rows,
+    );
+    if (year == null) {
+      undatedAwards = list.length;
+      continue;
+    }
+    const summary = summarizeAwards(list, contractorId);
+    // The page reads the full list from the awards bundle, so the record keeps only the first few.
+    summary.largest = summary.largest.slice(0, OFFICE_LARGEST);
+    summaries.set(year, summary);
+  }
+  return { summaries, undatedAwards };
+}
+
+/** Runs the four award rules on one office and adds the flags to the flag book. It returns them newest first. */
+function runAwardRules(
+  context: BuildContext,
+  info: OfficeInfo,
+  awards: ReadonlyArray<Award>,
+  contractorId: (key: string) => string,
+): Array<FlagRecord> {
+  const office = { id: info.id, name: info.name };
+  const flags: Array<FlagRecord> = [
+    ...contractorShare(office, awards, contractorId),
+    ...splitAwards(office, awards, contractorId),
+    ...shortNotice(office, awards),
+    ...amountAtBudget(office, awards, contractorId),
+  ];
+  let agencyRecordId: string | null = null;
+  if (info.agency != null) agencyRecordId = `a-${info.agency.id}`;
+  context.book.add(flags, agencyRecordId);
+  return flags.sort(byYear);
+}
+
 /**
  * Reads the awards office by office. For each office it writes the awards of each year, runs the four award rules
  * and writes the office's record.
@@ -80,42 +134,16 @@ export async function writeOffices(
   context: BuildContext,
   contractorId: (key: string) => string,
 ) {
-  const { writer, book } = context;
   for await (const group of streamAwardGroups(context.connection, "office")) {
     const info = context.offices.get(group.key);
     if (info == null) continue;
-    const bucket = bucketOf(info.id, BUCKETS.awards);
-    const summaries = new Map<number, AwardSummary>();
-    let undatedAwards = 0;
-    for (const [year, list] of splitByYear(group.awards)) {
-      list.sort(byAmount);
-      const rows: Array<AwardRow> = [];
-      for (let i = 0, len = list.length; i < len; i++) {
-        const award = list[i];
-        if (award != null) rows.push(toAwardRow(award, contractorId));
-      }
-      writer.add(`awards/${year ?? "unknown"}/${bucket}.json`, info.id, rows);
-      if (year == null) {
-        undatedAwards = list.length;
-        continue;
-      }
-      const summary = summarizeAwards(list, contractorId);
-      // The page reads the full list from the awards bundle, so the record keeps only the first few.
-      summary.largest = summary.largest.slice(0, OFFICE_LARGEST);
-      summaries.set(year, summary);
-    }
-
-    const office = { id: info.id, name: info.name };
-    const flags: Array<FlagRecord> = [
-      ...contractorShare(office, group.awards, contractorId),
-      ...splitAwards(office, group.awards, contractorId),
-      ...shortNotice(office, group.awards),
-      ...amountAtBudget(office, group.awards, contractorId),
-    ];
-    let agencyRecordId: string | null = null;
-    if (info.agency != null) agencyRecordId = `a-${info.agency.id}`;
-    book.add(flags, agencyRecordId);
-    flags.sort(byYear);
+    const { summaries, undatedAwards } = writeAwardYears(
+      context,
+      info.id,
+      group.awards,
+      contractorId,
+    );
+    const flags = runAwardRules(context, info, group.awards, contractorId);
 
     const record: OfficeRecord = {
       id: info.id,
@@ -135,7 +163,7 @@ export async function writeOffices(
       flags: flags.slice(0, OFFICE_FLAG_LIMIT),
       flagCount: flags.length,
     };
-    writer.add(
+    context.writer.add(
       `offices/${bucketOf(info.id, BUCKETS.offices)}.json`,
       info.id,
       record,

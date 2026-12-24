@@ -13,7 +13,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { writeJson } from "../build/context";
 import { runBuild } from "../build/run";
-import { type SourceSnapshot } from "../model/records";
+import { type SourceSnapshot } from "../model/files";
 import { listResultFiles } from "../verify/results";
 import { PATHS } from "./paths";
 

@@ -1,5 +1,5 @@
+import { type CoverageRow } from "../model/files";
 import {
-  type CoverageRow,
   OFFICE_KINDS,
   type OfficeKind,
   type OfficeRecord,
