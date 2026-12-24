@@ -60,7 +60,7 @@ export function App() {
   const route = useRoute();
   const meta = useResource("meta", loadMeta);
   return (
-    <Frame>
+    <Frame workspace={route.view === "office"}>
       {meta.status === "loading" && <Loading />}
       {meta.status === "error" && <ErrorNote message={meta.message} />}
       {meta.status === "ready" && <Screen route={route} meta={meta.data} />}

@@ -1,9 +1,8 @@
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
-import { type FormEvent, useState } from "react";
+import { SearchBox } from "../components/SearchBox";
 import { ContractorResults, OfficeResults } from "../components/SearchResults";
 import {
   Answer,
-  Button,
   ButtonLink,
   ErrorNote,
   Loading,
@@ -37,35 +36,6 @@ const WAYS_IN = [
     href: hrefOf({ view: "projects" }),
   },
 ] as const;
-
-/** The search box. Its button is the one main action of the start screen. */
-function SearchBox({ query }: { query: string }) {
-  const [text, setText] = useState(query);
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    window.location.hash = hrefOf({ view: "start", query: text.trim() });
-  }
-  return (
-    <search>
-      <form onSubmit={submit} className="flex flex-wrap gap-2">
-        <label htmlFor="search" className="sr-only">
-          Name of an office or a contractor
-        </label>
-        <input
-          id="search"
-          type="search"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Name of an office or a contractor"
-          className="min-w-0 grow rounded-xl border border-line bg-surface px-3 py-2 text-ink"
-        />
-        <Button type="submit" variant="primary">
-          Search
-        </Button>
-      </form>
-    </search>
-  );
-}
 
 /** One real office and year, answered in the two sentences of its page. */
 function Example({ meta }: { meta: BuildMeta }) {
@@ -118,7 +88,7 @@ export function StartScreen({
         ]}
       />
       {/* The key empties the box when the address has another query. */}
-      <SearchBox key={query} query={query} />
+      <SearchBox key={query} query={query} variant="primary" />
       {searching ? (
         <>
           <OfficeResults key={`o:${query}`} query={query} />
