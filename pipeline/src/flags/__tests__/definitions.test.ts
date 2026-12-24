@@ -59,6 +59,12 @@ describe("FLAG_RULES", () => {
     );
   });
 
+  it("states which awards the contractor-share rule counts", () => {
+    expect(FLAG_RULES["contractor-share"].definition).toBe(
+      "One contractor received 50% or more of the value of the awards that an office posted on PhilGEPS in one year. The rule looks only at a year with 10 or more awards that add up to ₱5 million or more. It counts the awards with a known amount and a known date, also those with a withheld or missing contractor name.",
+    );
+  });
+
   it.each([
     "fraud",
     "corrupt",

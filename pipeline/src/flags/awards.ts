@@ -78,6 +78,8 @@ export const CONTRACTOR_SHARE = {
 /**
  * Finds the contractors that received half or more of the value of an office's awards in one year.
  * A year with few awards or a small sum is left out, because one ordinary contract is half of it.
+ * An award with a withheld or missing contractor name counts in the office's total, so a share is never
+ * a share of the named contractors only.
  */
 export function contractorShare(
   office: OfficeRefInput,
@@ -85,19 +87,19 @@ export function contractorShare(
   contractorId: ContractorId,
 ): Array<FlagRecord> {
   const flags: Array<FlagRecord> = [];
-  const years = groupByYear(
-    awards,
-    (award) => award.amount != null && award.contractorKey != null,
-  );
+  const years = groupByYear(awards, (award) => award.amount != null);
   for (let i = 0, len = years.length; i < len; i++) {
     const entry = years[i];
     if (entry == null) continue;
     const [year, list] = entry;
     if (list.length < CONTRACTOR_SHARE.minAwards) continue;
-    const groups = groupByContractor(list);
+    // The total holds every award of the year. `groupByContractor` leaves out the awards with no contractor key.
     let officeTotal = 0;
-    for (const group of groups.values()) officeTotal += group.total;
+    for (let j = 0, count = list.length; j < count; j++) {
+      officeTotal += list[j]?.amount ?? 0;
+    }
     if (officeTotal < CONTRACTOR_SHARE.minTotal) continue;
+    const groups = groupByContractor(list);
     for (const [key, group] of groups) {
       const share = group.total / officeTotal;
       if (share < CONTRACTOR_SHARE.share) continue;
