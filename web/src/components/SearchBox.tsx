@@ -1,4 +1,5 @@
 import {
+  type FocusEvent,
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
@@ -36,6 +37,15 @@ function moveFocus(event: KeyboardEvent, step: 1 | -1) {
 function returnToField(event: KeyboardEvent) {
   event.preventDefault();
   event.currentTarget.querySelector("input")?.focus();
+}
+
+/**
+ * Tells whether the focus goes to another part of the page. A switch to another window or tab also takes the focus,
+ * but the browser gives it back to the same element later, so that element must stay.
+ */
+function leavesSearch(event: FocusEvent): boolean {
+  if (!document.hasFocus()) return false;
+  return !event.currentTarget.contains(event.relatedTarget);
 }
 
 /** The text field of the search, with its hidden label. */
@@ -113,7 +123,7 @@ export function SearchBox({
       onKeyDown={handleKey}
       onMouseDown={keepFocus}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (leavesSearch(event)) setOpen(false);
       }}
     >
       <form onSubmit={submit} className="flex flex-wrap gap-2">
