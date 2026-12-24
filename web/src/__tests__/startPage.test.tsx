@@ -1750,7 +1750,9 @@ describe("the title of the results of a search", () => {
       searchHeading(words),
     );
     expect(
-      screen.getByText("Each list starts with the largest sum of awards."),
+      screen.getByText(
+        "The closest office names come first. After that, each list starts with the largest sum of awards.",
+      ),
     ).toBeTruthy();
   });
 

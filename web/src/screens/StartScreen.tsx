@@ -184,7 +184,10 @@ export function StartScreen({
     <>
       <Answer
         question={`Which offices and contractors match "${query.trim()}"?`}
-        sentences={["Each list starts with the largest sum of awards."]}
+        sentences={[
+          "The closest office names come first.",
+          "After that, each list starts with the largest sum of awards.",
+        ]}
       />
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <OfficeResults key={`o:${query}`} query={query} />

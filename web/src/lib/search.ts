@@ -36,21 +36,30 @@ interface Found<T> {
   total: number;
 }
 
-/** Collects the rows that match. They keep their order, which is largest first in the index files. */
+/** How close a name is to the query: 0 is its own short name, 1 a full match and 2 a partial one. */
+type Closeness = 0 | 1 | 2;
+
+/**
+ * Collects the rows that match, the closest first. Rows that are equally close keep their order, which is largest
+ * first in the index files.
+ */
 function collect<T>(
   rows: ReadonlyArray<T>,
   limit: number,
-  matches: (index: number) => boolean,
+  /** Tells how close a row is, or `null` for a row that does not match. */
+  closenessOf: (index: number) => Closeness | null,
 ): Found<T> {
-  const found: Array<T> = [];
+  const groups: [Array<T>, Array<T>, Array<T>] = [[], [], []];
   let total = 0;
   for (let i = 0, len = rows.length; i < len; i++) {
     const row = rows[i];
-    if (row == null || !matches(i)) continue;
+    const closeness = closenessOf(i);
+    if (row == null || closeness == null) continue;
     total += 1;
-    if (found.length < limit) found.push(row);
+    const group = groups[closeness];
+    if (group.length < limit) group.push(row);
   }
-  return { rows: found, total };
+  return { rows: groups.flat().slice(0, limit), total };
 }
 
 /** Finds the rows whose name has a word that starts with each word of the query. */
@@ -63,7 +72,7 @@ export function findRows<T extends SearchRow>(
   const words = searchWords(query);
   const names = namesOf(rows);
   return collect(rows, limit, (index) =>
-    matchesQuery(names[index] ?? [], words),
+    matchesQuery(names[index] ?? [], words) ? 1 : null,
   );
 }
 
@@ -88,16 +97,25 @@ const LONG_NAMES: ReadonlyMap<string, string> = new Map([
   ["DOTR", "DEPARTMENT OF TRANSPORTATION"],
   ["CHED", "COMMISSION ON HIGHER EDUCATION"],
   ["UP", "UNIVERSITY OF THE PHILIPPINES"],
+  ["DOLE", "DEPARTMENT OF LABOR AND EMPLOYMENT"],
+  ["DOST", "DEPARTMENT OF SCIENCE AND TECHNOLOGY"],
+  ["PHILHEALTH", "PHILIPPINE HEALTH INSURANCE"],
+  ["COMELEC", "COMMISSION ON ELECTIONS"],
+  ["PAGCOR", "PHILIPPINE AMUSEMENT AND GAMING"],
+  ["PHIVOLCS", "PHILIPPINE INSTITUTE OF VOLCANOLOGY"],
 ]);
 
 /** The name of an office in the forms that a query is compared with. */
 interface OfficeName {
+  words: ReadonlyArray<string>;
   /** Every word in order, with one space between two words and one at the end. */
   text: string;
-  /** The first letter of every word: `DOH`. */
+  /** The first letter of every word before the first " - " or bracket: `DOH`. */
   initials: string;
-  /** The first letter of every word that is not a small one: `DPWH`. */
+  /** The same, without the small words: `DPWH`. */
   mainInitials: string;
+  /** The short name that the office itself has in brackets at the end: `DOE`. */
+  ownShortName: string | null;
 }
 
 /** The names of each index file of offices, for the same reason as `splitNames`. */
@@ -106,15 +124,36 @@ const officeNames = new WeakMap<
   Array<OfficeName>
 >();
 
+/**
+ * Reads the short name in brackets at the end of a name, or `null` when there is none.
+ * A name can also end with a place, as "Burgos High School (Rizal)" does. A short name starts with the first letter
+ * of the long one, so most places do not count.
+ */
+function ownShortNameOf(name: string, first: string): string | null {
+  const bracket = /\(([^()]+)\)\s*$/.exec(name)?.[1];
+  if (bracket == null || name.includes(" - ")) return null;
+  const [short, ...more] = wordsOf(bracket);
+  if (short == null || more.length > 0) return null;
+  return short.charAt(0) === first ? short : null;
+}
+
 function officeNameOf(row: OfficeSearchRow): OfficeName {
   const words = wordsOf(row[1]);
+  // What follows is a region or a branch: "Department of Agriculture - Region III" is not a "DAR".
+  const [head = ""] = row[1].split(/ - |\(/, 1);
   let initials = "";
   let mainInitials = "";
-  for (const word of words) {
+  for (const word of wordsOf(head)) {
     initials += word.charAt(0);
     if (!SMALL_WORDS.has(word)) mainInitials += word.charAt(0);
   }
-  return { text: `${words.join(" ")} `, initials, mainInitials };
+  return {
+    words,
+    text: `${words.join(" ")} `,
+    initials,
+    mainInitials,
+    ownShortName: ownShortNameOf(row[1], initials.charAt(0)),
+  };
 }
 
 function officeNamesOf(
@@ -127,17 +166,38 @@ function officeNamesOf(
   return names;
 }
 
-/** Tells whether a word of the query is the short form of the start of a name. */
-function isShortFor(word: string, name: OfficeName): boolean {
+/** Tells how close one word of the query is to a name, or gives `null` when the word does not match. */
+function closenessOfWord(word: string, name: OfficeName): Closeness | null {
+  const { words, initials, mainInitials } = name;
+  if (word === name.ownShortName) return 0;
   const long = LONG_NAMES.get(word);
-  if (long != null && name.text.startsWith(`${long} `)) return true;
-  if (word.length < MIN_INITIALS) return false;
-  return name.initials.startsWith(word) || name.mainInitials.startsWith(word);
+  if (long != null && name.text.startsWith(`${long} `)) return 1;
+  if (words.includes(word)) return 1;
+  if (word.length >= MIN_INITIALS) {
+    if (word === initials || word === mainInitials) return 1;
+    if (initials.startsWith(word) || mainInitials.startsWith(word)) return 2;
+  }
+  return words.some((part) => part.startsWith(word)) ? 2 : null;
+}
+
+/** The closeness of the word that is the least close, or `null` when a word does not match. */
+function closenessOfAll(
+  words: ReadonlyArray<string>,
+  name: OfficeName,
+): Closeness | null {
+  let least: Closeness = 0;
+  for (const word of words) {
+    const closeness = closenessOfWord(word, name);
+    if (closeness == null) return null;
+    if (closeness > least) least = closeness;
+  }
+  return least;
 }
 
 /**
  * Finds offices as `findRows` does, and also by a short name. Most offices spell the name of their department out,
- * so "dpwh cebu" must find "Department of Public Works and Highways - Cebu City".
+ * so "dpwh cebu" must find "Department of Public Works and Highways - Cebu City". The closest names come first,
+ * because "doe" also starts the initials of each office of the Department of Environment.
  */
 export function findOffices(
   rows: ReadonlyArray<OfficeSearchRow>,
@@ -145,18 +205,12 @@ export function findOffices(
   limit: number,
 ): Found<OfficeSearchRow> {
   if (query.trim().length < MIN_QUERY) return { rows: [], total: 0 };
-  // Each word is a query of its own, because a query can mix short names and words.
-  const words = searchWords(query).map((word) => [word] as const);
+  const words = searchWords(query);
   if (words.length === 0) return { rows: [], total: 0 };
-  const splits = namesOf(rows);
   const names = officeNamesOf(rows);
   return collect(rows, limit, (index) => {
-    const split = splits[index];
     const name = names[index];
-    if (split == null || name == null) return false;
-    return words.every(
-      (word) => matchesQuery(split, word) || isShortFor(word[0], name),
-    );
+    return name == null ? null : closenessOfAll(words, name);
   });
 }
 
