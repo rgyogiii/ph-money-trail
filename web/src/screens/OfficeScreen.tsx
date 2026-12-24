@@ -153,7 +153,10 @@ export function OfficeScreen({
   if (office.status === "error") return <ErrorNote message={office.message} />;
   if (office.data == null) return <Missing what="office" />;
   const shown = year ?? defaultYear(office.data);
-  if (shown == null) return <Missing what="year of this office" />;
+  // A year from the address must be one that the record lists, or the page and the year picker would disagree.
+  if (shown == null || !office.data.years.some((item) => item.year === shown)) {
+    return <Missing what="year of this office" />;
+  }
   return (
     <OfficePage
       key={`${id}:${shown}`}
