@@ -143,7 +143,6 @@ describe("contractorShare", () => {
   it.each<{ name: string; fields: Partial<Award> }>([
     { name: "year", fields: { year: null, awardDate: null } },
     { name: "amount", fields: { amount: null } },
-    { name: "contractor key", fields: { contractorKey: null } },
   ])("leaves out an award with an unknown $name", ({ fields }) => {
     const list = [
       ...awards(9, { amount: 1_000_000 }),
@@ -152,6 +151,105 @@ describe("contractorShare", () => {
 
     expect(contractorShare(office, list, contractorId)).toEqual([]);
   });
+
+  /** `count` awards with no contractor key. */
+  function unnamed(count: number, fields: Partial<Award> = {}): Array<Award> {
+    return awards(count, {
+      contractorKey: null,
+      contractorName: null,
+      ...fields,
+    });
+  }
+
+  it("counts an award with no contractor key in the office total and in the 10 awards", () => {
+    const named = awards(9, { amount: 1_000_000 });
+    const list = [...named, ...unnamed(1, { amount: 1_000_000 })];
+
+    const flags = contractorShare(office, list, contractorId);
+
+    expect(flags).toHaveLength(1);
+    expect(flags[0]?.values).toEqual({
+      share: expect.closeTo(0.9, 10),
+      contractorTotal: 9_000_000,
+      officeTotal: 10_000_000,
+      awards: 9,
+      officeAwards: 10,
+    });
+    expect(flags[0]?.recordCount).toBe(9);
+    expect(sortedRecords(flags[0])).toEqual(refs(named));
+  });
+
+  it("flags a half of the value when the other half has no contractor key", () => {
+    const list = [
+      ...awards(6, { amount: 1_000_000 }),
+      ...unnamed(6, { amount: 1_000_000 }),
+    ];
+
+    const flags = contractorShare(office, list, contractorId);
+
+    expect(flags.map((found) => found.contractorId)).toEqual(["c-luntian"]);
+    expect(flags[0]?.values).toEqual({
+      share: 0.5,
+      contractorTotal: 6_000_000,
+      officeTotal: 12_000_000,
+      awards: 6,
+      officeAwards: 12,
+    });
+  });
+
+  it("counts awards with no contractor key in the ₱5 million limit", () => {
+    const list = [
+      ...awards(5, { amount: 500_000 }),
+      ...unnamed(5, { amount: 500_000 }),
+    ];
+
+    const flags = contractorShare(office, list, contractorId);
+
+    expect(flags).toHaveLength(1);
+    expect(flags[0]?.values).toEqual({
+      share: 0.5,
+      contractorTotal: 2_500_000,
+      officeTotal: 5_000_000,
+      awards: 5,
+      officeAwards: 10,
+    });
+  });
+
+  it.each([
+    { named: 6, withoutKey: 7 },
+    { named: 10, withoutKey: 11 },
+  ])(
+    "makes no flag when $named awards of a contractor are below half beside $withoutKey with no contractor key",
+    ({ named, withoutKey }) => {
+      const list = [
+        ...awards(named, { amount: 1_000_000 }),
+        ...unnamed(withoutKey, { amount: 1_000_000 }),
+      ];
+
+      expect(contractorShare(office, list, contractorId)).toEqual([]);
+    },
+  );
+
+  it("never flags the awards with no contractor key", () => {
+    const list = unnamed(12, { amount: 1_000_000 });
+
+    expect(contractorShare(office, list, contractorId)).toEqual([]);
+  });
+
+  it.each<{ name: string; fields: Partial<Award> }>([
+    { name: "year", fields: { year: null, awardDate: null } },
+    { name: "amount", fields: { amount: null } },
+  ])(
+    "leaves out an award with no contractor key and an unknown $name",
+    ({ fields }) => {
+      const list = [
+        ...awards(9, { amount: 1_000_000 }),
+        ...unnamed(1, { amount: 1_000_000, ...fields }),
+      ];
+
+      expect(contractorShare(office, list, contractorId)).toEqual([]);
+    },
+  );
 
   it("does not add up awards of different years", () => {
     const list = [

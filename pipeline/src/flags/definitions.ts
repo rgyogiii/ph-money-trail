@@ -49,7 +49,7 @@ export const FLAG_RULES: Readonly<Record<FlagRuleId, FlagRuleInfo>> = {
     id: "contractor-share",
     title: "One contractor with half of an office's awards",
     definition:
-      "One contractor received 50% or more of the value of the awards that an office posted on PhilGEPS in one year. The rule looks only at a year with 10 or more awards that add up to ₱5 million or more. It counts the awards with a known amount, a known date and a named contractor.",
+      "One contractor received 50% or more of the value of the awards that an office posted on PhilGEPS in one year. The rule looks only at a year with 10 or more awards that add up to ₱5 million or more. It counts the awards with a known amount and a known date, also those with a withheld or missing contractor name.",
     innocent: [
       "One large contract, such as a building, can be most of a small office's awards in a year.",
       "Some goods and services have few suppliers in a province.",
