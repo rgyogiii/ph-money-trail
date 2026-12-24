@@ -80,12 +80,17 @@ export function useRoute(): Route {
   return useMemo(() => parseRoute(hash), [hash]);
 }
 
-/** The page that a route shows. A change of only the year, the search text or the rule stays on the same page. */
+/**
+ * The page that a route shows. A change of only the year or the search text stays on the same page, and so does a
+ * change from one rule to another.
+ */
 function pageOf(route: Route): string {
   let page: string = route.view;
   if ("kind" in route) page += `:${route.kind}`;
   if ("id" in route) page += `:${route.id}`;
   if ("name" in route) page += `:${route.name}`;
+  // The list of the rules and the patterns of one rule are two pages with one view.
+  if (route.view === "flags" && route.rule != null) page += ":rule";
   return page;
 }
 

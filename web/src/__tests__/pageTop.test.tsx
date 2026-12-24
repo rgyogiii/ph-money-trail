@@ -6,6 +6,7 @@ import {
   type ContractorOffice,
   type ContractorRecord,
   type ContractorShare,
+  type FlagRecord,
   type OfficeRecord,
   type OfficeYear,
 } from "@ph-money-trail/pipeline/model/records";
@@ -25,6 +26,8 @@ import {
   loadContractorIndex,
   loadContractorShard,
   loadCoverage,
+  loadFlagIndex,
+  loadFlags,
   loadMeta,
   loadOffice,
   loadOfficeSearch,
@@ -40,6 +43,10 @@ const CONTRACTOR_PAGE = "#/contractor/c-0000000001";
 const CONTRACTOR_GRAPH = "#/graph/contractor/c-0000000001";
 const OFFICE_LIST = "Contractors with the largest sums";
 const CONTRACTOR_LIST = "Offices that gave it the most";
+const RULE_LIST = "#/patterns";
+const SHARE_RULE_PAGE = "#/patterns/contractor-share";
+/** The title of the rule `contractor-share`. */
+const SHARE_RULE = "One contractor with half of an office's awards";
 
 function snapshot(file: string): SourceSnapshot {
   return { file, retrieved: "2026-12-01", sha256: "abc123", bytes: 10 };
@@ -149,6 +156,26 @@ const CONTRACTOR: ContractorRecord = {
   flagCount: 0,
 };
 
+const FLAG: FlagRecord = {
+  id: "contractor-share:a-00-001:c-0000000001:2024",
+  rule: "contractor-share",
+  officeId: OFFICE_ID,
+  officeName: "Department of Example Affairs",
+  contractorId: LUNTIAN.id,
+  contractorName: LUNTIAN.name,
+  year: 2024,
+  values: {
+    share: 0.6,
+    contractorTotal: 12_000_000,
+    officeTotal: 20_000_000,
+    awards: 3,
+    officeAwards: 12,
+  },
+  records: ["REF-0001", "REF-0002", "REF-0003"],
+  recordCount: 3,
+  strength: 0.1,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
@@ -172,6 +199,14 @@ beforeEach(() => {
   });
   vi.mocked(loadContractorShard).mockResolvedValue([]);
   vi.mocked(loadCoverage).mockResolvedValue([]);
+  vi.mocked(loadFlagIndex).mockResolvedValue([
+    { rule: "contractor-share", total: 1 },
+  ]);
+  vi.mocked(loadFlags).mockImplementation(async (rule) =>
+    rule === "contractor-share"
+      ? { total: 1, flags: [FLAG] }
+      : { total: 0, flags: [] },
+  );
   vi.mocked(loadCleaning).mockResolvedValue({
     read: 10,
     kept: 9,
@@ -355,5 +390,85 @@ describe("the scroll position that the app keeps", () => {
     await navigationEnds();
 
     expect(scrollPosition()).toBe(250);
+  });
+});
+
+function ruleListPage(): Promise<HTMLElement> {
+  return screen.findByRole("heading", {
+    level: 1,
+    name: "Which patterns do the rules look for?",
+  });
+}
+
+/** The page of one rule, after its patterns have loaded. */
+function rulePage(): Promise<HTMLElement> {
+  return screen.findByRole("combobox", { name: "Rule" });
+}
+
+/** The rule that the picker of a rule's page shows. */
+function chosenRule(): string {
+  return screen.getByRole<HTMLSelectElement>("combobox", { name: "Rule" })
+    .value;
+}
+
+/** Opens the list of rules, scrolls down and follows the link of one rule. */
+async function followRuleLink() {
+  visit(RULE_LIST);
+  await ruleListPage();
+  scrollTo(600);
+  await follow(screen.getByRole("link", { name: SHARE_RULE }));
+  await rulePage();
+}
+
+describe("the scroll position on the patterns pages", () => {
+  it("is at the top after the link from the list of rules to a rule", async () => {
+    await followRuleLink();
+
+    expect(window.location.hash).toBe(SHARE_RULE_PAGE);
+    expect(chosenRule()).toBe("contractor-share");
+    expect(scrollPosition()).toBe(0);
+  });
+
+  it("is at the top after the address changes from a rule to the list of rules", async () => {
+    visit(SHARE_RULE_PAGE);
+    await rulePage();
+    scrollTo(600);
+
+    act(() => {
+      window.location.hash = RULE_LIST;
+    });
+    await navigationEnds();
+    await ruleListPage();
+
+    expect(window.location.hash).toBe(RULE_LIST);
+    expect(scrollPosition()).toBe(0);
+  });
+
+  it("stays through a change to another rule with the rule picker", async () => {
+    visit(SHARE_RULE_PAGE);
+    await rulePage();
+    scrollTo(600);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Rule" }), {
+      target: { value: "split-awards" },
+    });
+    await navigationEnds();
+    await rulePage();
+
+    expect(window.location.hash).toBe("#/patterns/split-awards");
+    expect(chosenRule()).toBe("split-awards");
+    expect(scrollPosition()).toBe(600);
+  });
+
+  it("stays on Back from a rule to the list of rules", async () => {
+    await followRuleLink();
+    scrollTo(300);
+
+    act(() => window.history.back());
+    await ruleListPage();
+    await navigationEnds();
+
+    expect(window.location.hash).toBe(RULE_LIST);
+    expect(scrollPosition()).toBe(300);
   });
 });
