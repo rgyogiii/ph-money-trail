@@ -2,7 +2,6 @@ import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { type OfficeRecord } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
 import { retrievedOf } from "../caseActions";
-import { SearchBox } from "../components/SearchBox";
 import { ContractorResults, OfficeResults } from "../components/SearchResults";
 import { TrailSteps } from "../components/TrailSteps";
 import {
@@ -58,7 +57,7 @@ function ExampleTrail({
   );
   return (
     <Section title="One real example">
-      <div className="space-y-5 rounded-3xl border border-line p-4 sm:p-5">
+      <div className="card space-y-5 p-4 sm:p-5">
         <p data-testid="example" className="max-w-3xl">
           {officeAnswer(office, year).join(" ")}
         </p>
@@ -95,12 +94,12 @@ function Example({ meta }: { meta: BuildMeta }) {
 function WaysIn() {
   return (
     <Section title="Four ways in">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {WAYS_IN.map((way) => (
           <li key={way.href}>
             <a
               href={way.href}
-              className="block h-full space-y-1 rounded-2xl border border-line p-4 hover:bg-panel"
+              className="card block h-full space-y-1 p-4 hover:bg-panel"
             >
               <span className="block font-semibold text-accent underline">
                 {way.title}
@@ -114,7 +113,7 @@ function WaysIn() {
   );
 }
 
-/** The start screen: a large search box, four ways in and one real example. It shows no dashboard. */
+/** The start screen: four ways in and one real example, or the results of the words in the header's search. */
 export function StartScreen({
   meta,
   query,
@@ -127,18 +126,14 @@ export function StartScreen({
   const searching = query.trim().length >= MIN_QUERY;
   return (
     <>
-      <div className="max-w-3xl space-y-6">
-        <Answer
-          question="Where did the money of a government office go?"
-          sentences={[
-            "Search an office or a contractor to follow public money in five steps: assigned, released, spent, who got it and what it built.",
-          ]}
-        />
-        {/* The key empties the box when the address has another query. */}
-        <SearchBox key={query} query={query} large />
-      </div>
+      <Answer
+        question="Where did the money of a government office go?"
+        sentences={[
+          "Search an office or a contractor to follow public money in five steps: assigned, released, spent, who got it and what it built.",
+        ]}
+      />
       {searching ? (
-        <div className="max-w-3xl space-y-8">
+        <div className="grid items-start gap-8 lg:grid-cols-2">
           <OfficeResults key={`o:${query}`} query={query} />
           <ContractorResults key={`c:${query}`} query={query} />
         </div>

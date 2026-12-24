@@ -66,13 +66,8 @@ export function App() {
   const route = useRoute();
   useTopOfNewPage(route);
   const meta = useResource("meta", loadMeta);
-  // The pages with a map and a details panel.
-  const isWorkspace =
-    route.view === "office" ||
-    route.view === "contractor" ||
-    route.view === "graph";
   return (
-    <Frame wide={isWorkspace || route.view === "start"} search={isWorkspace}>
+    <Frame route={route}>
       {meta.status === "loading" && <Loading />}
       {meta.status === "error" && <ErrorNote message={meta.message} />}
       {meta.status === "ready" && <Screen route={route} meta={meta.data} />}

@@ -29,9 +29,12 @@ import {
   loadFlagIndex,
   loadFlags,
   loadMeta,
+  loadNoAwards,
   loadOffice,
   loadOfficeSearch,
+  loadPlaces,
   loadProject,
+  loadProjectOffices,
 } from "../data/load";
 
 vi.mock("../data/load");
@@ -275,6 +278,9 @@ beforeEach(() => {
     withheld: 1,
     rules: [],
   });
+  vi.mocked(loadPlaces).mockResolvedValue([]);
+  vi.mocked(loadProjectOffices).mockResolvedValue([]);
+  vi.mocked(loadNoAwards).mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -345,7 +351,131 @@ describe("every page", () => {
   });
 });
 
+const HEADER_BOX = "Name of an office or a contractor";
+
+/** The pages with no search box of their own. */
+const ONE_BOX_PAGES = [
+  { hash: "#/", heading: "Where did the money of a government office go?" },
+  {
+    hash: "#/search/example",
+    heading: "Where did the money of a government office go?",
+  },
+  { hash: AGENCY_PAGE, heading: "Where did this office's money go in 2024?" },
+  { hash: "#/contractor/c-0000000001", heading: /./ },
+  { hash: "#/patterns", heading: "Which patterns do the rules look for?" },
+  { hash: "#/places", heading: "Which place do you want to look at?" },
+  {
+    hash: "#/no-awards",
+    heading: "Which agencies have a budget and no award on PhilGEPS?",
+  },
+  { hash: "#/cases", heading: "Which case files do you have?" },
+  { hash: "#/sources", heading: "Where do the records come from?" },
+  { hash: "#/no-such-address", heading: "No page has this address" },
+];
+
+/** The pages that also filter their own list, with the name of that box. */
+const FILTER_PAGES = [
+  {
+    hash: "#/offices",
+    heading: "Which office do you want to follow?",
+    filter: "Name of an office",
+  },
+  {
+    hash: "#/contractors",
+    heading: "Which contractor do you want to look up?",
+    filter: "Name of a contractor",
+  },
+  {
+    hash: "#/projects",
+    heading: "Which office of the public works department built what?",
+    filter: "Name of an implementing office or a region",
+  },
+];
+
+async function openHeading(hash: string, heading: string | RegExp) {
+  renderAt(hash);
+  await screen.findByRole("heading", { level: 1, name: heading });
+}
+
+/** The header that holds the main navigation. */
+function pageHeader(): HTMLElement {
+  const header = screen
+    .getByRole("navigation", { name: "Main" })
+    .closest("header");
+  if (header == null) throw new Error("no header");
+  return header;
+}
+
+/** Asserts that the page has one box for an office or a contractor, in the header and outside `main`. */
+function headerBox(): HTMLElement {
+  const boxes = screen.getAllByRole("searchbox", { name: HEADER_BOX });
+  expect(boxes).toHaveLength(1);
+  const [box] = boxes;
+  if (box == null) throw new Error("no search box");
+  expect(pageHeader().contains(box)).toBe(true);
+  expect(box.closest("main")).toBeNull();
+  return box;
+}
+
+describe("the search box in the header of every page", () => {
+  it.each(ONE_BOX_PAGES)(
+    "is the only search box on $hash",
+    async ({ hash, heading }) => {
+      await openHeading(hash, heading);
+
+      headerBox();
+      expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    },
+  );
+
+  it.each(FILTER_PAGES)(
+    "stands in the header beside the filter box of $hash",
+    async ({ hash, heading, filter }) => {
+      await openHeading(hash, heading);
+      const own = await screen.findByRole("searchbox", { name: filter });
+
+      expect(own.closest("main")).not.toBeNull();
+      expect(headerBox()).not.toBe(own);
+      expect(screen.getAllByRole("searchbox")).toHaveLength(2);
+    },
+  );
+
+  it.each([...ONE_BOX_PAGES, ...FILTER_PAGES])(
+    "has the placeholder 'Office or contractor' on $hash",
+    async ({ hash, heading }) => {
+      await openHeading(hash, heading);
+
+      expect(headerBox().getAttribute("placeholder")).toBe(
+        "Office or contractor",
+      );
+    },
+  );
+});
+
 describe("the start screen", () => {
+  it("has no search box in the main part, and keeps its heading, four links and example", async () => {
+    renderAt("#/");
+    await screen.findByTestId("example");
+    const main = screen.getByRole("main");
+
+    expect(within(main).queryByRole("searchbox")).toBeNull();
+    expect(
+      within(main).getByRole("heading", {
+        level: 1,
+        name: "Where did the money of a government office go?",
+      }),
+    ).toBeTruthy();
+    for (const name of [
+      /^Start with an office/,
+      /^Start with a place/,
+      /^Start with a contractor/,
+      /^Start with a project/,
+    ]) {
+      expect(within(main).getByRole("link", { name })).toBeTruthy();
+    }
+    expect(within(main).getByTestId("example").textContent).toBe(EXAMPLE);
+  });
+
   it("asks one question and offers a search box and four ways in", async () => {
     const { container } = renderAt("#/");
     await screen.findByTestId("example");

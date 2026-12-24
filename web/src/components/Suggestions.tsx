@@ -71,16 +71,23 @@ function statusOf(
   return "No office or contractor has these words in its name.";
 }
 
+/** A new address closes the suggestions. A link to the page that already shows changes no address, so it closes them here. */
+function closeOnSamePage(href: string, onStay: () => void) {
+  if (window.location.hash === href) onStay();
+}
+
 /** The suggestions of one kind. The whole row is the click area of its link, whose name is the record's name. */
 function Group({
   title,
   label,
   rows,
+  onStay,
 }: {
   title: string;
   /** The name of the list for a screen reader. */
   label: string;
   rows: ReadonlyArray<Suggestion>;
+  onStay(): void;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -94,6 +101,7 @@ function Group({
           >
             <a
               href={row.href}
+              onClick={() => closeOnSamePage(row.href, onStay)}
               // The link covers the row, so its focus ring goes around the row and not around the name.
               className="block font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-ink"
             >
@@ -121,13 +129,7 @@ function AllResults({
   const href = hrefOf({ view: "start", query: query.trim() });
   return (
     <p className="border-t border-line px-3 pt-3 pb-1 text-sm">
-      <TextLink
-        href={href}
-        onClick={() => {
-          // The address does not change, so no new page closes the suggestions.
-          if (window.location.hash === href) onStay();
-        }}
-      >
+      <TextLink href={href} onClick={() => closeOnSamePage(href, onStay)}>
         See all {found}
       </TextLink>
     </p>
@@ -141,7 +143,7 @@ export function Suggestions({
 }: {
   /** The typed words, long enough to search. */
   query: string;
-  /** Called when the visitor asks for the results that the page already shows. */
+  /** Called when the visitor follows a link to the page that already shows. */
   onStay(): void;
 }) {
   const offices = useResource("office-search", loadOfficeSearch);
@@ -163,19 +165,21 @@ export function Suggestions({
   const hasMore = foundOffices.total > SHOWN || foundContractors.total > SHOWN;
 
   return (
-    <div className="space-y-2 rounded-2xl border border-line bg-surface p-2">
+    <div className="card space-y-2 p-2 shadow-xl">
       {/* The lists show together: a list that comes later would move the rows under the pointer. */}
       {!loading && (
-        <div className="grid gap-2 md:auto-cols-fr md:grid-flow-col">
+        <div className="grid gap-2 lg:auto-cols-fr lg:grid-flow-col">
           <Group
             title="Offices"
             label="Suggested offices"
             rows={foundOffices.rows.map(officeOf)}
+            onStay={onStay}
           />
           <Group
             title="Contractors"
             label="Suggested contractors"
             rows={foundContractors.rows.map(contractorOf)}
+            onStay={onStay}
           />
         </div>
       )}

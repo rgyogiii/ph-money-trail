@@ -53,16 +53,11 @@ function leavesSearch(event: FocusEvent): boolean {
 /** The text field of the search, with its hidden label. */
 function SearchField({
   text,
-  large,
   onType,
 }: {
   text: string;
-  large: boolean;
   onType(text: string): void;
 }) {
-  const look = large
-    ? "rounded-2xl px-3 py-3 sm:px-4 sm:text-lg"
-    : "rounded-xl px-3 py-2";
   return (
     <>
       <label htmlFor="search" className="sr-only">
@@ -73,13 +68,11 @@ function SearchField({
         type="search"
         value={text}
         onChange={(event) => onType(event.target.value)}
-        // The large letters leave room for fewer words on a phone. The label has the full name in both sizes.
-        placeholder={
-          large ? "Office or contractor" : "Name of an office or a contractor"
-        }
+        // The full name of the field does not fit on a phone. The label has it.
+        placeholder="Office or contractor"
         // The browser's own list of earlier words would cover the suggestions.
-        autoComplete={large ? "off" : undefined}
-        className={`min-w-0 grow border border-line bg-surface text-ink ${look}`}
+        autoComplete="off"
+        className="min-w-0 grow rounded-xl border border-line bg-card px-3 py-2 text-ink"
       />
     </>
   );
@@ -107,7 +100,8 @@ function Panel({ query, onClose }: { query: string; onClose(): void }) {
     <div
       ref={panel}
       id={PANEL_ID}
-      className="absolute inset-x-0 top-full z-10 mt-2"
+      // Two lists side by side need more room than the field has.
+      className="absolute inset-x-0 top-full z-20 mt-2 lg:-inset-x-20"
     >
       <Suggestions query={query} onStay={onClose} />
     </div>
@@ -115,21 +109,19 @@ function Panel({ query, onClose }: { query: string; onClose(): void }) {
 }
 
 /**
- * The search for an office or a contractor. It opens the results on the start screen.
- * The large box is the main action of the start screen, and it suggests names while the visitor types.
+ * The search for an office or a contractor. It suggests names while the visitor types, and it opens the results on the
+ * start screen.
  */
 export function SearchBox({
   query,
-  large = false,
 }: {
   /** The words in the box at first. */
   query: string;
-  large?: boolean;
 }) {
   const [text, setText] = useState(query);
   // Only typing or the down arrow opens the suggestions, so they never cover the results of an address.
   const [open, setOpen] = useState(false);
-  const showing = large && open && text.trim().length >= MIN_QUERY;
+  const showing = open && text.trim().length >= MIN_QUERY;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -157,18 +149,15 @@ export function SearchBox({
         if (leavesSearch(event)) setOpen(false);
       }}
     >
-      <form onSubmit={submit} className="flex flex-wrap gap-2">
+      <form onSubmit={submit} className="flex gap-2">
         <SearchField
           text={text}
-          large={large}
           onType={(next) => {
             setText(next);
             setOpen(true);
           }}
         />
-        <Button type="submit" variant={large ? "primary" : "secondary"}>
-          Search
-        </Button>
+        <Button type="submit">Search</Button>
       </form>
       {showing && <Panel query={text} onClose={() => setOpen(false)} />}
     </search>

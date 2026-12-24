@@ -434,17 +434,28 @@ describe("the frame of a graph page", () => {
     },
   );
 
-  it("opens the search of the typed name and suggests nothing", async () => {
+  it("suggests names and opens the search of the typed name", async () => {
+    vi.mocked(loadContractorIndex).mockResolvedValue({
+      stop: [],
+      shards: ["l"],
+      contractors: 1,
+    });
+    vi.mocked(loadContractorShard).mockResolvedValue([
+      ["c-0000000001", "LUNTIAN BUILDERS", 88_500_000, 42],
+    ]);
     await openOfficeGraph();
     const box = screen.getByRole("searchbox", {
       name: "Name of an office or a contractor",
     });
 
     fireEvent.change(box, { target: { value: "luntian" } });
-    await act(async () => {});
 
-    expect(loadOfficeSearch).not.toHaveBeenCalled();
-    expect(loadContractorIndex).not.toHaveBeenCalled();
+    const list = await screen.findByRole("list", {
+      name: "Suggested contractors",
+    });
+    expect(
+      within(list).getByRole("link", { name: "LUNTIAN BUILDERS" }),
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     const hash = window.location.hash;
