@@ -2,6 +2,7 @@ import { INDEPENDENCE_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { REPO_URL, SITE_NAME } from "../site";
+import { SearchBox } from "./SearchBox";
 import { OutLink, TextLink } from "./ui";
 
 const NAV = [
@@ -11,17 +12,32 @@ const NAV = [
 ] as const;
 
 /** The frame of every screen: the name, the independence notice, the three fixed links and the footer. */
-export function Frame({ children }: { children: ReactNode }) {
+export function Frame({
+  workspace = false,
+  children,
+}: {
+  /** A workspace is wide and has the search in its header, so a visitor can go to the next record from there. */
+  workspace?: boolean;
+  children: ReactNode;
+}) {
+  const width = workspace ? "max-w-7xl" : "max-w-3xl";
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 sm:px-6">
+    <div
+      className={`mx-auto flex min-h-dvh flex-col px-4 sm:px-6 ${width} w-full`}
+    >
       <header className="space-y-2 border-b border-line py-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <a
             href={hrefOf({ view: "start", query: "" })}
             className="text-lg font-semibold"
           >
             {SITE_NAME}
           </a>
+          {workspace && (
+            <div className="order-last w-full md:order-none md:w-auto md:max-w-md md:grow">
+              <SearchBox query="" variant="secondary" />
+            </div>
+          )}
           <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1">
             {NAV.map((item) => (
               <a
