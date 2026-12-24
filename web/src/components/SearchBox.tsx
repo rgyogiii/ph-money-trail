@@ -106,8 +106,8 @@ function Panel({ query, onClose }: { query: string; onClose(): void }) {
     <div
       ref={panel}
       id={PANEL_ID}
-      // Two lists side by side need more room than the field has.
-      className="absolute inset-x-0 top-full z-20 mt-2 lg:-inset-x-20"
+      // Two lists side by side need more room than the field has. The search stands at the right, so they grow to the left.
+      className="absolute inset-x-0 top-full z-20 mt-2 lg:left-auto lg:w-[42rem]"
     >
       <Suggestions query={query} onStay={stay} />
     </div>

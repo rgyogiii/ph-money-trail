@@ -1,59 +1,29 @@
 /** The case files of this device, and the actions that the screens share. */
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
+import { deviceStorage } from "./deviceStorage";
 import {
   addRecord,
   type CaseContext,
   type CaseFile,
-  type CaseStorage,
   createCaseStore,
 } from "./lib/cases";
 import { hrefOf } from "./lib/route";
 
-/**
- * The storage of the browser, or a storage in memory when the browser refuses access.
- * A browser in a private window can throw on any use of `localStorage`.
- */
-function deviceStorage(): CaseStorage {
-  const memory = new Map<string, string>();
-  return {
-    getItem(key) {
-      // A save that the browser refused is in memory, and it is newer than what the browser holds.
-      const kept = memory.get(key);
-      if (kept != null) return kept;
-      try {
-        return window.localStorage.getItem(key);
-      } catch {
-        return null;
-      }
-    },
-    setItem(key, value) {
-      try {
-        window.localStorage.setItem(key, value);
-        memory.delete(key);
-      } catch {
-        memory.set(key, value);
-      }
-    },
-  };
-}
-
 /** The key of the browser storage that holds the id of the current case file. */
 const CURRENT_KEY = "ph-money-trail.current-case.v1";
 
-const storage = deviceStorage();
-
 /** The case files of this device. Nothing in them leaves the browser. */
-export const caseStore = createCaseStore(storage);
+export const caseStore = createCaseStore(deviceStorage);
 
 /** The case file that a pin goes to: the last one that was opened, made or visited. */
 export function currentCase(): CaseFile | null {
-  const id = storage.getItem(CURRENT_KEY);
+  const id = deviceStorage.getItem(CURRENT_KEY);
   return id == null ? null : caseStore.get(id);
 }
 
 /** Makes a case file the current one. */
 export function setCurrentCase(id: string) {
-  storage.setItem(CURRENT_KEY, id);
+  deviceStorage.setItem(CURRENT_KEY, id);
 }
 
 /** Today in the visitor's time zone, as `YYYY-MM-DD`. */
