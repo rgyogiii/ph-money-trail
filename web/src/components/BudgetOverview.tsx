@@ -7,7 +7,12 @@ import {
   formatPesos,
 } from "@ph-money-trail/pipeline/model/format";
 import { type ReactNode, useMemo } from "react";
-import { groupParts, overviewYears, totalBudget } from "../lib/overview";
+import {
+  groupParts,
+  overviewYears,
+  receivingCount,
+  totalBudget,
+} from "../lib/overview";
 import { hrefOf } from "../lib/route";
 import { budgetAnswer } from "../lib/sentences";
 import { countOf } from "../lib/words";
@@ -91,7 +96,7 @@ export function BudgetOverview({
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <Answer
           question={`Where does the national budget of ${year} go?`}
-          sentences={[budgetAnswer(year, total, parts.length)]}
+          sentences={[budgetAnswer(year, total, receivingCount(parts))]}
         />
         <YearPicker
           year={year}

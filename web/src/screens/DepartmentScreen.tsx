@@ -14,6 +14,7 @@ import { budgetLink } from "../lib/budgetPath";
 import {
   agencyParts,
   overviewYears,
+  receivingCount,
   startYear,
   totalBudget,
 } from "../lib/overview";
@@ -38,6 +39,7 @@ function DepartmentPage({
   );
   if (parts.length === 0) return <Missing what="department" />;
   const total = totalBudget(parts);
+  const count = { all: parts.length, receiving: receivingCount(parts) };
   return (
     <>
       <Path links={[budgetLink(file, year)]} current={group.name} />
@@ -45,7 +47,7 @@ function DepartmentPage({
         <Answer
           about={group.name}
           question={`Where does its budget of ${year} go?`}
-          sentences={departmentAnswer(year, total, parts.length, group.isFund)}
+          sentences={departmentAnswer(year, total, count, group.isFund)}
         />
         <YearPicker
           year={year}

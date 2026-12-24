@@ -347,7 +347,7 @@ describe("the budget on the start page", () => {
         budgetHeading(2024),
       );
       expect(mainText()).toContain(
-        "The budget law of 2024 gives ₱886 billion to 16 departments and groups of funds.",
+        "The budget law of 2024 gives ₱886 billion to 14 departments and groups of funds.",
       );
     },
   );
@@ -368,6 +368,16 @@ describe("the budget on the start page", () => {
     expect(mainText()).toContain(
       "The budget law of 2025 gives ₱70 billion to 1 department or group of funds.",
     );
+  });
+
+  it("counts in the sentence only the parts with a budget above 0", async () => {
+    vi.mocked(loadOverview).mockResolvedValue(overviewOf([100, 0]));
+    await openList("#/", ALL_GROUPS);
+
+    expect(mainText()).toContain(
+      "The budget law of 2024 gives ₱100 billion to 1 department or group of funds.",
+    );
+    expect(linksIn(ALL_GROUPS)).toHaveLength(2);
   });
 
   it("shows the year of the address", async () => {
@@ -555,7 +565,7 @@ describe("the map of the budget", () => {
       href: "#/department/01-funds/2024",
     },
     {
-      name: "Department of Alpha Affairs: ₱120 billion, 63% paid out",
+      name: "Department of Alpha Affairs: ₱120 billion, amount paid out unknown",
       href: "#/department/07/2024",
     },
     {
@@ -709,7 +719,7 @@ describe("the list of every department and fund", () => {
       name: "Department of Alpha Affairs",
       href: "#/department/07/2024",
       budget: "₱120 billion",
-      paid: "63% paid out",
+      paid: "paid out: unknown",
     },
     {
       name: "Department of Beta Affairs",
@@ -820,6 +830,43 @@ describe("the page of a department", () => {
       "The budget law of 2024 gives ₱90 billion to its 1 agency.",
     );
   });
+
+  it.each([
+    {
+      kind: "agencies",
+      id: "07",
+      isFund: false,
+      budgets: [60, 39, 0, null],
+      listName: ALL_AGENCIES,
+      sentence:
+        "The budget law of 2024 gives ₱99 billion to 2 of its 4 agencies.",
+    },
+    {
+      kind: "funds",
+      id: "01-funds",
+      isFund: true,
+      budgets: [80, 0],
+      listName: ALL_FUNDS,
+      sentence: "The budget law of 2024 gives ₱80 billion to 1 of its 2 funds.",
+    },
+  ])(
+    "says how many of the $kind get money when some get none",
+    async ({ id, isFund, budgets, listName, sentence }) => {
+      vi.mocked(loadOverview).mockResolvedValue({
+        groups: [group(id, "Department of Alpha Affairs", isFund)],
+        agencies: budgets.map((budget, i) =>
+          agency(`a-${id}-${i}`, `Example Body ${i}`, id, [
+            yearIn(2024, budget),
+          ]),
+        ),
+        awards: [],
+      });
+      await openList(`#/department/${id}/2024`, listName);
+
+      expect(mainText()).toContain(sentence);
+      expect(linksIn(listName)).toHaveLength(budgets.length);
+    },
+  );
 
   it("says that the amount is unknown when no agency has a budget law", async () => {
     visit("#/department/20/2024");

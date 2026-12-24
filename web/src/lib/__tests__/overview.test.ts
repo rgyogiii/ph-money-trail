@@ -177,7 +177,7 @@ describe("groupParts", () => {
     const file = fileOf(
       [group("07")],
       [
-        agency("a-07-001", "07", [row(2024, 1, 100, 50)]),
+        agency("a-07-001", "07", [row(2024, 18, 100, 50)]),
         agency("a-07-002", "07", [row(2024, 1, 900, null)]),
         agency("a-07-003", "07", [row(2024, 1, null, 80)]),
       ],
@@ -186,7 +186,7 @@ describe("groupParts", () => {
   });
 
   it("gives a spent share of zero when nothing was paid", () => {
-    const file = pair(row(2024, 1, 100, 0), row(2024, 1));
+    const file = pair(row(2024, 9, 100, 0), row(2024, 1));
     expect(groupParts(file, 2024)[0]?.spent).toBe(0);
   });
 
@@ -209,6 +209,68 @@ describe("groupParts", () => {
   ])("gives no spent share when $label", ({ first, second }) => {
     expect(groupParts(pair(first, second), 2024)[0]?.spent).toBeNull();
   });
+
+  it.each([
+    { label: "9%", covered: 91, uncovered: 9 },
+    { label: "exactly 10%", covered: 90, uncovered: 10 },
+  ])(
+    "keeps the spent share when the uncovered rows hold $label of the budget",
+    ({ covered, uncovered }) => {
+      const file = pair(row(2024, covered, 100, 50), row(2024, uncovered));
+      expect(groupParts(file, 2024)[0]?.spent).toBe(0.5);
+    },
+  );
+
+  it.each([
+    { label: "neither amount", assigned: null, paid: null },
+    { label: "an assigned amount only", assigned: 100, paid: null },
+    { label: "a paid amount only", assigned: null, paid: 80 },
+  ])(
+    "gives no spent share when rows with $label hold 11% of the budget",
+    ({ assigned, paid }) => {
+      const file = pair(row(2024, 89, 100, 50), row(2024, 11, assigned, paid));
+      expect(groupParts(file, 2024)[0]?.spent).toBeNull();
+    },
+  );
+
+  it("adds up the uncovered rows before it compares them with 10%", () => {
+    const file = fileOf(
+      [group("07")],
+      [
+        agency("a-07-001", "07", [row(2024, 88, 100, 50)]),
+        agency("a-07-002", "07", [row(2024, 6)]),
+        agency("a-07-003", "07", [row(2024, 6)]),
+      ],
+    );
+    expect(groupParts(file, 2024)[0]?.spent).toBeNull();
+  });
+
+  it("gives no spent share when the only covered row has an unknown budget", () => {
+    const file = pair(row(2024, null, 100, 50), row(2024, 10));
+    expect(groupParts(file, 2024)[0]?.spent).toBeNull();
+  });
+
+  it.each([
+    { label: "an unknown", uncovered: null },
+    { label: "a zero", uncovered: 0 },
+  ])(
+    "does not count an uncovered row with $label budget against the share",
+    ({ uncovered }) => {
+      const file = pair(row(2024, 100, 100, 50), row(2024, uncovered));
+      expect(groupParts(file, 2024)[0]?.spent).toBe(0.5);
+    },
+  );
+
+  it.each([
+    { label: "unknown", budget: null },
+    { label: "zero", budget: 0 },
+  ])(
+    "keeps the spent share of a group whose whole budget is $label",
+    ({ budget }) => {
+      const file = pair(row(2024, budget, 100, 50), row(2024, budget));
+      expect(groupParts(file, 2024)[0]?.spent).toBe(0.5);
+    },
+  );
 
   it("sorts by budget, largest first and unknown last, with ties by id", () => {
     const budgets: Array<[string, number | null]> = [
