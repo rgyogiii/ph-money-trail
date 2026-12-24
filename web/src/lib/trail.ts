@@ -9,6 +9,7 @@ import {
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
   type AuditAmounts,
+  AWARD_YEARS,
   BUDGET_YEARS,
   type OfficeRecord,
   type OfficeYear,
@@ -228,16 +229,21 @@ function spent(trail: Trail): StepValue {
 function who(trail: Trail): StepValue {
   const awards = trail.entry?.awards ?? null;
   if (awards == null || awards.count <= 0) {
-    return missing(trail, "who", "noAwards");
+    const covered = trail.year <= AWARD_YEARS.last;
+    return missing(trail, "who", covered ? "noAwards" : "awardsYear");
   }
-  const method =
-    "Sum of the contract amounts of the awards with a known amount";
   // A colon stands before the two counts of a year with named contractors and awards with no name to show.
   let count = countOf(awards.count, "award");
   if (awards.unnamed > 0 && awards.contractors > 0) count += ":";
-  const note = `${count} ${awardRecipients(awards)}.${notInSum(awards.unknownAmount)}`;
+  const note = `${count} ${awardRecipients(awards)}.`;
+  // The build adds 0 for an award with no amount, so a sum of 0 is unknown.
+  if (awards.total <= 0) {
+    return { ...missing(trail, "who", "awardAmount"), note };
+  }
+  const method =
+    "Sum of the contract amounts of the awards with a known amount";
   const amount = derived(trail, "who", awards.total, "philgeps", method);
-  return { amount, note };
+  return { amount, note: note + notInSum(awards.unknownAmount) };
 }
 
 function built(trail: Trail): StepValue {
@@ -245,12 +251,15 @@ function built(trail: Trail): StepValue {
   for (let i = 0, len = office.projectYears.length; i < len; i++) {
     const projects = office.projectYears[i];
     if (projects?.year !== year) continue;
+    const note = `${countOf(projects.count, "project")}.`;
+    // A project that is still in procurement has no cost, and the build adds 0 for it.
+    if (projects.total <= 0) {
+      return { ...missing(trail, "built", "projectCosts"), note };
+    }
     const method =
       "Sum of the contract costs of the DPWH projects of the year's programme";
-    return {
-      amount: derived(trail, "built", projects.total, "dpwh", method),
-      note: `${countOf(projects.count, "project")}.`,
-    };
+    const amount = derived(trail, "built", projects.total, "dpwh", method);
+    return { amount, note };
   }
   const reason = office.hasProjects ? "projectsYear" : "projects";
   return missing(trail, "built", reason);

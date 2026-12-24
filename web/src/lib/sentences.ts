@@ -12,6 +12,7 @@ import {
   formatPesos,
 } from "@ph-money-trail/pipeline/model/format";
 import {
+  AWARD_YEARS,
   type AwardSummary,
   type ContractorProjects,
   type ContractorRecord,
@@ -19,7 +20,7 @@ import {
   type OfficeYear,
   type ProjectRecord,
 } from "@ph-money-trail/pipeline/model/records";
-import { countOf } from "./words";
+import { awardsNote, countOf } from "./words";
 
 function yearOf(office: OfficeRecord, year: number): OfficeYear | null {
   for (let i = 0, len = office.years.length; i < len; i++) {
@@ -84,9 +85,16 @@ export function officeAnswer(
 
   const awards = entry?.awards ?? null;
   if (awards == null || awards.count === 0) {
+    // The budget runs one year past the award data, so that year says nothing about the office.
+    if (year > AWARD_YEARS.last) {
+      return [
+        first,
+        `The PhilGEPS award data ends in ${AWARD_YEARS.last}, so its awards for ${year} are unknown.`,
+      ];
+    }
     return [first, `PhilGEPS holds no award from it for ${year}.`];
   }
-  const posted = `posted ${countOf(awards.count, "award")} worth ${formatPesos(awards.total)} on PhilGEPS, ${awardRecipients(awards)}.`;
+  const posted = `posted ${awardsNote(awards.total, awards.count)} on PhilGEPS, ${awardRecipients(awards)}.`;
   // The awards of a budget agency are the awards of the PhilGEPS offices that belong to it.
   if (office.id.startsWith("a-") && office.memberCount > 1) {
     const members = formatCount(office.memberCount);
@@ -105,8 +113,12 @@ export function projectsSentence(
   projects: ContractorProjects,
   owner: string,
 ): string {
+  let costs = "with no known contract cost";
+  if (projects.total > 0) {
+    costs = `with contract costs of ${formatPesos(projects.total)}`;
+  }
   return ended(
-    `DPWH lists ${countOf(projects.count, "project")} with contract costs of ${formatPesos(projects.total)} under a name that matches ${owner}`,
+    `DPWH lists ${countOf(projects.count, "project")} ${costs} under a name that matches ${owner}`,
   );
 }
 
@@ -141,7 +153,7 @@ export function receivedSentence(
   firstYear: number | null,
   lastYear: number | null,
 ): string {
-  let text = `${contractorName} received ${countOf(sum.count, "award")} worth ${formatPesos(sum.total)}`;
+  let text = `${contractorName} received ${awardsNote(sum.total, sum.count)}`;
   if (from != null) text += ` from ${from}`;
   const when = yearsText(firstYear, lastYear);
   if (when == null) return ended(text);

@@ -1,4 +1,7 @@
-import { formatCount } from "@ph-money-trail/pipeline/model/format";
+import {
+  formatCount,
+  formatPesos,
+} from "@ph-money-trail/pipeline/model/format";
 
 /**
  * Writes a count with its noun. The plural is the singular with an `s` unless one is given.
@@ -12,4 +15,16 @@ export function countOf(
   plural: string = `${singular}s`,
 ): string {
   return `${formatCount(count)} ${count === 1 ? singular : plural}`;
+}
+
+/**
+ * States a count of awards and their sum. The build adds 0 for an award with no amount, so a sum of 0 is an unknown.
+ * @example
+ * awardsNote(3_200_000_000, 1204) // → "1,204 awards worth ₱3.2 billion"
+ * awardsNote(0, 3) // → "3 awards with no known amount"
+ */
+export function awardsNote(total: number, count: number): string {
+  const awards = countOf(count, "award");
+  if (total <= 0) return `${awards} with no known amount`;
+  return `${awards} worth ${formatPesos(total)}`;
 }

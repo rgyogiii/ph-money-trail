@@ -569,6 +569,63 @@ describe("trailOf", () => {
       );
       expect(step.note).toBeNull();
     });
+
+    it.each([
+      {
+        label: "one award",
+        count: 1,
+        contractors: 1,
+        note: "1 award to 1 contractor.",
+      },
+      {
+        label: "several awards",
+        count: 3,
+        contractors: 2,
+        note: "3 awards to 2 contractors.",
+      },
+    ])(
+      "gives an unknown amount, not a sum of 0, for $label with no amount",
+      ({ count, contractors, note }) => {
+        const summary = awards({
+          total: 0,
+          count,
+          contractors,
+          unknownAmount: count,
+        });
+        const record = office({ years: [officeYear({ awards: summary })] });
+        const step = stepOf(record, "who");
+        expect(step.amount).toEqual(
+          missing("who", "awardAmount", "office:a-99-001:2024"),
+        );
+        expect(step.note).toBe(note);
+      },
+    );
+
+    it.each([
+      { label: "there is no award summary", summary: null },
+      { label: "the award count is zero", summary: awards({ count: 0 }) },
+    ])("says the award data ends before 2026 when $label", ({ summary }) => {
+      const record = office({
+        years: [officeYear({ year: 2026, awards: summary })],
+      });
+      const step = stepOf(record, "who", 2026);
+      expect(step.amount).toEqual({
+        subject: "office:a-99-001:2026",
+        field: "who",
+        reason:
+          "The award data of the build ends in 2025, and this year is after it.",
+        whereToGet:
+          "Ask the office's Bids and Awards Committee for its list of awards for the year.",
+      });
+      expect(step.note).toBeNull();
+    });
+
+    it("finds no award, not an end of the data, in 2025", () => {
+      const record = office({ years: [officeYear({ year: 2025 })] });
+      expect(stepOf(record, "who", 2025).amount).toEqual(
+        missing("who", "noAwards", "office:a-99-001:2025"),
+      );
+    });
   });
 
   describe("what it built", () => {
@@ -602,6 +659,27 @@ describe("trailOf", () => {
       });
       expect(stepOf(record, "built").note).toBe("1 project.");
     });
+
+    it.each([
+      { count: 363, note: "363 projects." },
+      { count: 1, note: "1 project." },
+    ])(
+      "is unknown with the note $note when no project has a contract cost",
+      ({ count, note }) => {
+        const record = office({
+          hasProjects: true,
+          projectYears: [{ year: 2024, count, total: 0 }],
+        });
+        const step = stepOf(record, "built");
+        expect(step.amount).toEqual({
+          subject: "office:a-99-001:2024",
+          field: "built",
+          reason: "DPWH lists no contract cost for these projects.",
+          whereToGet: "Open the projects on the DPWH transparency portal.",
+        });
+        expect(step.note).toBe(note);
+      },
+    );
 
     it.each<{ label: string; hasProjects: boolean; key: UnknownReason }>([
       {

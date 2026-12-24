@@ -7,8 +7,7 @@ import { loadOfficeSearch } from "../data/load";
 import { type Resource, useContractorRows, useResource } from "../hooks";
 import { hrefOf, parseRoute } from "../lib/route";
 import { findRows } from "../lib/search";
-import { countOf } from "../lib/words";
-import { awardsNote } from "./SearchResults";
+import { awardsNote, countOf } from "../lib/words";
 import { ErrorNote, TextLink } from "./ui";
 
 /** How many offices, and how many contractors, the list suggests. */

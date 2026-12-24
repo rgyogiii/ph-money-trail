@@ -174,12 +174,7 @@ function projectsPart(source: Source): ContractorPart {
     const [, none] = contractorAnswer(contractor);
     return { ...part, amount: null, note: none, link: null, fact: null };
   }
-  let amount: Known<number> = {
-    subject: `contractor:${contractor.id}`,
-    field: "projects",
-    reason: "DPWH lists no contract cost for these projects.",
-    whereToGet: "Open the projects on the DPWH transparency portal.",
-  };
+  let amount: Known<number> = missing(contractor, "projects", "projectCosts");
   if (projects.total > 0) {
     amount = sumOf(
       source,
