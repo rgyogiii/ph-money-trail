@@ -199,6 +199,14 @@ describe("findOffices with the words of a name", () => {
       expect(findOffices(OFFICES, query, 10)).toEqual({ rows: [], total: 0 });
     },
   );
+
+  // Such a query is long enough but has no word, so no row may match it.
+  it.each(["--", " , . ", "..."])(
+    "finds nothing for the query '%s' of punctuation only",
+    (query: string) => {
+      expect(findOffices(AGENCIES, query, 10)).toEqual({ rows: [], total: 0 });
+    },
+  );
 });
 
 describe("findOffices with a short name", () => {
