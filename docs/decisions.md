@@ -107,17 +107,56 @@ Found by reading the files on 2026-12-24.
 2. **Tests of the pipeline.** They use invented records. The test of a SQL step loads invented rows into an in-memory DuckDB table.
 3. **Result files.** The build writes JSON bundles to `pipeline/out/`. A bundle groups many records, so the count of files stays under the 20,000 of the static host.
 4. **Routing.** The application uses the part of the address after `#`. A static host then needs no rewrite rule.
-5. **The theme test.** The plan compares `web/src/theme.css` with the orchestrator's file. That file is in another repository, which the workflow on GitHub cannot read. The test compares the SHA-256 sum of the copy with a recorded sum, and it compares the two files when both are on the computer.
+5. **The theme test.** The plan compares `web/src/theme.css` with the orchestrator's file. That file is in another repository, which the workflow on GitHub cannot read. The test compares the SHA-256 sum of `theme.css` and of `theme.js` with the recorded sum of the orchestrator's files. On 2026-12-24 the sums of both copies were equal to the sums of the orchestrator's files.
 6. **The licence.** MIT, as the plan proposes. Romar has not confirmed it (open decision 4).
 7. **The hand check of the agency names.** The build proposes each match with a method and a score. The file `pipeline/review/agency-names.csv` records each decision and who made it. A decision that Claude made is marked "claude", so a person can see which rows no person has checked.
 
+8. **The hand check of the kind of office.** PhilGEPS lists 13 provinces, cities and municipalities as national agencies. The file `pipeline/review/office-kinds.csv` sets the kind of each one, and the office page shows the method "Set by hand in the review file".
+9. **Names that read like a person's name.** Rule 3 of the plan allows no page about a person. A sole proprietor can register under a personal name, so the build replaces such a contractor name with "Name withheld: it reads like the name of a person" and gives it no page. The rule reads the form of the name only. It can withhold a company's name, and it can miss a person's name.
+10. **A flag has no page of its own.** A flag shows as a card on the page of its office or contractor and in the list of its rule. The card holds the sentence, the ordinary reasons, the notice, the records and the rule.
+11. **The project rule on the project page.** The flag lists hold the strongest flags of a rule, not all of them. The project page runs the rule "completed, not finished" on its own record in the browser, with the same function as the build.
+12. **A budget agency sums its offices.** The page of a budget agency adds the awards of the PhilGEPS offices that the build matched to it, and lists them. The page of one such office says that the budget line belongs to its agency.
+13. **The year a page opens with.** An office page opens with the newest year that has amounts of the audit report, so its first two sentences can state the assigned and the paid amount. The year picker reaches every other year.
+14. **The Budget API is asked on a click.** Volunteers run the service. The office page asks it for the budget lines only when the visitor presses the button, and it keeps the answer in the browser for the day.
+15. **The report link.** "Report a problem with this record" opens a new issue in the public repository, with the record named in the title. The plan names no address for reports.
+16. **The graph.** It draws one record and up to 12 linked records, with a line as thick as the sum. The same links follow as a list, because a drawing cannot be read by a screen reader.
+
+17. **A project and its budget line.** The two sources share no key. The build compares the title of a project with the titles of the budget lines of the public works department in the same year. A budget line whose title equals the whole project title gives a link with score 1. A budget line whose title equals the end of the project title, after a " - ", gives a link with score 0.9. If two budget lines of the year share that title, the build links none of them. The budget dataset covers 2020 to 2026, so an older project has no link. On the files of 2026-12-24 the rule links 58,243 of the 151,276 projects of 2020 to 2026: 7,562 of 2020, 8,996 of 2021, 9,046 of 2022, 9,583 of 2023, 11,197 of 2024, 11,752 of 2025 and 107 of 2026. A further 3,137 projects match a title that two or more lines share.
+18. **The same result from the same files.** The first builds picked the place and the name of an office with the most frequent value of each column on its own. That paired the region of one row with the province of another, and a tie fell differently in each run. The build now picks the most frequent pair of region and province, and a tie goes to the value that sorts first. The total of an office was a sum of binary fractions, and its last digit changed with the order in which the database added the rows. The build now adds the amounts as decimals.
+19. **HTML entities.** 108,457 rows of the PhilGEPS file write "&" in a contractor name as `&AMP;`. The cleaning writes such an entity as its plain character, in the names and the titles, and the report counts the awards it changed.
+20. **Folder layout of the application.** The application has about 40 source files. They sit in `lib/` (logic with tests), `components/` (shared parts) and `screens/` (one file for each screen). A part that only one screen uses stays in that screen's file.
+21. **Size of a file and a function.** A source file has at most 400 lines, a component file at most 250, and a function body at most 60. The long stages of the build were split into named steps to meet this.
+22. **The checks of the first rule.** `web/src/__tests__/screens.test.tsx` runs the checks of "The first rule: easy to use" on the rendered application with invented records: the count of actions to reach a page, the first two sentences, the unknowns, the order of a pattern, and the export of a case file. A check in a Chromium browser confirmed every view at 1280 px and at 640 px, with no sideways scrolling and no console error.
+
+## Review decisions
+
+Claude made each decision below from the names and the totals. No person has checked them. Each row in the review files is marked `claude`.
+
+- 1 match rejected: a public school whose name starts with the acronym of a maritime agency.
+- 19 matches set by hand: campuses, hospitals and district offices whose names do not start with the name of their agency.
+- 13 kinds of office set by hand: local governments that PhilGEPS lists as national agencies.
+
+The build writes four review files to `pipeline/out/review/`: the agency matches (6,744 rows in the first build), the offices with no match (3,188), the audit rows with no match (692) and the possible contractor pairs (3,990).
+
 ## Measurements
 
-The plan asks for these numbers. The build fills them in when it runs on the real files.
+The plan asks for these numbers. They come from the builds of 2026-12-24 on Romar's Mac.
 
 | Measurement | Value |
 |---|---|
 | Download of the PhilGEPS file (1.22 GB) | 175 seconds |
-| `bun run build:data`, time | See `pipeline/out/build-report.json` |
-| `bun run build:data`, size of the results | See `pipeline/out/build-report.json` |
-| Load time of an office page | Measured in phase 8 |
+| `bun run build:data`, time | 260 to 734 seconds over seven runs. The longer runs shared the machine with test runs. |
+| `bun run build:data`, size of the results | 2,767 files, 1.64 GB |
+| Largest result file | `awards/2024/39.json`, 2.9 MB |
+| Size by folder | awards 1.0 GB, contractors 362 MB, projects 166 MB, offices 118 MB, project lists 50 MB, search 22 MB |
+| Search files | `search/offices.json` 2.1 MB; a contractor shard is at most 1.9 MB |
+| Load of an office page | The page of the largest office reads one bundle of 612 KB. On the local server its data arrived 0.6 seconds after the page started to load. |
+| Awards read, kept | 4,903,849 read, 4,888,471 kept |
+| Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,556 contractors, 248,421 projects |
+| Awards with a withheld contractor name | 78,308 |
+| Awards with a decoded HTML entity | 71,742 |
+| Flags | 9,564: low spending 24, last-quarter rush 0 (switched off), contractor share 5,459, split awards 2,317, short notice 66, amount at budget 1,496, completed and not finished 67, many projects 135 |
+| Same result from the same files | Two builds in a row gave 2,767 files with equal SHA-256 sums and the same snapshot. Only `build-report.json` differs: it holds the run time. |
+
+The results fit the static host of the plan: 20,000 files of at most 25 MiB each.
+Cloudflare R2, a Hugging Face dataset and an IPFS copy are not needed for the size. They stay Romar's choice (open decision 7).
