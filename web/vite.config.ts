@@ -1,5 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { join, normalize, resolve } from "node:path";
+import { join, normalize, resolve, sep } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -20,8 +20,8 @@ function serveData(): Plugin {
           (request.url ?? "").split("?")[0] ?? "",
         );
         const file = normalize(join(DATA_DIR, path));
-        // A path with `..` could leave the data folder.
-        if (!file.startsWith(DATA_DIR) || !file.endsWith(".json")) {
+        // A path with `..` could leave the data folder. The separator keeps out a sibling such as `out-old`.
+        if (!file.startsWith(DATA_DIR + sep) || !file.endsWith(".json")) {
           next();
           return;
         }
