@@ -156,10 +156,23 @@ export async function readOfficeTotals(
   connection: DuckDBConnection,
 ): Promise<Array<OfficeTotals>> {
   const result: Array<OfficeTotals> = [];
+  // The name is the most frequent spelling. A tie goes to the spelling that sorts first, so every build picks the same one.
   const sql = `
-    SELECT office_key, mode(office_name) AS office_name, CAST(count(*) AS INTEGER) AS award_count,
-      CAST(coalesce(sum(amount), 0) AS DOUBLE) AS total
-    FROM awards GROUP BY office_key ORDER BY total DESC, office_key`;
+    WITH names AS (
+      SELECT office_key, office_name
+      FROM awards
+      WHERE office_name IS NOT NULL
+      GROUP BY office_key, office_name
+      QUALIFY row_number() OVER (PARTITION BY office_key ORDER BY count(*) DESC, office_name) = 1
+    ),
+    totals AS (
+      SELECT office_key, CAST(count(*) AS INTEGER) AS award_count,
+        CAST(coalesce(sum(amount), 0) AS DOUBLE) AS total
+      FROM awards GROUP BY office_key
+    )
+    SELECT totals.office_key, names.office_name, totals.award_count, totals.total
+    FROM totals LEFT JOIN names ON names.office_key = totals.office_key
+    ORDER BY totals.total DESC, totals.office_key`;
   for await (const row of streamRows(connection, sql)) {
     const key = textOf(row.office_key);
     if (key == null) continue;
