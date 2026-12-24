@@ -1,6 +1,5 @@
 import { FLAG_RULES } from "@ph-money-trail/pipeline/flags/definitions";
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
-import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
   FLAG_RULE_IDS,
   type FlagRecord,
@@ -16,21 +15,25 @@ import {
   Button,
   ErrorNote,
   Loading,
-  RecordList,
   Tag,
   TextLink,
 } from "../components/ui";
-import { loadFlagIndex, loadFlags, loadNoAwards } from "../data/load";
+import { loadFlagIndex, loadFlags } from "../data/load";
 import { useResource } from "../hooks";
 import { caseFromFlag } from "../lib/caseBuilders";
 import { hrefOf } from "../lib/route";
-import { flagsAnswer, noAwardsAnswer } from "../lib/sentences";
+import { flagsAnswer, flagsOfYearAnswer } from "../lib/sentences";
 import { countOf } from "../lib/words";
 
 /** How many patterns the list shows before "Show more". */
 const FIRST_FLAGS = 20;
 
 const ALL_YEARS = "all";
+
+/** The rules that are switched on, as the options of the rule filter. */
+const RULE_OPTIONS = FLAG_RULE_IDS.filter((id) => FLAG_RULES[id].enabled).map(
+  (id) => ({ id, title: FLAG_RULES[id].title }),
+);
 
 /** The eight rules, each with what it looks for and how many patterns it found. */
 function RuleList() {
@@ -50,7 +53,7 @@ function RuleList() {
       <Answer
         question="Which patterns do the rules look for?"
         sentences={[
-          `Eight rules read the records, and they found ${countOf(all, "pattern")}. A pattern is something to look at, not a finding: ${PATTERN_NOTICE}`,
+          `${countOf(RULE_OPTIONS.length, "rule")} read the records, and they found ${countOf(all, "pattern")}. A pattern is something to look at, not a finding: ${PATTERN_NOTICE}`,
         ]}
       />
       <ul className="space-y-3">
@@ -84,11 +87,6 @@ function RuleList() {
     </>
   );
 }
-
-/** The rules that are switched on, as the options of the rule filter. */
-const RULE_OPTIONS = FLAG_RULE_IDS.filter((id) => FLAG_RULES[id].enabled).map(
-  (id) => ({ id, title: FLAG_RULES[id].title }),
-);
 
 /** The years that the patterns carry, newest first, after the option for every year. */
 function yearOptionsOf(
@@ -156,18 +154,22 @@ function RuleFlags({ rule, meta }: { rule: FlagRuleId; meta: BuildMeta }) {
   const chosen = list.data.flags.filter(
     (flag) => year === ALL_YEARS || String(flag.year) === year,
   );
-  // With a year chosen, the count is of the loaded patterns of that year.
-  const total = year === ALL_YEARS ? list.data.total : chosen.length;
+  const held = list.data.flags.length;
+  let answer = flagsAnswer(list.data.total, Math.min(held, list.data.total));
+  if (year !== ALL_YEARS) {
+    answer = flagsAnswer(chosen.length, chosen.length);
+    // The file holds only the strongest patterns of a long list, so a count by year is a count of those.
+    if (list.data.total > held) {
+      answer = flagsOfYearAnswer(chosen.length, held, list.data.total, year);
+    }
+  }
   const shown = chosen.slice(0, limit);
   return (
     <>
       <Answer
         about={info.title}
         question="Which patterns did this rule find?"
-        sentences={[
-          flagsAnswer(total, Math.min(chosen.length, total)),
-          PATTERN_NOTICE,
-        ]}
+        sentences={[answer, PATTERN_NOTICE]}
       />
       <p className="text-sm">How the rule works: {info.definition}</p>
       <FlagFilters
@@ -210,38 +212,7 @@ export function FlagsScreen({
   /** The facts about the build. */
   meta: BuildMeta;
 }) {
-  if (rule == null) return <RuleList />;
+  // A rule that is switched off has no page of patterns: the list of rules says that it is off.
+  if (rule == null || !FLAG_RULES[rule].enabled) return <RuleList />;
   return <RuleFlags key={rule} rule={rule} meta={meta} />;
-}
-
-/** The budget agencies with no award on PhilGEPS that the build could match. */
-export function NoAwardsScreen() {
-  const rows = useResource("no-awards", loadNoAwards);
-  if (rows.status === "loading") return <Loading />;
-  if (rows.status === "error") return <ErrorNote message={rows.message} />;
-  return (
-    <>
-      <Answer
-        question="Which agencies have a budget and no award on PhilGEPS?"
-        sentences={noAwardsAnswer(rows.data.length)}
-      />
-      <RecordList
-        empty="Every agency of the budget has an award."
-        rows={rows.data.map((row) => ({
-          key: row.id,
-          href: hrefOf({ view: "office", id: `a-${row.id}`, year: null }),
-          name: row.name,
-          note: `${row.departmentName} · ${
-            row.matched
-              ? "An office on PhilGEPS matches it, with no dated award"
-              : "No office name on PhilGEPS matches it"
-          }`,
-          value:
-            row.budgetLaw == null
-              ? "? Budget unknown"
-              : formatPesos(row.budgetLaw),
-        }))}
-      />
-    </>
-  );
 }

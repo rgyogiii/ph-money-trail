@@ -782,6 +782,96 @@ describe("the sources and credits page", () => {
   });
 });
 
+/** A pattern of the contractor-share rule with its own id and year. */
+function flagOfYear(year: number, id: string): FlagRecord {
+  return { ...FLAG, id, year };
+}
+
+const THREE_FLAGS = [
+  flagOfYear(2024, "flag-1"),
+  flagOfYear(2024, "flag-2"),
+  flagOfYear(2023, "flag-3"),
+];
+
+describe("the patterns of one rule with a year picked", () => {
+  it.each([
+    {
+      list: "cut",
+      total: 5,
+      sentence:
+        "The list holds the 3 strongest of 5 patterns, and 2 of them are of 2024.",
+    },
+    { list: "whole", total: 3, sentence: "The rules found 2 patterns." },
+  ])(
+    "counts the patterns of the year when the list is $list",
+    async ({ total, sentence }) => {
+      vi.mocked(loadFlags).mockResolvedValue({ total, flags: THREE_FLAGS });
+      renderAt("#/patterns/contractor-share");
+
+      const picker = await screen.findByRole("combobox", { name: "Year" });
+      fireEvent.change(picker, { target: { value: "2024" } });
+
+      expect(screen.getByTestId("answer").textContent).toBe(
+        `${sentence} ${PATTERN_NOTICE}`,
+      );
+    },
+  );
+});
+
+describe("the list of rules", () => {
+  it("counts only the rules that are switched on", async () => {
+    renderAt("#/patterns");
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Which patterns do the rules look for?",
+    });
+
+    expect(screen.getByTestId("answer").textContent).toMatch(
+      /^7 rules read the records, and they found /,
+    );
+    expect(document.body.textContent).not.toContain("Eight rules");
+  });
+
+  it("is what the address of a switched-off rule shows", async () => {
+    renderAt("#/patterns/year-end-rush");
+    const heading = await screen.findByRole("heading", { level: 1 });
+
+    expect(heading.textContent).toBe("Which patterns do the rules look for?");
+    expect(screen.queryByText("Which patterns did this rule find?")).toBeNull();
+  });
+});
+
+describe("an office address with a year that the record does not list", () => {
+  it("says that no year of the office has the address", async () => {
+    renderAt("#/office/a-00-001/1999");
+    const heading = await screen.findByRole("heading", { level: 1 });
+
+    expect(heading.textContent).toBe("No year of this office has this address");
+  });
+});
+
+describe("the DPWH projects of a contractor", () => {
+  it("shows a project with no contract cost as unknown", async () => {
+    vi.mocked(loadContractor).mockResolvedValue({
+      ...CONTRACTOR,
+      projects: {
+        count: 1,
+        total: 0,
+        ongoing: 0,
+        largest: [{ ...PROJECT, budget: null }],
+        link: { method: "Same name after normalizing", score: 1 },
+      },
+    });
+    renderAt("#/contractor/c-0000000001");
+
+    const link = await screen.findByRole("link", {
+      name: "Construction of Example Road",
+    });
+
+    expect(link.closest("li")?.textContent).toContain("? Unknown");
+  });
+});
+
 describe("missing data", () => {
   it("says so when the facts about the build do not load", async () => {
     vi.mocked(loadMeta).mockRejectedValue(new Error("boom"));
