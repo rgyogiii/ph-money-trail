@@ -33,7 +33,7 @@ const END_OF_TITLE = 0.9;
 /**
  * A title in upper case with only letters, digits and single spaces. It compares a project with a budget line.
  * @example
- * titleKey("Lamo Br. (B01256LZ) along Dm Jct-Malasin Rd") // → "LAMO BR B01256LZ ALONG DM JCT MALASIN RD"
+ * titleKey("Sample Br. (B00000XX) along Uno Jct-Dos Rd") // → "SAMPLE BR B00000XX ALONG UNO JCT DOS RD"
  */
 export function titleKey(text: string): string {
   return text

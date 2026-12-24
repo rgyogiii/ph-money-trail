@@ -36,8 +36,8 @@ function link(
 describe("titleKey", () => {
   it.each([
     {
-      text: "Lamo Br. (B01256LZ) along Dm Jct-Malasin Rd",
-      key: "LAMO BR B01256LZ ALONG DM JCT MALASIN RD",
+      text: "Sample Br. (B00000XX) along Uno Jct-Dos Rd",
+      key: "SAMPLE BR B00000XX ALONG UNO JCT DOS RD",
     },
     { text: "  Road -- Section 2  ", key: "ROAD SECTION 2" },
     { text: "", key: "" },
