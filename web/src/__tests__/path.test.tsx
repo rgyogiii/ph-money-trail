@@ -4,6 +4,7 @@ import {
   type SourceSnapshot,
 } from "@ph-money-trail/pipeline/model/files";
 import {
+  type AwardRow,
   type ContractorRecord,
   type OfficeRecord,
   type OfficeYear,
@@ -244,6 +245,61 @@ const CONTRACTOR: ContractorRecord = {
   flags: [],
   flagCount: 0,
 };
+
+/** One award of 5 million pesos. */
+function awardRow(
+  ref: string,
+  contractorId: string | null,
+  contractorName: string | null,
+): AwardRow {
+  return [
+    ref,
+    `Supply of sample item ${ref}`,
+    contractorId,
+    contractorName,
+    5_000_000,
+    null,
+    "2024-03-01",
+    null,
+    null,
+    null,
+  ];
+}
+
+const LUNTIAN_AWARD = awardRow("9000001", LUNTIAN.id, LUNTIAN.name);
+const SAMPAGUITA_AWARD = awardRow("9000002", SAMPAGUITA.id, SAMPAGUITA.name);
+
+/** The record with these largest awards by year, and with a count of 3 awards in each year. */
+function withLargest(
+  record: OfficeRecord,
+  largestOf: (year: number) => Array<AwardRow>,
+): OfficeRecord {
+  return {
+    ...record,
+    years: record.years.map((entry) => {
+      if (entry.awards == null) return entry;
+      const largest = largestOf(entry.year);
+      return { ...entry, awards: { ...entry.awards, count: 3, largest } };
+    }),
+  };
+}
+
+/** A contractor record that lists these offices as ones that awarded to it. */
+function contractorListing(
+  ...officeIds: ReadonlyArray<string>
+): ContractorRecord {
+  return {
+    ...CONTRACTOR,
+    offices: officeIds.map((id) => ({
+      id,
+      name: `Sample office ${id}`,
+      total: 5_000_000,
+      count: 1,
+      firstYear: 2024,
+      lastYear: 2024,
+    })),
+  };
+}
 
 type Year = OverviewFile["agencies"][number]["years"][number];
 
@@ -657,6 +713,118 @@ describe("the path of a contractor page", () => {
     },
   );
 
+  it.each([
+    { when: "in the year of the address", year: 2024 },
+    { when: "in another year than the one in the address", year: 2020 },
+  ])(
+    "shows when a largest award of the office names the contractor $when",
+    async ({ year }) => {
+      vi.mocked(loadOffice).mockResolvedValue(
+        withLargest(
+          officeNaming(
+            "o-0000000022",
+            "Alpha Supply Office",
+            SECRETARY_AGENCY,
+            () => [SAMPAGUITA],
+          ),
+          (entry) =>
+            entry === year
+              ? [SAMPAGUITA_AWARD, LUNTIAN_AWARD]
+              : [SAMPAGUITA_AWARD],
+        ),
+      );
+      visit("#/contractor/c-0000000001/from/o-0000000022/2024");
+
+      expect(await crumbs()).toEqual([
+        BUDGET_2024,
+        ALPHA_2024,
+        link(SECRETARY_NAME, "#/office/a-07-001/2024"),
+        link("Alpha Supply Office", "#/office/o-0000000022/2024"),
+        here("Luntian Builders"),
+      ]);
+    },
+  );
+
+  it.each([
+    { when: "names other contractors", row: SAMPAGUITA_AWARD },
+    {
+      when: "has the contractor's name and no contractor id",
+      row: awardRow("9000003", null, LUNTIAN.name),
+    },
+  ])(
+    "is absent when the only largest award of the office $when",
+    async ({ row }) => {
+      vi.mocked(loadOffice).mockResolvedValue(
+        withLargest(
+          officeNaming(
+            "o-0000000022",
+            "Alpha Supply Office",
+            SECRETARY_AGENCY,
+            () => [SAMPAGUITA],
+          ),
+          () => [row],
+        ),
+      );
+      visit("#/contractor/c-0000000001/from/o-0000000022/2024");
+      await contractorPage();
+      await act(async () => {});
+
+      expect(queryPath()).toBeNull();
+    },
+  );
+
+  it.each([
+    {
+      office: "names other contractors only",
+      from: "o-0000000022",
+      name: "Alpha Supply Office",
+    },
+    {
+      office: "names no contractor in any year",
+      from: "o-0000000021",
+      name: "Alpha Records Office",
+    },
+  ])(
+    "shows when the contractor's record lists an office that $office",
+    async ({ from, name }) => {
+      vi.mocked(loadContractor).mockResolvedValue(
+        contractorListing("a-08-001", from),
+      );
+      visit(`#/contractor/c-0000000001/from/${from}/2024`);
+
+      expect(await crumbs()).toEqual([
+        BUDGET_2024,
+        ALPHA_2024,
+        link(SECRETARY_NAME, "#/office/a-07-001/2024"),
+        link(name, `#/office/${from}/2024`),
+        here("Luntian Builders"),
+      ]);
+    },
+  );
+
+  it("shows for an office with no agency that the contractor's record lists", async () => {
+    vi.mocked(loadContractor).mockResolvedValue(
+      contractorListing("o-0000000023"),
+    );
+    visit("#/contractor/c-0000000001/from/o-0000000023/2024");
+
+    expect(await crumbs()).toEqual([
+      link("Example Harbor Office", "#/office/o-0000000023/2024"),
+      here("Luntian Builders"),
+    ]);
+  });
+
+  it("is absent when the contractor's record lists other offices only", async () => {
+    vi.mocked(loadContractor).mockResolvedValue(
+      contractorListing("a-07-001", "o-0000000021"),
+    );
+    visit("#/contractor/c-0000000001/from/o-0000000022/2024");
+    await contractorPage();
+    await act(async () => {});
+
+    expect(queryPath()).toBeNull();
+  });
+
   it("is absent from the page when the overview does not load", async () => {
     vi.mocked(loadOverview).mockRejectedValue(
       new Error("The overview did not load."),
@@ -731,6 +899,91 @@ describe("the link to a contractor in the panel of an office page", () => {
       SECRETARY_NAME,
       "Luntian Builders",
     ]);
+  });
+});
+
+/** The address that the link with this name opens, in the tab that shows. */
+function hrefInTab(name: string): string | null {
+  const panel = screen.getByRole("tabpanel");
+  return within(panel).getByRole("link", { name }).getAttribute("href");
+}
+
+describe("the contractor links in the awards tab of an office page", () => {
+  it.each([
+    { hash: "#/office/a-07-001/2024", id: "a-07-001", year: 2024 },
+    { hash: "#/office/a-07-001/2023", id: "a-07-001", year: 2023 },
+    { hash: "#/office/o-0000000007", id: "o-0000000007", year: 2024 },
+  ])(
+    "name the office and year in the largest awards of $hash",
+    async ({ hash, id, year }) => {
+      vi.mocked(loadOffice).mockResolvedValue(
+        withLargest(office(id, "Alpha Sample Office", SECRETARY_AGENCY), () => [
+          LUNTIAN_AWARD,
+          SAMPAGUITA_AWARD,
+        ]),
+      );
+      visit(hash);
+      await officePage();
+
+      expect(hrefInTab("Luntian Builders")).toBe(
+        `#/contractor/c-0000000001/from/${id}/${year}`,
+      );
+      expect(hrefInTab("Sampaguita Supply")).toBe(
+        `#/contractor/c-0000000002/from/${id}/${year}`,
+      );
+    },
+  );
+
+  it("name the office and year after all awards of the year load", async () => {
+    vi.mocked(loadOffice).mockResolvedValue(
+      withLargest(
+        office("o-0000000007", "Alpha District Office", SECRETARY_AGENCY),
+        () => [LUNTIAN_AWARD],
+      ),
+    );
+    vi.mocked(loadAwards).mockResolvedValue([
+      LUNTIAN_AWARD,
+      SAMPAGUITA_AWARD,
+      awardRow("9000004", null, null),
+    ]);
+    visit("#/office/o-0000000007/2023");
+    await officePage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show the 3 awards of 2023" }),
+    );
+    await screen.findByRole("link", { name: "Sampaguita Supply" });
+
+    expect(loadAwards).toHaveBeenCalledWith("o-0000000007", 2023);
+    expect(hrefInTab("Luntian Builders")).toBe(
+      "#/contractor/c-0000000001/from/o-0000000007/2023",
+    );
+    expect(hrefInTab("Sampaguita Supply")).toBe(
+      "#/contractor/c-0000000002/from/o-0000000007/2023",
+    );
+  });
+});
+
+describe("the links in the awards tab of a contractor page", () => {
+  it.each([
+    "#/contractor/c-0000000001",
+    "#/contractor/c-0000000001/from/a-07-001/2024",
+  ])("name no origin at %s", async (hash) => {
+    vi.mocked(loadContractor).mockResolvedValue({
+      ...CONTRACTOR,
+      largest: [
+        {
+          officeId: "a-07-001",
+          officeName: SECRETARY_NAME,
+          award: LUNTIAN_AWARD,
+        },
+      ],
+    });
+    visit(hash);
+    await contractorPage();
+
+    expect(hrefInTab(SECRETARY_NAME)).toBe("#/office/a-07-001");
+    expect(hrefInTab("Luntian Builders")).toBe("#/contractor/c-0000000001");
   });
 });
 

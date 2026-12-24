@@ -1,5 +1,8 @@
 import { type OverviewFile } from "@ph-money-trail/pipeline/model/files";
-import { type OfficeRecord } from "@ph-money-trail/pipeline/model/records";
+import {
+  type ContractorRecord,
+  type OfficeRecord,
+} from "@ph-money-trail/pipeline/model/records";
 import { loadOffice, loadOverview } from "../data/load";
 import { useResource } from "../hooks";
 import { linksToOffice, type PathLink } from "../lib/budgetPath";
@@ -76,27 +79,32 @@ function linksThrough(
   return links;
 }
 
-/** Whether an office's record names a contractor among its largest ones, in any year. */
-function namesContractor(office: OfficeRecord, contractorId: string): boolean {
-  return office.years.some(
-    ({ awards }) =>
-      awards?.top.some((share) => share.id === contractorId) === true,
-  );
+/**
+ * Whether the records join an office and a contractor, in any year. The contractor's record names up to 300 offices
+ * of PhilGEPS and no budget agency. An agency's record names its largest contractors and awards.
+ */
+function areJoined(
+  office: OfficeRecord,
+  contractor: ContractorRecord,
+): boolean {
+  if (contractor.offices.some((item) => item.id === office.id)) return true;
+  for (const { awards } of office.years) {
+    if (awards == null) continue;
+    if (awards.top.some((share) => share.id === contractor.id)) return true;
+    if (awards.largest.some((row) => row[2] === contractor.id)) return true;
+  }
+  return false;
 }
 
 /**
  * The path of a contractor page that a visitor opened from an office page.
- * Anyone can write an address with any office in it. The path shows only if the office's record names the contractor.
+ * Anyone can write an address with any office in it. The path shows only if the records join the two.
  */
 export function ContractorPath({
-  id,
-  name,
+  contractor,
   origin,
 }: {
-  /** The contractor's id. */
-  id: string;
-  /** The contractor's name. */
-  name: string;
+  contractor: ContractorRecord;
   origin: RouteOrigin;
 }) {
   const overview = useResource("overview", loadOverview);
@@ -107,7 +115,7 @@ export function ContractorPath({
   if (overview.status === "loading" || office.status === "loading") {
     return <PathSpace />;
   }
-  if (office.data == null || !namesContractor(office.data, id)) return null;
+  if (office.data == null || !areJoined(office.data, contractor)) return null;
   const links = linksThrough(overview.data, office.data, origin);
-  return <Path links={links} current={name} />;
+  return <Path links={links} current={contractor.name} />;
 }
