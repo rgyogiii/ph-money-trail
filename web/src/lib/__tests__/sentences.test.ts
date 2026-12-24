@@ -17,6 +17,7 @@ import {
   casesAnswer,
   contractorAnswer,
   flagsAnswer,
+  flagsOfYearAnswer,
   graphAnswer,
   noAwardsAnswer,
   officeAnswer,
@@ -559,6 +560,31 @@ describe("caseAnswer", () => {
       "This case file holds 2 facts from the records, 1 open question and 0 additions of yours.",
     );
   });
+});
+
+describe("flagsOfYearAnswer", () => {
+  it.each([
+    {
+      count: 312,
+      sentence:
+        "The list holds the 2,000 strongest of 5,459 patterns, and 312 of them are of 2024.",
+    },
+    {
+      count: 1,
+      sentence:
+        "The list holds the 2,000 strongest of 5,459 patterns, and 1 of them is of 2024.",
+    },
+    {
+      count: 0,
+      sentence:
+        "The list holds the 2,000 strongest of 5,459 patterns, and none of them is of 2024.",
+    },
+  ])(
+    "states the cut list with $count patterns of the year",
+    ({ count, sentence }) => {
+      expect(flagsOfYearAnswer(count, 2000, 5459, "2024")).toBe(sentence);
+    },
+  );
 });
 
 describe("flagsAnswer", () => {

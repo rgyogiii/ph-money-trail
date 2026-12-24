@@ -199,3 +199,22 @@ export function flagsAnswer(total: number, shown: number): string {
   }
   return `${found}.`;
 }
+
+/**
+ * The first sentence of a rule's page when a year is picked and the file holds only the strongest patterns.
+ * The count is of the patterns that the file holds, so the sentence says so.
+ * @example
+ * flagsOfYearAnswer(312, 2000, 5459, "2024")
+ * // → "The list holds the 2,000 strongest of 5,459 patterns, and 312 of them are of 2024."
+ */
+export function flagsOfYearAnswer(
+  count: number,
+  held: number,
+  total: number,
+  year: string,
+): string {
+  const list = `The list holds the ${formatCount(held)} strongest of ${countOf(total, "pattern")}`;
+  if (count === 0) return `${list}, and none of them is of ${year}.`;
+  if (count === 1) return `${list}, and 1 of them is of ${year}.`;
+  return `${list}, and ${formatCount(count)} of them are of ${year}.`;
+}
