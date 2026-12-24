@@ -140,6 +140,8 @@ Five reviews read the first version before the merge. Each decision below fixes 
 28. **The export of a case file.** A text from the public files is escaped, so a name with a Markdown mark cannot add a link, an image or HTML to the export. The visitor's own words are written as typed.
 29. **A failed request.** A missing data file reads as "no such record". Any other failed request shows the error, and the next visit asks again.
 30. **Imports name the source file.** The application imports each shape and each rule from the file that defines it.
+31. **The total of the contractor-share rule.** The office total of a year holds every award with a known amount and a known date, also an award with a withheld or missing contractor name. Before, the total left those awards out, and the share of a named contractor read too high. The change took the count of these patterns from 5,472 to 5,366.
+32. **Awards with no name to show.** The summary of a year counts the awards with a withheld or missing contractor name. The answer of an office page and the step "Who got it" state that count beside the count of named contractors. Before, the page stated only the named contractors as the receivers of all the awards.
 
 Findings that stay open, each a small one: the search finds a name made only of common words under its first word only; the workflow repeats the steps of `scripts/ci.sh` instead of calling it; `scripts/ci.sh` runs no frozen install; and three text patterns repeat in two files each.
 
@@ -155,12 +157,12 @@ The build writes four review files to `pipeline/out/review/`: the agency matches
 
 ## Measurements
 
-The plan asks for these numbers. They come from the builds of 2026-12-24 on Romar's Mac.
+The plan asks for these numbers. They come from the builds of 2026-12-24 and 2026-12-25 on Romar's Mac.
 
 | Measurement | Value |
 |---|---|
 | Download of the PhilGEPS file (1.22 GB) | 175 seconds |
-| `bun run build:data`, time | 244 to 734 seconds over nine runs. The longer runs shared the machine with test runs. |
+| `bun run build:data`, time | 230 to 734 seconds over eleven runs. The longer runs shared the machine with test runs. |
 | `bun run build:data`, size of the results | 2,767 files, 1.64 GB |
 | Largest result file | `awards/2024/39.json`, 2.9 MB |
 | Size by folder | awards 1.0 GB, contractors 362 MB, projects 166 MB, offices 118 MB, project lists 50 MB, search 22 MB |
@@ -170,7 +172,7 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 on Roma
 | Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,278 contractors, 248,421 projects |
 | Awards with a withheld contractor name | 88,091 |
 | Awards with a decoded HTML entity | 71,742 |
-| Flags | 9,621: low spending 24, last-quarter rush 0 (switched off), contractor share 5,472, split awards 2,361, short notice 66, amount at budget 1,496, completed and not finished 67, many projects 135 |
+| Flags | 9,515: low spending 24, last-quarter rush 0 (switched off), contractor share 5,366, split awards 2,361, short notice 66, amount at budget 1,496, completed and not finished 67, many projects 135 |
 | Same result from the same files | Two builds in a row gave 2,767 files with equal SHA-256 sums and the same snapshot. Only `build-report.json` differs: it holds the run time. |
 
 The results fit the static host of the plan: 20,000 files of at most 25 MiB each.
