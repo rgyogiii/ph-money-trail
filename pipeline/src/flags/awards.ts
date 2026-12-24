@@ -213,8 +213,9 @@ export function splitAwards(
           strength: size - 2,
         });
       }
-      // The next group starts at the first award after this group, so no award is in two groups.
-      start = end;
+      // After a flag, the next group starts at the first award after it, so no award is in two flags.
+      // A window too small to flag gives up only its first award: a later one can start a group.
+      start = size >= SPLIT_AWARDS.minAwards ? end : start + 1;
     }
   }
   return flags;

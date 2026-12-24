@@ -292,8 +292,8 @@ describe("splitAwards", () => {
     expect(splitAwards(office, list, contractorId)).toEqual([]);
   });
 
-  it("starts the next group after the previous group, not at a later member of it", () => {
-    // Days 0, 25, 45 and 50 give the groups (0, 25) and (45, 50).
+  it("starts the next window at the next award after a window too small to flag", () => {
+    // Days 0, 25, 45 and 50: day 0 opens a window of 2 awards, and day 25 one of 3.
     const list = [
       near("2024-03-01"),
       near("2024-03-26"),
@@ -301,7 +301,38 @@ describe("splitAwards", () => {
       near("2024-04-20"),
     ];
 
-    expect(splitAwards(office, list, contractorId)).toEqual([]);
+    const flags = splitAwards(office, list, contractorId);
+
+    expect(flags).toHaveLength(1);
+    expect(flags[0]?.values).toMatchObject({
+      count: 3,
+      firstDate: "2024-03-26",
+      lastDate: "2024-04-20",
+      days: 25,
+    });
+  });
+
+  it("starts the next group after a flagged group, so no award is in two flags", () => {
+    // Days 0, 5, 10, 15, 20 and 40.
+    const group = [
+      near("2024-03-01"),
+      near("2024-03-06"),
+      near("2024-03-11"),
+      near("2024-03-16"),
+      near("2024-03-21"),
+    ];
+
+    const flags = splitAwards(
+      office,
+      [...group, near("2024-04-10")],
+      contractorId,
+    );
+
+    expect(flags.map((found) => found.id)).toEqual([
+      "split-awards:o-sample:c-luntian:2024-03-01",
+    ]);
+    expect(flags[0]?.recordCount).toBe(5);
+    expect(sortedRecords(flags[0])).toEqual(refs(group));
   });
 
   it("starts a new group at the first award outside a short group", () => {
