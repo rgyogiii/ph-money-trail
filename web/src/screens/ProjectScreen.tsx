@@ -1,9 +1,7 @@
-import { completeNotFinished } from "@ph-money-trail/pipeline/flags";
-import {
-  type BuildMeta,
-  type ProjectRecord,
-  UNKNOWN_REASONS,
-} from "@ph-money-trail/pipeline/model";
+import { completeNotFinished } from "@ph-money-trail/pipeline/flags/projects";
+import { UNKNOWN_REASONS } from "@ph-money-trail/pipeline/model/evidence";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
+import { type ProjectRecord } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
 import { caseContext, openCase } from "../caseActions";
 import { UnknownNote } from "../components/facts";

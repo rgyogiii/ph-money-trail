@@ -1,4 +1,4 @@
-import { type BuildMeta } from "@ph-money-trail/pipeline/model";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { useState } from "react";
 import { caseStore, today } from "../caseActions";
 import {

@@ -1,10 +1,10 @@
 /** The export of a case file: one Markdown text that names the source of every fact. */
+import { type SourceId } from "@ph-money-trail/pipeline/model/evidence";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import {
-  type BuildMeta,
   INDEPENDENCE_NOTICE,
   SOURCES,
-  type SourceId,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/sources";
 import { type CaseFact, type CaseFile, CONFIDENCE } from "./cases";
 
 /** The longest slug of a file name. */

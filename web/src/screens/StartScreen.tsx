@@ -1,4 +1,4 @@
-import { type BuildMeta } from "@ph-money-trail/pipeline/model";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { type FormEvent, useState } from "react";
 import { ContractorResults, OfficeResults } from "../components/SearchResults";
 import {

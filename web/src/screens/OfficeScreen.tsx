@@ -1,8 +1,6 @@
-import {
-  type BuildMeta,
-  isUnknown,
-  type OfficeRecord,
-} from "@ph-money-trail/pipeline/model";
+import { isUnknown } from "@ph-money-trail/pipeline/model/evidence";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
+import { type OfficeRecord } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
 import { caseContext, openCase, retrievedOf } from "../caseActions";
 import { BudgetLines } from "../components/BudgetLines";

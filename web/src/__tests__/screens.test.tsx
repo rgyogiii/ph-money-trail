@@ -1,13 +1,15 @@
 import {
   type BuildMeta,
-  type ContractorRecord,
   type ContractorSearchRow,
+  type OfficeSearchRow,
+  type SourceSnapshot,
+} from "@ph-money-trail/pipeline/model/files";
+import {
+  type ContractorRecord,
   type FlagRecord,
   type OfficeRecord,
-  type OfficeSearchRow,
   type ProjectRecord,
-  type SourceSnapshot,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import {
   act,
   cleanup,

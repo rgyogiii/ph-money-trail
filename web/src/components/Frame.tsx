@@ -1,4 +1,4 @@
-import { INDEPENDENCE_NOTICE } from "@ph-money-trail/pipeline/model";
+import { INDEPENDENCE_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { REPO_URL, SITE_NAME } from "../site";

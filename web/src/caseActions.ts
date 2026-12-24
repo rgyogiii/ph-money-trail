@@ -1,5 +1,5 @@
 /** The case files of this device, and the actions that the screens share. */
-import { type BuildMeta } from "@ph-money-trail/pipeline/model";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import {
   type CaseContext,
   type CaseFile,

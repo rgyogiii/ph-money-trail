@@ -3,7 +3,7 @@ import {
   matchesQuery,
   searchWords,
   shardOf,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/search";
 
 /** The shortest query that searches. One letter would match almost every name. */
 export const MIN_QUERY = 2;

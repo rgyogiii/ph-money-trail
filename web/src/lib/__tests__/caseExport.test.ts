@@ -1,8 +1,6 @@
-import {
-  type BuildMeta,
-  SOURCES,
-  type SourceId,
-} from "@ph-money-trail/pipeline/model";
+import { type SourceId } from "@ph-money-trail/pipeline/model/evidence";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
+import { SOURCES } from "@ph-money-trail/pipeline/model/sources";
 import { describe, expect, it } from "vitest";
 import { exportCase, exportFileName } from "../caseExport";
 import { type CaseFile } from "../cases";

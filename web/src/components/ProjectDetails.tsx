@@ -1,8 +1,8 @@
 import {
   formatPesos,
   formatPesosExact,
-  type ProjectRecord,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/format";
+import { type ProjectRecord } from "@ph-money-trail/pipeline/model/records";
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { Detail, NotStated, SourceNote } from "./facts";

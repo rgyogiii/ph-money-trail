@@ -1,9 +1,9 @@
 /** The parts that the pages of records share: patterns, links between records and the report link. */
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import {
-  type BuildMeta,
   type FlagRecord,
   type Link,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import { useMemo, useState } from "react";
 import { caseContext, openCase, retrievedOf } from "../caseActions";
 import { caseFromFlag } from "../lib/caseBuilders";

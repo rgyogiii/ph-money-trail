@@ -1,9 +1,7 @@
 /** The parts of a contractor's page below its answer. */
-import {
-  type BuildMeta,
-  type ContractorRecord,
-  formatPesos,
-} from "@ph-money-trail/pipeline/model";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import { type ContractorRecord } from "@ph-money-trail/pipeline/model/records";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";

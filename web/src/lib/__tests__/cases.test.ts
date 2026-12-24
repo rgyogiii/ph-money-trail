@@ -1,14 +1,19 @@
-import { describeFlag, FLAG_RULES } from "@ph-money-trail/pipeline/flags";
+import {
+  describeFlag,
+  FLAG_RULES,
+} from "@ph-money-trail/pipeline/flags/definitions";
+import {
+  type SourceId,
+  UNKNOWN_REASONS,
+  type UnknownReason,
+} from "@ph-money-trail/pipeline/model/evidence";
 import {
   type ContractorRecord,
   type FlagRecord,
   type FlagRuleId,
   type OfficeRecord,
   type ProjectRecord,
-  type SourceId,
-  UNKNOWN_REASONS,
-  type UnknownReason,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import { describe, expect, it } from "vitest";
 import {
   caseFromContractor,

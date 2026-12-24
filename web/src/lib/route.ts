@@ -1,5 +1,8 @@
 /** The screen that an address names. The hash of the address holds it, so a static host needs no rewrite rules. */
-import { FLAG_RULE_IDS, type FlagRuleId } from "@ph-money-trail/pipeline/model";
+import {
+  FLAG_RULE_IDS,
+  type FlagRuleId,
+} from "@ph-money-trail/pipeline/model/records";
 
 /** What the address points at. */
 export type Route =

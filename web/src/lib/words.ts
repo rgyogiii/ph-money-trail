@@ -1,4 +1,4 @@
-import { formatCount } from "@ph-money-trail/pipeline/model";
+import { formatCount } from "@ph-money-trail/pipeline/model/format";
 
 /**
  * Writes a count with its noun. The plural is the singular with an `s` unless one is given.

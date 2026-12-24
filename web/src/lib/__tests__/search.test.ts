@@ -1,7 +1,7 @@
 import {
   type ContractorSearchRow,
   type OfficeSearchRow,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/files";
 import { describe, expect, it } from "vitest";
 import { findRows, MIN_QUERY, pickShard } from "../search";
 

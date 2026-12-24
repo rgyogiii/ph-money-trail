@@ -3,16 +3,20 @@
  * every word against the record. No model writes a sentence.
  */
 import {
-  type ContractorRecord,
+  type PlaceRecord,
+  type ProjectOffice,
+} from "@ph-money-trail/pipeline/model/files";
+import {
   formatCount,
   formatPercent,
   formatPesos,
+} from "@ph-money-trail/pipeline/model/format";
+import {
+  type ContractorRecord,
   type OfficeRecord,
   type OfficeYear,
-  type PlaceRecord,
-  type ProjectOffice,
   type ProjectRecord,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import { countOf } from "./words";
 
 function yearOf(office: OfficeRecord, year: number): OfficeYear | null {

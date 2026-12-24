@@ -1,16 +1,18 @@
 /** The trail of one office in one year: five steps, each a fact with its source or an unknown with its reason. */
 import {
-  type AuditAmounts,
-  BUDGET_YEARS,
   type Fact,
-  formatPesos,
   type Known,
-  type OfficeRecord,
-  type OfficeYear,
   type SourceId,
   type UnknownReason,
   unknown,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/evidence";
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import {
+  type AuditAmounts,
+  BUDGET_YEARS,
+  type OfficeRecord,
+  type OfficeYear,
+} from "@ph-money-trail/pipeline/model/records";
 import { countOf } from "./words";
 
 /** The id of one step of the trail. */

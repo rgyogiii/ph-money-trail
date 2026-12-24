@@ -1,4 +1,5 @@
-import { formatPesos, OFFICE_KINDS } from "@ph-money-trail/pipeline/model";
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
 import { useState } from "react";
 import {
   ContractorResults,
