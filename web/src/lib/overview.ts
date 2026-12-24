@@ -26,11 +26,18 @@ function rowOf(agency: OverviewAgency, year: number): OverviewYear | null {
   return agency.years.find((row) => row[0] === year) ?? null;
 }
 
-/** Adds up the years of one or more agencies. Paid counts only where the assigned amount is known too. */
+/** How much of a budget may belong to agencies with no audit amounts before the paid share reads as unknown. */
+const MAX_UNAUDITED = 0.1;
+
+/**
+ * Adds up the years of one or more agencies. Paid counts only where the assigned amount is known too.
+ * Without the limit on the unaudited budget, one small agency could speak for a whole department.
+ */
 function amountsOf(
   rows: ReadonlyArray<OverviewYear>,
 ): Pick<BudgetPart, "budget" | "spent"> {
   let budget: number | null = null;
+  let unaudited = 0;
   let assignedSum = 0;
   let paidSum = 0;
   for (let i = 0, len = rows.length; i < len; i++) {
@@ -38,11 +45,16 @@ function amountsOf(
     if (row == null) continue;
     const [, budgetLaw, assigned, paid] = row;
     if (budgetLaw != null) budget = (budget ?? 0) + budgetLaw;
-    if (assigned == null || paid == null) continue;
+    if (assigned == null || paid == null) {
+      unaudited += budgetLaw ?? 0;
+      continue;
+    }
     assignedSum += assigned;
     paidSum += paid;
   }
-  return { budget, spent: assignedSum > 0 ? paidSum / assignedSum : null };
+  const isCovered = unaudited <= (budget ?? 0) * MAX_UNAUDITED;
+  const spent = isCovered && assignedSum > 0 ? paidSum / assignedSum : null;
+  return { budget, spent };
 }
 
 /** Orders parts: largest budget first, unknown budgets last, then by id. */
@@ -146,6 +158,11 @@ export function agencyParts(
     });
   }
   return parts.sort(byBudget);
+}
+
+/** The count of the parts with a budget above 0. A budget law can list an agency and give it nothing. */
+export function receivingCount(parts: ReadonlyArray<BudgetPart>): number {
+  return parts.filter((part) => (part.budget ?? 0) > 0).length;
 }
 
 /** The sum of the known budgets, or `null` when none is known. */

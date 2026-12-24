@@ -249,15 +249,21 @@ export function budgetAnswer(
 export function departmentAnswer(
   year: number,
   total: number | null,
-  parts: number,
+  /** The count of all its agencies or funds, and of those with a budget above 0. */
+  count: { all: number; receiving: number },
   isFund: boolean,
 ): Array<string> {
   let sentence = unknownBudget(year);
   if (total != null) {
-    const receivers = isFund
-      ? countOf(parts, "fund")
-      : countOf(parts, "agency", "agencies");
-    sentence = `The budget law of ${year} gives ${formatPesos(total)} to its ${receivers}.`;
+    const { all, receiving } = count;
+    const everyone = isFund
+      ? countOf(all, "fund")
+      : countOf(all, "agency", "agencies");
+    let receivers = `its ${everyone}`;
+    if (receiving > 0 && receiving < all) {
+      receivers = `${formatCount(receiving)} of its ${everyone}`;
+    }
+    sentence = `The budget law of ${year} gives ${formatPesos(total)} to ${receivers}.`;
   }
   if (!isFund) return [sentence];
   return [

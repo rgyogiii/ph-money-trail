@@ -733,9 +733,9 @@ describe("departmentAnswer", () => {
 
   it.each([
     {
-      label: "several agencies",
+      label: "agencies that all get money",
       total: 762_100_000_000,
-      parts: 8,
+      count: { all: 8, receiving: 8 },
       isFund: false,
       sentences: [
         "The budget law of 2024 gives ₱762.1 billion to its 8 agencies.",
@@ -744,14 +744,41 @@ describe("departmentAnswer", () => {
     {
       label: "one agency",
       total: 90_000_000_000,
-      parts: 1,
+      count: { all: 1, receiving: 1 },
       isFund: false,
       sentences: ["The budget law of 2024 gives ₱90 billion to its 1 agency."],
     },
     {
-      label: "several funds",
+      label: "agencies of which none has a budget above 0",
+      total: 90_000_000_000,
+      count: { all: 3, receiving: 0 },
+      isFund: false,
+      sentences: [
+        "The budget law of 2024 gives ₱90 billion to its 3 agencies.",
+      ],
+    },
+    {
+      label: "agencies of which some get money",
+      total: 198_000_000_000,
+      count: { all: 62, receiving: 48 },
+      isFund: false,
+      sentences: [
+        "The budget law of 2024 gives ₱198 billion to 48 of its 62 agencies.",
+      ],
+    },
+    {
+      label: "one agency of several that gets money",
+      total: 90_000_000_000,
+      count: { all: 3, receiving: 1 },
+      isFund: false,
+      sentences: [
+        "The budget law of 2024 gives ₱90 billion to 1 of its 3 agencies.",
+      ],
+    },
+    {
+      label: "funds that all get money",
       total: 300_000_000_000,
-      parts: 2,
+      count: { all: 2, receiving: 2 },
       isFund: true,
       sentences: [
         "The budget law of 2024 gives ₱300 billion to its 2 funds.",
@@ -761,7 +788,7 @@ describe("departmentAnswer", () => {
     {
       label: "one fund",
       total: 80_000_000_000,
-      parts: 1,
+      count: { all: 1, receiving: 1 },
       isFund: true,
       sentences: [
         "The budget law of 2024 gives ₱80 billion to its 1 fund.",
@@ -769,20 +796,30 @@ describe("departmentAnswer", () => {
       ],
     },
     {
+      label: "funds of which some get money",
+      total: 300_000_000_000,
+      count: { all: 11, receiving: 2 },
+      isFund: true,
+      sentences: [
+        "The budget law of 2024 gives ₱300 billion to 2 of its 11 funds.",
+        funds,
+      ],
+    },
+    {
       label: "agencies with no known total",
       total: null,
-      parts: 3,
+      count: { all: 3, receiving: 0 },
       isFund: false,
       sentences: [unknown],
     },
     {
       label: "funds with no known total",
       total: null,
-      parts: 2,
+      count: { all: 2, receiving: 0 },
       isFund: true,
       sentences: [unknown, funds],
     },
-  ])("describes $label", ({ total, parts, isFund, sentences }) => {
-    expect(departmentAnswer(2024, total, parts, isFund)).toEqual(sentences);
+  ])("describes $label", ({ total, count, isFund, sentences }) => {
+    expect(departmentAnswer(2024, total, count, isFund)).toEqual(sentences);
   });
 });
