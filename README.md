@@ -24,7 +24,8 @@ Read these before you use a number from this project.
 
 | Screen | Question it answers |
 |---|---|
-| Start | Where did the money of a government office go? Four ways in and one real example as a small map. The search in the header of every page suggests names. |
+| Start | Where does the national budget of a year go? A map with a box for each large department or fund, and a list of all of them. Then four ways in and one real example. The search in the header of every page suggests names. |
+| Department | Where does the budget of this department go in a year? A map and a list of its agencies. |
 | Office | Where did this office's money go in a year? A map of the five steps, with the details and the source of each one beside it. |
 | Contractor | What did this contractor receive, in which years and from which offices? A map of its record, with the details and the source of each part beside it. |
 | Graph | Which contractors or offices is this record linked to? A map with a thicker line for a larger sum, and the details and source of each link beside it. |

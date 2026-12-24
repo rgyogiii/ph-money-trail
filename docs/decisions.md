@@ -162,6 +162,11 @@ The first office page read like a report: one column of about eight screens, wit
 43. **The top of a new page.** A link to another page opens it at its top. The browser keeps the scroll position when only the hash of the address changes, so a page with loaded data opened partway down. The application marks each visit in the history of the browser, and on Back or Forward it leaves the position alone. A change of the year, of the search text or from one rule to another stays where the reader is.
 44. **One look.** Every page has the same width. Every box of content is a card: white on the grey page, or a lighter grey than the page in dark mode. Cards have one corner size and controls have a smaller one. A pattern has a white card like the rest, and only its label has the review colour. Before this, the pages had two widths, five corner sizes and cards in the colour of the page.
 45. **One search.** The search box stands in the header of every page, with the suggestions of decision 39. The start page has no second box. The box holds the words of a search page, and it is empty on every other page.
+46. **The budget at a glance.** The start page opens with the budget law of one year: three key figures, a map of the budget, and a list of every department and fund. This replaces the rule of the plan that the start page has no dashboard. The page picks the year of its example, because that year has budget, audit and award data.
+47. **The boxes of the budget map.** The area of a box follows its budget. The bar in a box shows the part of its assigned money that was paid out. A part has a box if it holds at least 2.5% of the budget, because a smaller box has no room for a name. All smaller parts share one box, which leads to the full list. If fewer than two parts qualify, the page shows the list alone. On a screen below 1,024 px it also shows the list alone.
+48. **Funds are not departments.** The budget law files two kinds of funds under the code of a department. Special purpose funds, such as pensions, stand under Congress. Automatic appropriations stand under agrarian reform. The overview shows each kind as its own group with the tag "Fund", so the budget of the department itself reads right.
+49. **The drilldown.** A click goes from the budget to a department, to an agency, to a contractor and its awards. A department with one agency opens that agency at once. A path above the title leads back up. It shows on a contractor page only if an office page led there, because a contractor can work for many offices. The address holds that office, so the path stays after a reload.
+50. **The overview file.** The build writes `overview.json` with one row for each agency and year. The start page reads this one file of 170 KB and not the 420 agency files.
 
 ## Review decisions
 
@@ -180,8 +185,8 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 and 202
 | Measurement | Value |
 |---|---|
 | Download of the PhilGEPS file (1.22 GB) | 175 seconds |
-| `bun run build:data`, time | 230 to 734 seconds over eleven runs. The longer runs shared the machine with test runs. |
-| `bun run build:data`, size of the results | 2,767 files, 1.64 GB |
+| `bun run build:data`, time | 230 to 734 seconds over twelve runs. The longer runs shared the machine with test runs. |
+| `bun run build:data`, size of the results | 2,768 files, 1.64 GB |
 | Largest result file | `awards/2024/39.json`, 2.9 MB |
 | Size by folder | awards 1.0 GB, contractors 362 MB, projects 166 MB, offices 118 MB, project lists 50 MB, search 22 MB |
 | Search files | `search/offices.json` 2.1 MB; a contractor shard is at most 1.9 MB |
@@ -191,7 +196,7 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 and 202
 | Awards with a withheld contractor name | 88,091 |
 | Awards with a decoded HTML entity | 71,742 |
 | Flags | 9,515: low spending 24, last-quarter rush 0 (switched off), contractor share 5,366, split awards 2,361, short notice 66, amount at budget 1,496, completed and not finished 67, many projects 135 |
-| Same result from the same files | Two builds in a row gave 2,767 files with equal SHA-256 sums and the same snapshot. Only `build-report.json` differs: it holds the run time. |
+| Same result from the same files | Two builds of 2026-12-24 in a row gave 2,767 files with equal SHA-256 sums and the same snapshot. Only `build-report.json` differs: it holds the run time. |
 
 The results fit the static host of the plan: 20,000 files of at most 25 MiB each.
 Cloudflare R2, a Hugging Face dataset and an IPFS copy are not needed for the size. They stay Romar's choice (open decision 7).

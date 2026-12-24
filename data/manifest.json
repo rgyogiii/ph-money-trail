@@ -1,8 +1,8 @@
 {
   "note": "The fingerprints of one run of `bun run build:data`. The results themselves are not in the repository.",
-  "snapshot": "84025af33818e392df91b14dc9ff2406cc6fc9300de51d76fedd673cffc87f86",
-  "files": 2767,
-  "bytes": 1639737154,
+  "snapshot": "5a6a4f2db3dd42ea4c38f5c2a2f2f063a842fdeaddbf7bf67d303b831a205ef7",
+  "files": 2768,
+  "bytes": 1639907612,
   "meta": {
     "built": "2026-12-24",
     "sources": {
@@ -95,6 +95,11 @@
       "files": 256,
       "bytes": 123873473,
       "fingerprint": "0e42597620c35903b94749bbc458b2dbb0a8af670d0cc7b8ecd11363b73c5c4e"
+    },
+    "overview.json": {
+      "files": 1,
+      "bytes": 170458,
+      "fingerprint": "fae95d04994f2a66071d53225252e491a601318f5429e584c6fb355328243934"
     },
     "places.json": {
       "files": 1,

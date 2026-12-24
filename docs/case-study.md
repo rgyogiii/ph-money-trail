@@ -16,7 +16,8 @@ No tool joined them into one trail for one office, in plain words, with every un
 It follows the money of one office and one year in five steps: assigned, released, spent, who got it, and what it built.
 Each step is an amount with its source, or the word "Unknown" with the reason and where to get the value.
 
-- The start page suggests offices and contractors while a person types a name, and shows the five steps of one real office as a small map.
+- The start page shows the budget law of one year as a map of boxes. A click goes from a department to an agency, to a contractor and its awards.
+- The search in the header suggests offices and contractors while a person types a name.
 - An office page answers the question in two sentences, then shows the five steps on one map. A click on a step or a contractor shows its details and source beside the map.
 - A contractor page shows what the contractor received, its years and the offices that gave it the most, on one map. A click on a year or an office shows its details and source beside the map.
 - A graph page shows the records that the awards link to one office or contractor, with a thicker line for a larger sum. A click on a record shows its details and source, and leads to the graph of that record.
@@ -39,7 +40,7 @@ Measured on 2026-12-24, on one Mac, from the files of that day.
 | DPWH projects linked to a budget line | 58,243 |
 | Patterns that the rules found | 9,515 |
 | Time of one build | 4 to 12 minutes |
-| Result files | 2,767 files, 1.64 GB, the largest 2.9 MB |
+| Result files | 2,768 files, 1.64 GB, the largest 2.9 MB |
 
 The static host that the plan names allows 20,000 files of at most 25 MiB each. The results fit.
 
