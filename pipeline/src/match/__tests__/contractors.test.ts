@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   findPossibleMatches,
-  groupContractors,
   MATCH_LIMIT,
   POSSIBLE_LIMIT,
 } from "../contractors";
@@ -39,107 +38,6 @@ describe("labelled name pairs", () => {
     } else {
       expect(score).toBeLessThan(POSSIBLE_LIMIT);
     }
-  });
-});
-
-describe("groupContractors", () => {
-  it("groups spellings with an equal key under the most frequent spelling", () => {
-    const groups = groupContractors([
-      { name: "Luntian Builders Corp.", count: 2 },
-      { name: "LUNTIAN BUILDERS CORPORATION", count: 5 },
-      { name: "Mabini Hardware", count: 1 },
-    ]);
-
-    expect(groups).toEqual([
-      {
-        key: "LUNTIAN BUILDERS CORP",
-        name: "LUNTIAN BUILDERS CORPORATION",
-        spellings: [
-          { name: "LUNTIAN BUILDERS CORPORATION", count: 5 },
-          { name: "Luntian Builders Corp.", count: 2 },
-        ],
-        count: 7,
-      },
-      {
-        key: "MABINI HARDWARE",
-        name: "Mabini Hardware",
-        spellings: [{ name: "Mabini Hardware", count: 1 }],
-        count: 1,
-      },
-    ]);
-  });
-
-  it("orders spellings with an equal count by plain string comparison of the name", () => {
-    const groups = groupContractors([
-      { name: "Luntian Builders", count: 3 },
-      { name: "LUNTIAN BUILDERS", count: 3 },
-    ]);
-
-    expect(groups).toEqual([
-      {
-        key: "LUNTIAN BUILDERS",
-        name: "LUNTIAN BUILDERS",
-        spellings: [
-          { name: "LUNTIAN BUILDERS", count: 3 },
-          { name: "Luntian Builders", count: 3 },
-        ],
-        count: 6,
-      },
-    ]);
-  });
-
-  it("sums a spelling that is given twice before it orders the spellings", () => {
-    const groups = groupContractors([
-      { name: "Luntian Builders", count: 2 },
-      { name: "LUNTIAN BUILDERS", count: 3 },
-      { name: "Luntian Builders", count: 2 },
-    ]);
-
-    expect(groups).toEqual([
-      {
-        key: "LUNTIAN BUILDERS",
-        name: "Luntian Builders",
-        spellings: [
-          { name: "Luntian Builders", count: 4 },
-          { name: "LUNTIAN BUILDERS", count: 3 },
-        ],
-        count: 7,
-      },
-    ]);
-  });
-
-  it("leaves out a spelling whose key is empty", () => {
-    const groups = groupContractors([
-      { name: "", count: 4 },
-      { name: " .. ", count: 2 },
-      { name: "Mabini Hardware", count: 1 },
-    ]);
-
-    expect(groups).toEqual([
-      {
-        key: "MABINI HARDWARE",
-        name: "Mabini Hardware",
-        spellings: [{ name: "Mabini Hardware", count: 1 }],
-        count: 1,
-      },
-    ]);
-  });
-
-  it("keeps names apart when they are alike but their keys differ", () => {
-    const groups = groupContractors([
-      { name: "MHT Construction and Supplies, Inc.", count: 9 },
-      { name: "M H T Const. & Supply", count: 1 },
-    ]);
-
-    expect(groups).toMatchObject([
-      { key: "M H T CONST AND SUPPLY", count: 1 },
-      { key: "MHT CONSTRUCTION AND SUPPLIES INC", count: 9 },
-    ]);
-    expect(groups).toHaveLength(2);
-  });
-
-  it("returns no group for an empty input", () => {
-    expect(groupContractors([])).toEqual([]);
   });
 });
 

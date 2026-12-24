@@ -1,4 +1,4 @@
-import { comparisonKey, contractorGroupKey, nameSimilarity } from "./normalize";
+import { comparisonKey, nameSimilarity } from "./normalize";
 
 /** The score that merges two spellings into one contractor. Only an equal group key reaches it. */
 export const MATCH_LIMIT = 1;
@@ -9,26 +9,6 @@ export const POSSIBLE_LIMIT = 0.85;
 /** A block of names with one first word that is larger than this is split by its first two words. */
 const MAX_BLOCK = 400;
 
-/** One spelling of a contractor's name, with the count of awards under it. */
-export interface Spelling {
-  /** The name as PhilGEPS prints it. */
-  name: string;
-  /** The count of awards under the spelling. */
-  count: number;
-}
-
-/** The spellings that the build treats as one contractor. */
-export interface ContractorGroup {
-  /** The group key that the spellings share. */
-  key: string;
-  /** The spelling with the highest count. */
-  name: string;
-  /** Every spelling, most frequent first. */
-  spellings: Array<Spelling>;
-  /** The sum of the counts. */
-  count: number;
-}
-
 /** Two contractors whose names may mean the same company. */
 export interface PossiblePair {
   /** The group key that sorts first. */
@@ -37,56 +17,6 @@ export interface PossiblePair {
   b: string;
   /** How alike the two names are. */
   score: number;
-}
-
-function bySpelling(left: Spelling, right: Spelling): number {
-  if (left.count !== right.count) return right.count - left.count;
-  if (left.name < right.name) return -1;
-  return left.name > right.name ? 1 : 0;
-}
-
-/**
- * Groups the spellings of each contractor by their group key. A spelling with an empty key is left out.
- * @example
- * groupContractors([{ name: "Luntian Builders Corp.", count: 2 }, { name: "LUNTIAN BUILDERS CORPORATION", count: 5 }])
- * // → [{ key: "LUNTIAN BUILDERS CORP", name: "LUNTIAN BUILDERS CORPORATION", count: 7, spellings: [...] }]
- */
-export function groupContractors(
-  names: ReadonlyArray<Spelling>,
-): Array<ContractorGroup> {
-  const byKey = new Map<string, Map<string, number>>();
-  for (let i = 0, len = names.length; i < len; i++) {
-    const spelling = names[i];
-    if (spelling == null) continue;
-    const key = contractorGroupKey(spelling.name);
-    if (key === "") continue;
-    let counts = byKey.get(key);
-    if (counts == null) {
-      counts = new Map();
-      byKey.set(key, counts);
-    }
-    counts.set(
-      spelling.name,
-      (counts.get(spelling.name) ?? 0) + spelling.count,
-    );
-  }
-
-  const groups: Array<ContractorGroup> = [];
-  for (const [key, counts] of byKey) {
-    const spellings: Array<Spelling> = [];
-    let count = 0;
-    for (const [name, spellingCount] of counts) {
-      spellings.push({ name, count: spellingCount });
-      count += spellingCount;
-    }
-    spellings.sort(bySpelling);
-    groups.push({ key, name: spellings[0]?.name ?? key, spellings, count });
-  }
-  groups.sort((left, right) => {
-    if (left.key < right.key) return -1;
-    return left.key > right.key ? 1 : 0;
-  });
-  return groups;
 }
 
 interface Candidate {
