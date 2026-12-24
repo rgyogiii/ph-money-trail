@@ -25,13 +25,13 @@ Read these before you use a number from this project.
 | Screen | Question it answers |
 |---|---|
 | Start | Where did the money of a government office go? A search box, four ways in and one real example. |
-| Office | Where did this office's money go in a year? The trail of five steps. |
+| Office | Where did this office's money go in a year? A map of the five steps, with the details and the source of each one beside it. |
 | Contractor | What did this contractor receive, from which offices? |
 | Project | What do the records say about this DPWH project? |
 | Place | Which offices in this province posted awards? |
 | No awards | Which agencies have a budget and no award on PhilGEPS? |
 | Patterns | Which patterns do the eight rules look for, and what did they find? |
-| Case file | What have you collected about one record? It stays in your browser, and you can export it with every source. |
+| Case file | What have you collected about one record or several? It stays in your browser, and you can export it with every source. |
 | Sources and credits | Where do the records come from, and what are their known problems? |
 
 ## What this repository holds
