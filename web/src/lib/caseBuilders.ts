@@ -28,8 +28,9 @@ import {
   type CaseQuestion,
   flagSource,
 } from "./cases";
+import { CONTRACTOR_STEPS, type ContractorPart, partOf } from "./contractorMap";
 import { hrefOf } from "./route";
-import { contractorAnswer, projectAnswer, projectsSentence } from "./sentences";
+import { projectAnswer } from "./sentences";
 import { type TrailStep, type TrailStepId, trailOf } from "./trail";
 import { countOf } from "./words";
 
@@ -246,45 +247,69 @@ export function caseFromStep(
   return officeCase(office, year, context, [fact], []);
 }
 
-/** Opens a case file from a contractor: its awards, its DPWH projects, and the two things the records never say. */
-export function caseFromContractor(
+/** A case file with some parts of a contractor's record: a known amount is a fact, an unknown one a question. */
+function contractorCase(
   contractor: ContractorRecord,
+  parts: ReadonlyArray<ContractorPart>,
+  more: ReadonlyArray<Asked>,
   context: CaseContext,
 ): CaseFile {
-  // One case file can hold several contractors, so every text names its contractor.
-  const { name, projects } = contractor;
-  const [awards] = contractorAnswer(contractor);
-  const facts: Array<CaseFact> = [
-    {
-      text: awards,
-      source: "philgeps",
-      retrieved: context.retrieved.philgeps ?? "",
-      locator: null,
-    },
-  ];
-  if (projects != null) {
-    facts.push({
-      text: projectsSentence(projects, name),
-      source: "dpwh",
-      retrieved: context.retrieved.dpwh ?? "",
-      locator: `Link: ${projects.link.method}`,
-    });
+  const { id, name } = contractor;
+  const facts: Array<CaseFact> = [];
+  const asked: Array<Asked> = [];
+  for (let i = 0, len = parts.length; i < len; i++) {
+    const part = parts[i];
+    // DPWH lists no project for most contractors, so the part has no amount to state or to ask for.
+    if (part?.amount == null) continue;
+    const { amount, fact, link } = part;
+    if (isUnknown(amount)) {
+      const { reason, whereToGet } = amount;
+      asked.push({ text: part.asked, reason, whereToGet });
+    } else if (fact != null) {
+      facts.push({
+        text: fact,
+        source: amount.source,
+        retrieved: amount.date,
+        locator: link == null ? null : `Link: ${link.method}`,
+      });
+    }
   }
   return newCase(context, {
     title: name,
     subject: {
       kind: "contractor",
-      id: contractor.id,
+      id,
       name,
-      href: hrefOf({ view: "contractor", id: contractor.id }),
+      href: hrefOf({ view: "contractor", id }),
     },
     facts,
     cautions: [],
-    questions: numbered([
-      ask(`Who owns ${name}?`, "owners"),
-      ask(`How many bidders did each award of ${name} have?`, "bidders"),
-    ]),
+    questions: numbered([...asked, ...more]),
   });
+}
+
+/** Opens a case file from a contractor: its awards, its DPWH projects, and the two things the records never say. */
+export function caseFromContractor(
+  contractor: ContractorRecord,
+  context: CaseContext,
+): CaseFile {
+  const parts: Array<ContractorPart> = [];
+  for (const id of CONTRACTOR_STEPS) {
+    const part = partOf(contractor, { kind: "step", id }, context.retrieved);
+    if (part != null) parts.push(part);
+  }
+  // One case file can hold several contractors, so every text names its contractor.
+  const text = `How many bidders did each award of ${contractor.name} have?`;
+  return contractorCase(contractor, parts, [ask(text, "bidders")], context);
+}
+
+/** Opens a case file from one part of a contractor's record: one fact, or one question for an unknown amount. */
+export function caseFromContractorPart(
+  contractor: ContractorRecord,
+  part: ContractorPart,
+  context: CaseContext,
+): CaseFile {
+  return contractorCase(contractor, [part], [], context);
 }
 
 /** Opens a case file from a DPWH project. */
