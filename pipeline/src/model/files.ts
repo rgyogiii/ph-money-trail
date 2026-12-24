@@ -101,6 +101,51 @@ export interface NoAwardsRow {
   matched: boolean;
 }
 
+/**
+ * One year of an agency in the overview: year, budget law, assigned, paid, sum of awards, count of awards.
+ * The amounts are in pesos, and `null` is unknown.
+ */
+export type OverviewYear = [
+  year: number,
+  budgetLaw: number | null,
+  assigned: number | null,
+  paid: number | null,
+  awardTotal: number,
+  awardCount: number,
+];
+
+/** One budget agency of the overview. */
+export interface OverviewAgency {
+  /** The id of the agency's record, for example `a-07-001`. */
+  id: string;
+  /** The agency's name. */
+  name: string;
+  /** The id of its group. */
+  groupId: string;
+  /** Its years with data, oldest first. */
+  years: Array<OverviewYear>;
+}
+
+/** A department, or a group of funds that the budget data files under the code of a department. */
+export interface OverviewGroup {
+  /** The code of the department, for example `07`, or the code and `-funds`. */
+  id: string;
+  /** The name that a page shows. */
+  name: string;
+  /** Whether the group holds funds and not offices. */
+  isFund: boolean;
+}
+
+/** The whole budget by group and agency, for the start screen, the department pages and the path. */
+export interface OverviewFile {
+  /** The groups, by id. */
+  groups: Array<OverviewGroup>;
+  /** The agencies, by id. */
+  agencies: Array<OverviewAgency>;
+  /** The awards of all offices in each year, also of offices that match no agency. */
+  awards: Array<[year: number, total: number, count: number]>;
+}
+
 /** One cell of the coverage table: how many offices of a kind have data for a step. */
 export interface CoverageRow {
   /** The kind of office. */

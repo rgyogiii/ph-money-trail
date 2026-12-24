@@ -32,6 +32,7 @@ import { readDecisions } from "./decisions";
 import { buildOfficeDirectory } from "./directory";
 import { createFlagBook } from "./flag-book";
 import { readKindDecisions } from "./kind-decisions";
+import { overviewOf } from "./overview";
 import { writeAgencies } from "./stage-agencies";
 import { writeContractors } from "./stage-contractors";
 import {
@@ -49,6 +50,7 @@ import {
   createTables,
   readOfficeTotals,
   readSpellings,
+  readYearTotals,
   storeOfficeAgencies,
 } from "./store";
 
@@ -278,6 +280,9 @@ export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
       contractorId,
     );
     writeSummaryFiles(context, audit.unmatched, possible, agencies.noAwards);
+    const yearTotals = await readYearTotals(connection);
+    const overview = overviewOf(agencies.records, yearTotals);
+    writeJson(outDir, "overview.json", overview);
 
     const meta = describeBuild(context, kept, projects, agencies.example);
     writeJson(outDir, "meta.json", meta);

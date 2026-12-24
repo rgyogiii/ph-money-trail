@@ -187,6 +187,28 @@ export async function readOfficeTotals(
   return result;
 }
 
+/** Reads the sum of the known amounts and the count of the awards of each year, over every office, oldest first. */
+export async function readYearTotals(
+  connection: DuckDBConnection,
+): Promise<Array<[year: number, total: number, count: number]>> {
+  const result: Array<[year: number, total: number, count: number]> = [];
+  // The sum is over decimals for the same reason as in `readOfficeTotals`.
+  const sql = `
+    SELECT year, CAST(count(*) AS INTEGER) AS award_count,
+      CAST(coalesce(sum(CAST(amount AS DECIMAL(38, 4))), 0) AS DOUBLE) AS total
+    FROM awards WHERE year IS NOT NULL GROUP BY year ORDER BY year`;
+  for await (const row of streamRows(connection, sql)) {
+    const year = numberOf(row.year);
+    if (year == null) continue;
+    result.push([
+      year,
+      numberOf(row.total) ?? 0,
+      numberOf(row.award_count) ?? 0,
+    ]);
+  }
+  return result;
+}
+
 /** Reads every spelling of every contractor with the count of awards under it. */
 export async function readSpellings(
   connection: DuckDBConnection,

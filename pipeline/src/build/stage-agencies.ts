@@ -225,7 +225,7 @@ function agencyRecord(
 
 /**
  * Writes the record of each budget agency: the budget law, the audit amounts, and the awards of its offices.
- * It returns the agencies with no award, and the example for the start screen.
+ * It returns the records, the agencies with no award, and the example for the start screen.
  */
 export async function writeAgencies(
   context: BuildContext,
@@ -233,6 +233,7 @@ export async function writeAgencies(
   projectYears: ReadonlyArray<ProjectYear>,
   contractorId: (key: string) => string,
 ): Promise<{
+  records: Array<OfficeRecord>;
   noAwards: Array<NoAwardsRow>;
   example: { officeId: string; year: number } | null;
 }> {
@@ -242,6 +243,7 @@ export async function writeAgencies(
     members: groupMembers(context),
     projectYears,
   };
+  const records: Array<OfficeRecord> = [];
   const noAwards: Array<NoAwardsRow> = [];
   let best: ExampleCandidate | null = null;
 
@@ -250,6 +252,7 @@ export async function writeAgencies(
     const agency = agencies[i];
     if (agency == null) continue;
     const record = agencyRecord(context, agency, sources);
+    records.push(record);
     const { id, name } = record;
     best = pickExample(id, record.years, best);
     context.writer.add(
@@ -275,5 +278,5 @@ export async function writeAgencies(
   }
   let example: { officeId: string; year: number } | null = null;
   if (best != null) example = { officeId: best.officeId, year: best.year };
-  return { noAwards, example };
+  return { records, noAwards, example };
 }
