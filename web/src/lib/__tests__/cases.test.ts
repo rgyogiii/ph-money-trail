@@ -1,0 +1,766 @@
+import { describeFlag, FLAG_RULES } from "@ph-money-trail/pipeline/flags";
+import {
+  type ContractorRecord,
+  type FlagRecord,
+  type FlagRuleId,
+  type OfficeRecord,
+  type ProjectRecord,
+  type SourceId,
+  UNKNOWN_REASONS,
+  type UnknownReason,
+} from "@ph-money-trail/pipeline/model";
+import { describe, expect, it } from "vitest";
+import {
+  caseFromContractor,
+  caseFromFlag,
+  caseFromOffice,
+  caseFromProject,
+} from "../caseBuilders";
+import {
+  addAddition,
+  answerQuestion,
+  type CaseContext,
+  type CaseFile,
+  type CaseResult,
+  type CaseStorage,
+  type CaseStore,
+  CONFIDENCE,
+  createCaseStore,
+  removeAddition,
+  STORAGE_KEY,
+  setNotes,
+} from "../cases";
+
+const CONTEXT: CaseContext = {
+  id: "case-1",
+  today: "2026-12-24",
+  retrieved: {
+    coa: "2026-12-01",
+    gaa: "2026-12-02",
+    philgeps: "2026-12-03",
+    dpwh: "2026-12-04",
+  },
+};
+
+/** The parts that every new case file shares. */
+const NEW_FILE = {
+  id: "case-1",
+  created: "2026-12-24",
+  updated: "2026-12-24",
+  additions: [],
+  notes: "",
+};
+
+function question(number: number, text: string, key: UnknownReason) {
+  return {
+    id: `q-${number}`,
+    text,
+    reason: UNKNOWN_REASONS[key].reason,
+    whereToGet: UNKNOWN_REASONS[key].whereToGet,
+    answer: null,
+  };
+}
+
+function flag(changes: Partial<FlagRecord> = {}): FlagRecord {
+  return {
+    id: "split-awards:o-1:c-1:2024",
+    rule: "split-awards",
+    officeId: "o-0000000001",
+    officeName: "Example District Office",
+    contractorId: "c-0123456789",
+    contractorName: "Luntian Builders",
+    year: 2024,
+    values: { count: 3, days: 12, total: 2_900_000 },
+    records: ["REF-1", "REF-2"],
+    recordCount: 2,
+    strength: 1,
+    ...changes,
+  };
+}
+
+function office(changes: Partial<OfficeRecord> = {}): OfficeRecord {
+  return {
+    id: "a-99-001",
+    name: "Department of Example Affairs",
+    kind: "national-agency",
+    kindLink: { method: "Sample method", score: 1 },
+    agency: {
+      id: "99-001",
+      name: "Department of Example Affairs",
+      departmentId: "99",
+      departmentName: "Department of Example Affairs",
+    },
+    agencyLink: null,
+    auditLink: null,
+    members: [],
+    memberCount: 0,
+    place: null,
+    hasProjects: false,
+    projectYears: [],
+    years: [],
+    undatedAwards: 0,
+    flags: [],
+    flagCount: 0,
+    ...changes,
+  };
+}
+
+function contractor(changes: Partial<ContractorRecord> = {}): ContractorRecord {
+  return {
+    id: "c-0123456789",
+    name: "Luntian Builders",
+    spellings: [{ name: "Luntian Builders", count: 42 }],
+    total: 88_500_000,
+    count: 42,
+    unknownAmount: 0,
+    years: [
+      { year: 2024, total: 1, count: 1 },
+      { year: 2019, total: 1, count: 1 },
+    ],
+    offices: [],
+    officeCount: 5,
+    largest: [],
+    possible: [],
+    partners: [],
+    projects: null,
+    flags: [],
+    flagCount: 0,
+    ...changes,
+  };
+}
+
+function project(): ProjectRecord {
+  return {
+    id: "21AB0123",
+    description: "Sample road in Example Province",
+    category: null,
+    status: "Completed",
+    budget: 9_500_000,
+    progress: 85,
+    contractorName: "Malaya Trading",
+    contractorId: null,
+    contractorLink: null,
+    office: "Example 2nd DEO",
+    region: "Region X",
+    startDate: null,
+    completionDate: null,
+    expiryDate: null,
+    year: 2021,
+    program: null,
+    fundSource: null,
+    bidders: null,
+  };
+}
+
+function caseFile(changes: Partial<CaseFile> = {}): CaseFile {
+  return {
+    id: "case-1",
+    title: "Example case",
+    created: "2026-12-01",
+    updated: "2026-12-01",
+    subject: {
+      kind: "office",
+      id: "a-99-001",
+      name: "Department of Example Affairs",
+      href: "#/office/a-99-001",
+    },
+    facts: [],
+    cautions: [],
+    questions: [
+      {
+        id: "q-1",
+        text: "Who owns Luntian Builders?",
+        reason: "Sample reason.",
+        whereToGet: "Sample place.",
+        answer: null,
+      },
+      {
+        id: "q-2",
+        text: "How many bidders did each award have?",
+        reason: "Sample reason.",
+        whereToGet: "Sample place.",
+        answer: "Two",
+      },
+    ],
+    additions: [
+      {
+        id: "add-1",
+        text: "A sample note",
+        citation: "Sample notice of award",
+        confidence: "likely",
+        added: "2026-12-01",
+      },
+    ],
+    notes: "",
+    ...changes,
+  };
+}
+
+function fileOf(result: CaseResult): CaseFile {
+  if (!result.ok) throw new Error(result.message);
+  return result.file;
+}
+
+describe("caseFromFlag", () => {
+  it("builds the case of a pattern", () => {
+    const found = flag();
+    const file: CaseFile = caseFromFlag(found, CONTEXT);
+    expect(file).toEqual({
+      ...NEW_FILE,
+      title: "Pattern: Several awards just under ₱1 million",
+      subject: {
+        kind: "flag",
+        id: "split-awards:o-1:c-1:2024",
+        name: "Example District Office",
+        href: "#/office/o-0000000001/2024",
+      },
+      facts: [
+        {
+          text: "Example District Office gave Luntian Builders 3 awards within 12 days, each just under ₱1 million, for ₱2.9 million in all.",
+          source: "philgeps",
+          retrieved: "2026-12-03",
+          locator: `Rule: ${FLAG_RULES["split-awards"].definition}`,
+        },
+        {
+          text: "The rule used 2 records: REF-1, REF-2.",
+          source: "philgeps",
+          retrieved: "2026-12-03",
+          locator: null,
+        },
+      ],
+      cautions: [
+        "This pattern does not show wrongdoing.",
+        ...FLAG_RULES["split-awards"].innocent,
+      ],
+      questions: [
+        question(1, "How many bidders did each award have?", "bidders"),
+        question(2, "Who owns Luntian Builders?", "owners"),
+      ],
+    });
+  });
+
+  it("links to the office with no year when the pattern has none", () => {
+    const file: CaseFile = caseFromFlag(flag({ year: null }), CONTEXT);
+    expect(file.subject.href).toBe("#/office/o-0000000001");
+  });
+
+  it.each([
+    {
+      label: "more records than the list",
+      recordCount: 60,
+      records: ["REF-1", "REF-2"],
+      text: "The rule used 60 records: REF-1, REF-2, and more.",
+    },
+    {
+      label: "one record",
+      recordCount: 1,
+      records: ["REF-1"],
+      text: "The rule used 1 record: REF-1.",
+    },
+  ])("lists $label", ({ recordCount, records, text }) => {
+    const file: CaseFile = caseFromFlag(
+      flag({ recordCount, records }),
+      CONTEXT,
+    );
+    expect(file.facts[1]?.text).toBe(text);
+  });
+
+  it("leaves out the record fact when the flag lists no record", () => {
+    const found = flag({ records: [] });
+    const file: CaseFile = caseFromFlag(found, CONTEXT);
+    expect(file.facts).toHaveLength(1);
+    expect(file.facts[0]?.text).toBe(describeFlag(found));
+  });
+
+  it.each<{ rule: FlagRuleId; source: SourceId; date: string }>([
+    { rule: "low-spending", source: "coa", date: "2026-12-01" },
+    { rule: "year-end-rush", source: "coa", date: "2026-12-01" },
+    { rule: "contractor-share", source: "philgeps", date: "2026-12-03" },
+    { rule: "split-awards", source: "philgeps", date: "2026-12-03" },
+    { rule: "short-notice", source: "philgeps", date: "2026-12-03" },
+    { rule: "amount-at-budget", source: "philgeps", date: "2026-12-03" },
+    { rule: "complete-not-finished", source: "dpwh", date: "2026-12-04" },
+    { rule: "many-projects", source: "dpwh", date: "2026-12-04" },
+  ])("cites $source for the rule $rule", ({ rule, source, date }) => {
+    const file: CaseFile = caseFromFlag(flag({ rule }), CONTEXT);
+    expect(
+      file.facts.map((fact: CaseFile["facts"][number]) => ({
+        source: fact.source,
+        retrieved: fact.retrieved,
+      })),
+    ).toEqual([
+      { source, retrieved: date },
+      { source, retrieved: date },
+    ]);
+  });
+
+  it("leaves the date empty when the source has no download day", () => {
+    const file: CaseFile = caseFromFlag(flag(), {
+      ...CONTEXT,
+      retrieved: {},
+    });
+    expect(file.facts[0]?.retrieved).toBe("");
+  });
+
+  const BIDDERS = ["How many bidders did each award have?", "bidders"] as const;
+  const OWNERS = ["Who owns Luntian Builders?", "owners"] as const;
+
+  it.each<{
+    rule: FlagRuleId;
+    named: boolean;
+    asked: ReadonlyArray<readonly [string, UnknownReason]>;
+  }>([
+    { rule: "contractor-share", named: true, asked: [BIDDERS, OWNERS] },
+    { rule: "split-awards", named: false, asked: [BIDDERS] },
+    { rule: "short-notice", named: false, asked: [BIDDERS] },
+    { rule: "amount-at-budget", named: true, asked: [BIDDERS, OWNERS] },
+    { rule: "amount-at-budget", named: false, asked: [BIDDERS] },
+    {
+      rule: "complete-not-finished",
+      named: true,
+      asked: [["How much has DPWH paid for the project?", "projectPaid"]],
+    },
+    {
+      rule: "many-projects",
+      named: true,
+      asked: [
+        ["How much has DPWH paid for each project?", "projectPaid"],
+        OWNERS,
+      ],
+    },
+    {
+      rule: "many-projects",
+      named: false,
+      asked: [["How much has DPWH paid for each project?", "projectPaid"]],
+    },
+    {
+      rule: "low-spending",
+      named: false,
+      asked: [["Which budget lines were not spent?", "budgetLineSpending"]],
+    },
+    {
+      rule: "year-end-rush",
+      named: false,
+      asked: [["How much did the office commit in each quarter?", "quarterly"]],
+    },
+  ])(
+    "asks the questions of $rule (contractor named: $named)",
+    ({ rule, named, asked }) => {
+      const file: CaseFile = caseFromFlag(
+        flag({ rule, contractorName: named ? "Luntian Builders" : null }),
+        CONTEXT,
+      );
+      expect(file.questions).toEqual(
+        asked.map(([text, key]: readonly [string, UnknownReason], index) =>
+          question(index + 1, text, key),
+        ),
+      );
+    },
+  );
+});
+
+describe("caseFromOffice", () => {
+  it("states each amount of the trail as a fact", () => {
+    const record = office({
+      hasProjects: true,
+      projectYears: [{ year: 2024, count: 3, total: 45_000_000 }],
+      years: [
+        {
+          year: 2024,
+          budgetLaw: null,
+          audit: {
+            assigned: 12_440_000_000,
+            released: 11_000_000_000,
+            committed: null,
+            paid: 10_076_400_000,
+            page: 424,
+            printedName: "Dept. of Example Affairs",
+          },
+          awards: {
+            total: 3_210_000_000,
+            count: 1204,
+            contractors: 310,
+            unknownAmount: 0,
+            top: [],
+            largest: [],
+          },
+        },
+      ],
+    });
+    const audit = {
+      source: "coa",
+      retrieved: "2026-12-01",
+      locator: 'Page 424 of the report, row "Dept. of Example Affairs"',
+    };
+    expect(caseFromOffice(record, 2024, CONTEXT)).toEqual({
+      ...NEW_FILE,
+      title: "Department of Example Affairs, 2024",
+      subject: {
+        kind: "office",
+        id: "a-99-001",
+        name: "Department of Example Affairs",
+        href: "#/office/a-99-001/2024",
+      },
+      facts: [
+        {
+          ...audit,
+          text: "Department of Example Affairs was assigned ₱12,440,000,000.00 in 2024.",
+        },
+        {
+          ...audit,
+          text: "₱11,000,000,000.00 was released to Department of Example Affairs in 2024.",
+        },
+        {
+          ...audit,
+          text: "Department of Example Affairs paid out ₱10,076,400,000.00 in 2024.",
+        },
+        {
+          text: "Department of Example Affairs posted awards worth ₱3,210,000,000.00 on PhilGEPS in 2024.",
+          source: "philgeps",
+          retrieved: "2026-12-03",
+          locator: null,
+        },
+        {
+          text: "DPWH lists projects with contract costs of ₱45,000,000.00 for the 2024 programme.",
+          source: "dpwh",
+          retrieved: "2026-12-04",
+          locator: null,
+        },
+      ],
+      questions: [],
+      cautions: [],
+    });
+  });
+
+  it("turns each missing amount into a question", () => {
+    const file: CaseFile = caseFromOffice(office(), 2024, CONTEXT);
+    expect(file.facts).toEqual([]);
+    expect(file.questions).toEqual([
+      question(
+        1,
+        "How much money did the budget assign to it?",
+        "auditAmounts",
+      ),
+      question(2, "How much of it was released to the office?", "auditAmounts"),
+      question(3, "How much did the office pay out?", "auditAmounts"),
+      question(4, "Who received contracts from it?", "noAwards"),
+      question(5, "What did the money build?", "projects"),
+    ]);
+  });
+
+  it("numbers the questions from one when some amounts are known", () => {
+    const record = office({
+      years: [{ year: 2024, budgetLaw: 500, audit: null, awards: null }],
+    });
+    const file: CaseFile = caseFromOffice(record, 2024, CONTEXT);
+    expect(file.facts).toEqual([
+      {
+        text: "Department of Example Affairs was assigned ₱500.00 in 2024.",
+        source: "gaa",
+        retrieved: "2026-12-02",
+        locator: null,
+      },
+    ]);
+    expect(
+      file.questions.map((item: CaseFile["questions"][number]) => item.id),
+    ).toEqual(["q-1", "q-2", "q-3", "q-4"]);
+  });
+});
+
+describe("caseFromContractor", () => {
+  const first = {
+    text: "Luntian Builders received 42 awards worth ₱88.5 million from 5 offices, from 2019 to 2024.",
+    source: "philgeps",
+    retrieved: "2026-12-03",
+    locator: null,
+  };
+  const base = {
+    ...NEW_FILE,
+    title: "Luntian Builders",
+    subject: {
+      kind: "contractor",
+      id: "c-0123456789",
+      name: "Luntian Builders",
+      href: "#/contractor/c-0123456789",
+    },
+    cautions: [],
+    questions: [
+      question(1, "Who owns Luntian Builders?", "owners"),
+      question(2, "How many bidders did each award have?", "bidders"),
+    ],
+  };
+
+  it("states only the awards when DPWH lists no project", () => {
+    expect(caseFromContractor(contractor(), CONTEXT)).toEqual({
+      ...base,
+      facts: [first],
+    });
+  });
+
+  it("adds the DPWH projects with the method of the link", () => {
+    const record = contractor({
+      projects: {
+        count: 7,
+        total: 12_000_000,
+        ongoing: 0,
+        largest: [],
+        link: { method: "Same name after normalizing", score: 1 },
+      },
+    });
+    expect(caseFromContractor(record, CONTEXT)).toEqual({
+      ...base,
+      facts: [
+        first,
+        {
+          text: "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches it.",
+          source: "dpwh",
+          retrieved: "2026-12-04",
+          locator: "Link: Same name after normalizing",
+        },
+      ],
+    });
+  });
+});
+
+describe("caseFromProject", () => {
+  it("builds the case of a DPWH project", () => {
+    const fact = {
+      source: "dpwh",
+      retrieved: "2026-12-04",
+      locator: "Contract 21AB0123",
+    };
+    expect(caseFromProject(project(), CONTEXT)).toEqual({
+      ...NEW_FILE,
+      title: "Project 21AB0123",
+      subject: {
+        kind: "project",
+        id: "21AB0123",
+        name: "Sample road in Example Province",
+        href: "#/project/21AB0123",
+      },
+      facts: [
+        {
+          ...fact,
+          text: "This DPWH project has a contract cost of ₱9.5 million, and its contractor is Malaya Trading.",
+        },
+        { ...fact, text: "DPWH marks it as Completed, with progress at 85%." },
+      ],
+      cautions: [],
+      questions: [
+        question(1, "How much has DPWH paid for the project?", "projectPaid"),
+      ],
+    });
+  });
+});
+
+describe("addAddition", () => {
+  const input = {
+    id: "add-2",
+    text: "  The office posted a second notice  ",
+    citation: "  Sample bulletin, page 2  ",
+    confidence: "confirmed",
+  } as const;
+
+  it("appends the trimmed addition to a copy", () => {
+    const file = caseFile();
+    const before = structuredClone(file);
+    const changed = fileOf(addAddition(file, input, "2026-12-24"));
+    expect(changed).toEqual({
+      ...before,
+      updated: "2026-12-24",
+      additions: [
+        ...before.additions,
+        {
+          id: "add-2",
+          text: "The office posted a second notice",
+          citation: "Sample bulletin, page 2",
+          confidence: "confirmed",
+          added: "2026-12-24",
+        },
+      ],
+    });
+    expect(file).toEqual(before);
+  });
+
+  it.each([
+    { text: "", citation: "Sample bulletin", message: "Write what you found." },
+    {
+      text: "   ",
+      citation: "Sample bulletin",
+      message: "Write what you found.",
+    },
+    { text: "", citation: "", message: "Write what you found." },
+    {
+      text: "A finding",
+      citation: "  ",
+      message: "Name the source, so a reader can check it.",
+    },
+  ])(
+    "refuses text '$text' with source '$citation'",
+    ({ text, citation, message }) => {
+      const file = caseFile();
+      const before = structuredClone(file);
+      expect(
+        addAddition(file, { ...input, text, citation }, "2026-12-24"),
+      ).toEqual({ ok: false, message });
+      expect(file).toEqual(before);
+    },
+  );
+
+  it("offers three levels of confidence", () => {
+    expect(CONFIDENCE).toEqual({
+      confirmed: "Confirmed by a document",
+      likely: "Likely, not confirmed",
+      unverified: "Not checked",
+    });
+  });
+});
+
+describe("changes to a case file", () => {
+  it.each([
+    { id: "add-1", left: 0 },
+    { id: "add-9", left: 1 },
+  ])("keeps $left additions after removing $id", ({ id, left }) => {
+    const file = caseFile();
+    const before = structuredClone(file);
+    const changed: CaseFile = removeAddition(file, id, "2026-12-24");
+    expect(changed).toEqual({
+      ...before,
+      updated: "2026-12-24",
+      additions: before.additions.slice(0, left),
+    });
+    expect(file).toEqual(before);
+  });
+
+  it.each([
+    { label: "stores a trimmed answer", answer: "  Three  ", stored: "Three" },
+    { label: "clears an empty answer", answer: "   ", stored: null },
+  ])("$label for the question", ({ answer, stored }) => {
+    const file = caseFile();
+    const before = structuredClone(file);
+    const changed: CaseFile = answerQuestion(file, "q-2", answer, "2026-12-24");
+    expect(changed.updated).toBe("2026-12-24");
+    expect(changed.questions).toEqual([
+      before.questions[0],
+      { ...before.questions[1], answer: stored },
+    ]);
+    expect(file).toEqual(before);
+  });
+
+  it("changes no question for an unknown id", () => {
+    const file = caseFile();
+    const changed: CaseFile = answerQuestion(
+      file,
+      "q-9",
+      "Three",
+      "2026-12-24",
+    );
+    expect(changed.questions).toEqual(caseFile().questions);
+  });
+
+  it("sets the notes on a copy", () => {
+    const file = caseFile();
+    const before = structuredClone(file);
+    expect(setNotes(file, "Ask next week", "2026-12-24")).toEqual({
+      ...before,
+      updated: "2026-12-24",
+      notes: "Ask next week",
+    });
+    expect(file).toEqual(before);
+  });
+});
+
+/** A storage that keeps its values in memory, in place of the browser's. */
+function memory(stored?: string): CaseStorage {
+  const values = new Map<string, string>();
+  if (stored != null) values.set("ph-money-trail.cases.v1", stored);
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+}
+
+function idsOf(store: CaseStore): Array<string> {
+  return store.list().map((file: CaseFile) => file.id);
+}
+
+describe("createCaseStore", () => {
+  it("lists nothing when the storage is empty", () => {
+    const store: CaseStore = createCaseStore(memory());
+    expect(store.list()).toEqual([]);
+    expect(store.get("case-1")).toBeNull();
+  });
+
+  it("keeps the files as one JSON array under the storage key", () => {
+    const storage = memory();
+    const store: CaseStore = createCaseStore(storage);
+    store.save(caseFile());
+    expect(STORAGE_KEY).toBe("ph-money-trail.cases.v1");
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? "null")).toEqual([
+      caseFile(),
+    ]);
+    expect(createCaseStore(storage).get("case-1")).toEqual(caseFile());
+  });
+
+  it("adds a new file and replaces one with the same id", () => {
+    const store: CaseStore = createCaseStore(memory());
+    store.save(caseFile());
+    store.save(caseFile({ id: "case-2" }));
+    store.save(caseFile({ title: "Renamed case" }));
+    expect(store.list()).toHaveLength(2);
+    expect(store.get("case-1")?.title).toBe("Renamed case");
+    expect(store.get("case-2")?.title).toBe("Example case");
+  });
+
+  it("lists the newest first and keeps the stored order for a tie", () => {
+    const store: CaseStore = createCaseStore(
+      memory(
+        JSON.stringify([
+          caseFile({ id: "old", updated: "2026-01-01" }),
+          caseFile({ id: "tie-b", updated: "2026-06-01" }),
+          caseFile({ id: "new", updated: "2026-12-01" }),
+          caseFile({ id: "tie-a", updated: "2026-06-01" }),
+        ]),
+      ),
+    );
+    expect(idsOf(store)).toEqual(["new", "tie-b", "tie-a", "old"]);
+  });
+
+  it("removes a file by id and ignores an unknown id", () => {
+    const store: CaseStore = createCaseStore(memory());
+    store.save(caseFile());
+    store.save(caseFile({ id: "case-2" }));
+    store.remove("case-9");
+    expect(idsOf(store)).toHaveLength(2);
+    store.remove("case-1");
+    expect(idsOf(store)).toEqual(["case-2"]);
+    expect(store.get("case-1")).toBeNull();
+  });
+
+  it.each(["not json", "", '{"id":"case-1"}', "null", "3"])(
+    "lists nothing for the stored text '%s'",
+    (stored: string) => {
+      expect(createCaseStore(memory(stored)).list()).toEqual([]);
+    },
+  );
+
+  it.each<{ label: string; entry: unknown }>([
+    { label: "null", entry: null },
+    { label: "a text", entry: "case" },
+    { label: "no id", entry: { ...caseFile(), id: undefined } },
+    { label: "a number as id", entry: { ...caseFile(), id: 7 } },
+    { label: "no title", entry: { ...caseFile(), title: undefined } },
+    { label: "no facts", entry: { ...caseFile(), facts: undefined } },
+    { label: "no questions", entry: { ...caseFile(), questions: "none" } },
+    { label: "no additions", entry: { ...caseFile(), additions: {} } },
+    { label: "no cautions", entry: { ...caseFile(), cautions: null } },
+  ])("skips a stored entry that is $label", ({ entry }) => {
+    const good = caseFile({ id: "good" });
+    const store: CaseStore = createCaseStore(
+      memory(JSON.stringify([entry, good])),
+    );
+    expect(store.list()).toEqual([good]);
+  });
+});
