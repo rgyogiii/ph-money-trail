@@ -1,6 +1,6 @@
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
-import { useState } from "react";
-import { caseStore, today } from "../caseActions";
+import { useEffect, useState } from "react";
+import { caseStore, setCurrentCase, today } from "../caseActions";
 import {
   type AdditionInput,
   CaseAdditions,
@@ -111,6 +111,9 @@ function deleteCase(id: string) {
 
 function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
   const [file, setFile] = useState(first);
+
+  // A pin on another page goes to the case file that the visitor looked at last.
+  useEffect(() => setCurrentCase(first.id), [first.id]);
 
   // Every change goes to the storage at once, so closing the tab loses nothing.
   function store(next: CaseFile) {

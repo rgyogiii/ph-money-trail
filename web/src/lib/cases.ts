@@ -181,6 +181,46 @@ export function answerQuestion(
   return { ...file, questions, updated: today };
 }
 
+/**
+ * Adds what the records say about another record to a case file. A sentence that the file already holds is not added
+ * again, so its source and the visitor's answer stay as they are.
+ */
+export function addRecord(
+  file: CaseFile,
+  record: CaseFile,
+  today: string,
+): CaseFile {
+  const facts = [...file.facts];
+  const factTexts = new Set(facts.map((fact) => fact.text));
+  for (const fact of record.facts) {
+    if (factTexts.has(fact.text)) continue;
+    factTexts.add(fact.text);
+    facts.push(fact);
+  }
+
+  const questions = [...file.questions];
+  const questionTexts = new Set(questions.map((question) => question.text));
+  for (const question of record.questions) {
+    if (questionTexts.has(question.text)) continue;
+    questionTexts.add(question.text);
+    // No question is ever removed from a file, so the next number is free.
+    questions.push({ ...question, id: `q-${questions.length + 1}` });
+  }
+
+  const cautions = [...new Set([...file.cautions, ...record.cautions])];
+  return { ...file, facts, questions, cautions, updated: today };
+}
+
+/** Tells whether a case file already holds every fact and every question of a record. */
+export function holdsRecord(file: CaseFile, record: CaseFile): boolean {
+  const facts = new Set(file.facts.map((fact) => fact.text));
+  const questions = new Set(file.questions.map((question) => question.text));
+  return (
+    record.facts.every((fact) => facts.has(fact.text)) &&
+    record.questions.every((question) => questions.has(question.text))
+  );
+}
+
 /** Replaces the visitor's notes. */
 export function setNotes(
   file: CaseFile,

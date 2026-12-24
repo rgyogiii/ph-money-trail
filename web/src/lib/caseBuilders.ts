@@ -7,8 +7,10 @@ import {
   FLAG_RULES,
 } from "@ph-money-trail/pipeline/flags/definitions";
 import {
+  type Fact,
   isUnknown,
   UNKNOWN_REASONS,
+  type Unknown,
   type UnknownReason,
 } from "@ph-money-trail/pipeline/model/evidence";
 import { formatPesosExact } from "@ph-money-trail/pipeline/model/format";
@@ -28,7 +30,7 @@ import {
 } from "./cases";
 import { hrefOf } from "./route";
 import { contractorAnswer, projectAnswer } from "./sentences";
-import { type TrailStepId, trailOf } from "./trail";
+import { type TrailStep, type TrailStepId, trailOf } from "./trail";
 import { countOf } from "./words";
 
 /** A question before it gets its id. */
@@ -159,6 +161,55 @@ function stepSentence(
   }
 }
 
+function stepFact(
+  step: TrailStepId,
+  office: OfficeRecord,
+  year: number,
+  amount: Fact<number>,
+): CaseFact {
+  return {
+    text: stepSentence(step, office.name, year, amount.value),
+    source: amount.source,
+    retrieved: amount.date,
+    locator: amount.locator,
+  };
+}
+
+/** One case file can ask about several offices, so the question names the office and the year. */
+function stepAsked(
+  question: string,
+  office: OfficeRecord,
+  year: number,
+  amount: Unknown,
+): Asked {
+  return {
+    text: `${office.name}, ${year}: ${question}`,
+    reason: amount.reason,
+    whereToGet: amount.whereToGet,
+  };
+}
+
+function officeCase(
+  office: OfficeRecord,
+  year: number,
+  context: CaseContext,
+  facts: Array<CaseFact>,
+  asked: ReadonlyArray<Asked>,
+): CaseFile {
+  return newCase(context, {
+    title: `${office.name}, ${year}`,
+    subject: {
+      kind: "office",
+      id: office.id,
+      name: office.name,
+      href: hrefOf({ view: "office", id: office.id, year }),
+    },
+    facts,
+    cautions: [],
+    questions: numbered(asked),
+  });
+}
+
 /** Opens a case file from an office's trail of one year: each known step is a fact, each unknown step a question. */
 export function caseFromOffice(
   office: OfficeRecord,
@@ -173,32 +224,28 @@ export function caseFromOffice(
     if (step == null) continue;
     const amount = step.amount;
     if (isUnknown(amount)) {
-      asked.push({
-        text: step.question,
-        reason: amount.reason,
-        whereToGet: amount.whereToGet,
-      });
-      continue;
+      asked.push(stepAsked(step.question, office, year, amount));
+    } else {
+      facts.push(stepFact(step.id, office, year, amount));
     }
-    facts.push({
-      text: stepSentence(step.id, office.name, year, amount.value),
-      source: amount.source,
-      retrieved: amount.date,
-      locator: amount.locator,
-    });
   }
-  return newCase(context, {
-    title: `${office.name}, ${year}`,
-    subject: {
-      kind: "office",
-      id: office.id,
-      name: office.name,
-      href: hrefOf({ view: "office", id: office.id, year }),
-    },
-    facts,
-    cautions: [],
-    questions: numbered(asked),
-  });
+  return officeCase(office, year, context, facts, asked);
+}
+
+/** Opens a case file from one step of an office's trail: one fact, or one question when the amount is unknown. */
+export function caseFromStep(
+  office: OfficeRecord,
+  year: number,
+  step: TrailStep,
+  context: CaseContext,
+): CaseFile {
+  const amount = step.amount;
+  if (isUnknown(amount)) {
+    const asked = stepAsked(step.question, office, year, amount);
+    return officeCase(office, year, context, [], [asked]);
+  }
+  const fact = stepFact(step.id, office, year, amount);
+  return officeCase(office, year, context, [fact], []);
 }
 
 /** Opens a case file from a contractor: its awards, its DPWH projects, and the two things the records never say. */

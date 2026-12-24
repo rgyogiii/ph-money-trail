@@ -1,6 +1,7 @@
 /** The case files of this device, and the actions that the screens share. */
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import {
+  addRecord,
   type CaseContext,
   type CaseFile,
   type CaseStorage,
@@ -36,8 +37,24 @@ function deviceStorage(): CaseStorage {
   };
 }
 
+/** The key of the browser storage that holds the id of the current case file. */
+const CURRENT_KEY = "ph-money-trail.current-case.v1";
+
+const storage = deviceStorage();
+
 /** The case files of this device. Nothing in them leaves the browser. */
-export const caseStore = createCaseStore(deviceStorage());
+export const caseStore = createCaseStore(storage);
+
+/** The case file that a pin goes to: the last one that was opened, made or visited. */
+export function currentCase(): CaseFile | null {
+  const id = storage.getItem(CURRENT_KEY);
+  return id == null ? null : caseStore.get(id);
+}
+
+/** Makes a case file the current one. */
+export function setCurrentCase(id: string) {
+  storage.setItem(CURRENT_KEY, id);
+}
 
 /** Today in the visitor's time zone, as `YYYY-MM-DD`. */
 export function today(): string {
@@ -69,5 +86,15 @@ export function caseContext(meta: BuildMeta): CaseContext {
 /** Stores a new case file and opens its screen. */
 export function openCase(file: CaseFile) {
   caseStore.save(file);
+  setCurrentCase(file.id);
   window.location.hash = hrefOf({ view: "case", id: file.id });
+}
+
+/** Adds a record to the current case file, or stores the record as a new case file when there is none. */
+export function pinRecord(record: CaseFile): CaseFile {
+  const target = currentCase();
+  const file = target == null ? record : addRecord(target, record, today());
+  caseStore.save(file);
+  setCurrentCase(file.id);
+  return file;
 }
