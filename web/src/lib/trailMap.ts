@@ -1,9 +1,6 @@
 /** What the map of an office's trail draws: how the amounts of one year compare. */
 import { isUnknown } from "@ph-money-trail/pipeline/model/evidence";
-import {
-  type AwardSummary,
-  type ContractorShare,
-} from "@ph-money-trail/pipeline/model/records";
+import { type ContractorShare } from "@ph-money-trail/pipeline/model/records";
 import { type TrailStep, type TrailStepId } from "./trail";
 
 /** What the visitor picked on the map. The details panel shows it. */
@@ -66,8 +63,13 @@ export function barLength(share: number): string {
   return `${Math.max(share * 100, MIN_BAR)}%`;
 }
 
-/** The share of a year's awards that the listed contractors hold together, or `null` when there is nothing to share. */
-export function topShareOf(awards: AwardSummary): number | null {
+/** The share of a sum that its listed parts hold together, or `null` when there is nothing to share. */
+export function topShareOf(awards: {
+  /** The parts that the page lists. */
+  top: ReadonlyArray<{ total: number }>;
+  /** The whole sum in pesos. */
+  total: number;
+}): number | null {
   if (awards.top.length === 0 || awards.total <= 0) return null;
   let sum = 0;
   for (let i = 0, len = awards.top.length; i < len; i++) {

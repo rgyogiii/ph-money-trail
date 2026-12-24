@@ -66,7 +66,7 @@ export function DetailsPanel({
 }
 
 /** The title of what the panel shows, with a small line above it that says what kind of thing it is. */
-function PanelTitle({ about, title }: { about: string; title: string }) {
+export function PanelTitle({ about, title }: { about: string; title: string }) {
   return (
     <div>
       <p className="text-sm font-medium text-muted">{about}</p>
@@ -189,10 +189,14 @@ export function ContractorDetails({
     <>
       <PanelTitle about="Contractor" title={share.name} />
       <div>
-        <p className="text-3xl font-semibold">{formatPesos(share.total)}</p>
+        {/* A sum of 0 means that no award has an amount. */}
+        <p className="text-3xl font-semibold">
+          {share.total > 0 ? formatPesos(share.total) : "? Unknown"}
+        </p>
         <p className="text-sm text-muted">
           From this office in {entry.year}, in {countOf(share.count, "award")}.
           {total > 0 &&
+            share.total > 0 &&
             ` That is ${formatPercent(share.total / total)} of the value of the year's awards.`}
         </p>
       </div>

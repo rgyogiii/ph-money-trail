@@ -359,10 +359,6 @@ describe("the search form in the header", () => {
   });
 
   it.each([
-    {
-      hash: "#/contractor/c-0000000001",
-      heading: /./,
-    },
     { hash: "#/sources", heading: "Where do the records come from?" },
     { hash: "#/cases", heading: /./ },
   ])("is not on $hash", async ({ hash, heading }) => {
@@ -1363,5 +1359,58 @@ describe("the panel at a new selection", () => {
     fireEvent.click(to());
 
     expect(panel().scrollTop).toBe(0);
+  });
+});
+
+describe("a contractor with no amount from this office", () => {
+  const SHARE = /That is .* of the value of the year's awards\./;
+
+  /** Opens an office whose year has one contractor with a sum and one without. */
+  async function openWithZeroSum() {
+    vi.mocked(loadOffice).mockResolvedValue({
+      ...AGENCY_OFFICE,
+      years: AGENCY_OFFICE.years.map((entry) =>
+        entry.awards == null
+          ? entry
+          : {
+              ...entry,
+              awards: {
+                ...entry.awards,
+                total: 24_000_000,
+                top: [BUGHAW, { ...LUNTIAN, total: 0 }],
+              },
+            },
+      ),
+    });
+    await openPage(AGENCY_PAGE);
+  }
+
+  it("shows the sum as unknown in the list and in the panel", async () => {
+    await openWithZeroSum();
+    const button = contractorButton("Luntian Builders");
+    expect(button.textContent).toContain("? Unknown");
+    expect(button.textContent).not.toContain("₱0");
+
+    fireEvent.click(button);
+    await within(panel()).findByText(CONTRACTOR_SENTENCE);
+
+    expect(panel().textContent).toContain("? Unknown");
+    expect(panel().textContent).not.toContain("₱0");
+    expect(panel().textContent).not.toMatch(SHARE);
+  });
+
+  it("keeps the sum and the share of a contractor with a sum", async () => {
+    await openWithZeroSum();
+    expect(contractorButton("Bughaw Trading").textContent).toContain(
+      "₱12 million",
+    );
+
+    fireEvent.click(contractorButton("Bughaw Trading"));
+    await act(async () => {});
+
+    expect(panel().textContent).toContain("₱12 million");
+    expect(panel().textContent).toContain(
+      "That is 50% of the value of the year's awards.",
+    );
   });
 });
