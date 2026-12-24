@@ -1209,3 +1209,159 @@ describe("the status of the pin", () => {
     },
   );
 });
+
+describe("an edit on an open case page", () => {
+  const FIRST_QUESTION = "A first sample question?";
+  const first: CaseFile = {
+    ...emptyCase("case-a", "First sample case"),
+    facts: [
+      {
+        text: "A first sample fact.",
+        source: "coa",
+        retrieved: "2026-12-01",
+        locator: null,
+      },
+    ],
+    questions: [
+      {
+        id: "q-1",
+        text: FIRST_QUESTION,
+        reason: "Sample reason.",
+        whereToGet: "Sample place.",
+        answer: null,
+      },
+    ],
+  };
+
+  /** Writes to the storage what a pin from another tab writes, and fires the event that the browser then sends. */
+  function pinFromAnotherTab() {
+    const changed: CaseFile = {
+      ...first,
+      facts: [
+        ...first.facts,
+        {
+          text: "A second sample fact.",
+          source: "philgeps",
+          retrieved: "2026-12-01",
+          locator: null,
+        },
+      ],
+      questions: [
+        ...first.questions,
+        {
+          id: "q-2",
+          text: "A second sample question?",
+          reason: "Another reason.",
+          whereToGet: "Another place.",
+          answer: null,
+        },
+      ],
+    };
+    act(() => {
+      window.localStorage.setItem(CASES_KEY, JSON.stringify([changed]));
+      window.dispatchEvent(new StorageEvent("storage", { key: CASES_KEY }));
+    });
+  }
+
+  /** Renders the page of the case, then lets another tab add to the same case file. */
+  async function openCasePage() {
+    window.localStorage.setItem(CASES_KEY, JSON.stringify([first]));
+    renderAt("#/case/case-a");
+    await screen.findByRole("textbox", { name: "What you found" });
+    pinFromAnotherTab();
+  }
+
+  /** The stored case file, after checking that it keeps what the other tab added. */
+  function storedWithBothPins(): CaseFile {
+    const file = onlyCase();
+    expect(factsOf(file)).toEqual([
+      "A first sample fact.",
+      "A second sample fact.",
+    ]);
+    expect(file.questions.map((item) => item.text)).toEqual([
+      FIRST_QUESTION,
+      "A second sample question?",
+    ]);
+    return file;
+  }
+
+  it("keeps what another tab added when the visitor types a note", async () => {
+    await openCasePage();
+
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: "Your notes. The export marks them as yours.",
+      }),
+      { target: { value: "Ask next week" } },
+    );
+
+    expect(storedWithBothPins().notes).toBe("Ask next week");
+  });
+
+  it("keeps what another tab added when the visitor saves an answer", async () => {
+    await openCasePage();
+    const item = screen.getByText(FIRST_QUESTION).closest("li");
+    if (item == null) throw new Error("no item of the question");
+
+    fireEvent.change(
+      within(item).getByRole("textbox", { name: "Your answer" }),
+      { target: { value: "Three" } },
+    );
+    fireEvent.click(
+      within(item).getByRole("button", { name: "Save the answer" }),
+    );
+
+    expect(storedWithBothPins().questions[0]?.answer).toBe("Three");
+  });
+
+  it("keeps what another tab added when the visitor adds a finding", async () => {
+    await openCasePage();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "What you found" }), {
+      target: { value: "Checked the notice of award" },
+    });
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: "Its source: a document, a page or an address",
+      }),
+      { target: { value: "Notice of award, page 2" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add to the case file" }),
+    );
+
+    const { additions } = storedWithBothPins();
+    expect(additions).toHaveLength(1);
+    expect(additions[0]?.text).toBe("Checked the notice of award");
+    expect(additions[0]?.citation).toBe("Notice of award, page 2");
+  });
+});
+
+describe("the panel at a new selection", () => {
+  it.each([
+    {
+      label: "contractor",
+      from: () => contractorButton("Luntian Builders"),
+      to: () => contractorButton("Bughaw Trading"),
+    },
+    { label: "step", from: () => step("released"), to: () => step("spent") },
+  ])("starts at its top for another $label", async ({ from, to }) => {
+    vi.mocked(loadOffice).mockResolvedValue({
+      ...AGENCY_OFFICE,
+      years: AGENCY_OFFICE.years.map((entry) =>
+        entry.awards == null
+          ? entry
+          : { ...entry, awards: { ...entry.awards, top: [LUNTIAN, BUGHAW] } },
+      ),
+    });
+    await openPage(AGENCY_PAGE);
+    fireEvent.click(from());
+    await act(async () => {});
+    panel().scrollTop = 300;
+    expect(panel().scrollTop).toBe(300);
+
+    fireEvent.click(to());
+
+    expect(panel().scrollTop).toBe(0);
+  });
+});
