@@ -52,7 +52,9 @@ const requests = new Map<string, Promise<unknown>>();
 
 async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(`${import.meta.env.BASE_URL}data/${path}`);
-  if (!response.ok) return null;
+  if (response.status === 404) return null;
+  // Any other failure is not "no such record": the page shows the error, and the next visit asks again.
+  if (!response.ok) throw new Error(NO_DATA);
   const type = response.headers.get("Content-Type") ?? "";
   // A static host can answer a missing file with the page of the application.
   if (type.includes("text/html")) return null;
@@ -86,6 +88,8 @@ async function need<T>(path: string): Promise<T> {
 async function entry<T>(path: string, id: string): Promise<T | null> {
   const bundle = await read(path);
   if (bundle == null || typeof bundle !== "object") return null;
+  // The id comes from the address, and a word such as "constructor" names a member of every object.
+  if (!Object.hasOwn(bundle, id)) return null;
   const record = (bundle as Record<string, T>)[id];
   return record ?? null;
 }
