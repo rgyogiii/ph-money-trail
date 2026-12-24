@@ -5,7 +5,7 @@ import {
 } from "@ph-money-trail/pipeline/model/format";
 import { type AwardRow } from "@ph-money-trail/pipeline/model/records";
 import { useState } from "react";
-import { hrefOf } from "../lib/route";
+import { hrefOf, type RouteOrigin } from "../lib/route";
 import { countOf } from "../lib/words";
 import { UnknownNote } from "./facts";
 import { Button, TextLink } from "./ui";
@@ -37,7 +37,21 @@ function AwardDetails({ row }: { row: AwardRow }) {
   );
 }
 
-function AwardItem({ row, from }: { row: AwardRow; from: AwardOffice | null }) {
+/** The address of a contractor, with the office page that leads to it when there is one. */
+function contractorHref(id: string, origin: RouteOrigin | null): string {
+  if (origin == null) return hrefOf({ view: "contractor", id });
+  return hrefOf({ view: "contractor", id, from: origin });
+}
+
+function AwardItem({
+  row,
+  from,
+  origin,
+}: {
+  row: AwardRow;
+  from: AwardOffice | null;
+  origin: RouteOrigin | null;
+}) {
   const [, title, contractorId, contractorName, amount, , awardDate] = row;
   return (
     <li className="space-y-1 py-2 text-sm">
@@ -51,7 +65,7 @@ function AwardItem({ row, from }: { row: AwardRow; from: AwardOffice | null }) {
       </div>
       <p className="text-muted wrap-anywhere">
         {contractorId != null && contractorName != null ? (
-          <TextLink href={hrefOf({ view: "contractor", id: contractorId })}>
+          <TextLink href={contractorHref(contractorId, origin)}>
             {contractorName}
           </TextLink>
         ) : (
@@ -78,10 +92,13 @@ function AwardItem({ row, from }: { row: AwardRow; from: AwardOffice | null }) {
 export function AwardList({
   rows,
   office = null,
+  origin = null,
 }: {
   rows: ReadonlyArray<AwardRow>;
   /** For the awards of several offices: the office of each row, by index. */
   office?: ReadonlyArray<AwardOffice> | null;
+  /** For the awards on an office page: that office and its year, so a contractor page can lead back to it. */
+  origin?: RouteOrigin | null;
 }) {
   const [limit, setLimit] = useState<number>(STEPS.first);
   if (rows.length === 0) {
@@ -92,7 +109,12 @@ export function AwardList({
     <div className="space-y-3">
       <ul className="card divide-y divide-line px-4 py-1">
         {shown.map((row, index) => (
-          <AwardItem key={row[0]} row={row} from={office?.[index] ?? null} />
+          <AwardItem
+            key={row[0]}
+            row={row}
+            from={office?.[index] ?? null}
+            origin={origin}
+          />
         ))}
       </ul>
       {rows.length > shown.length && (

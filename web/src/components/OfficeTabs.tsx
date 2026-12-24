@@ -24,7 +24,7 @@ function YearAwards({ officeId, year }: { officeId: string; year: number }) {
   );
   if (awards.status === "loading") return <Loading />;
   if (awards.status === "error") return <ErrorNote message={awards.message} />;
-  return <AwardList rows={awards.data} />;
+  return <AwardList rows={awards.data} origin={{ id: officeId, year }} />;
 }
 
 /** The largest awards of the year, and for a PhilGEPS office a button that shows all of them. */
@@ -49,7 +49,9 @@ function Awards({
   }
   return (
     <Section title={`The largest awards of ${year}`}>
-      {awards.largest.length > 0 && <AwardList rows={awards.largest} />}
+      {awards.largest.length > 0 && (
+        <AwardList rows={awards.largest} origin={{ id: officeId, year }} />
+      )}
       {hasFile && awards.count > awards.largest.length && (
         <Button onClick={() => setAll(true)}>
           Show the {countOf(awards.count, "award")} of {year}

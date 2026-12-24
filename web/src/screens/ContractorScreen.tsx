@@ -28,11 +28,7 @@ function ContractorPage({
   return (
     <>
       {origin != null && (
-        <ContractorPath
-          id={contractor.id}
-          name={contractor.name}
-          origin={origin}
-        />
+        <ContractorPath contractor={contractor} origin={origin} />
       )}
       <RecordHead
         about={contractor.name}
