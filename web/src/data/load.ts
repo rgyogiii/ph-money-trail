@@ -3,25 +3,27 @@
  * from the `data/` folder next to the application.
  */
 import {
-  type AwardRow,
   type BuildMeta,
-  bucketOf,
   type CleaningFile,
-  type ContractorRecord,
   type ContractorSearchRow,
   type CoverageRow,
   type FlagList,
-  type FlagRuleId,
   type NoAwardsRow,
-  type OfficeRecord,
   type OfficeSearchRow,
   type PlaceOfficeRow,
   type PlaceRecord,
   type ProjectListRow,
   type ProjectOffice,
+} from "@ph-money-trail/pipeline/model/files";
+import { bucketOf } from "@ph-money-trail/pipeline/model/ids";
+import {
+  type AwardRow,
+  type ContractorRecord,
+  type FlagRuleId,
+  type OfficeRecord,
   type ProjectRecord,
-  shardOf,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
+import { shardOf } from "@ph-money-trail/pipeline/model/search";
 
 /** The words a page shows when a result file does not load. */
 export const NO_DATA =

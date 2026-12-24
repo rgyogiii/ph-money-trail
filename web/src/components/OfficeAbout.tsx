@@ -1,9 +1,9 @@
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
-  formatPesos,
   OFFICE_KINDS,
   type OfficeRecord,
   type OfficeYear,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { Detail } from "./facts";

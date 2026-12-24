@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./model": "./src/model/index.ts",
-    "./flags": "./src/flags/index.ts",
+    "./model/*": "./src/model/*.ts",
+    "./flags/*": "./src/flags/*.ts",
     "./sources/bettergov": "./src/sources/bettergov.ts"
   },
   "scripts": {

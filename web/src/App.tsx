@@ -1,4 +1,4 @@
-import { type BuildMeta } from "@ph-money-trail/pipeline/model";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { Frame } from "./components/Frame";
 import { ErrorNote, Loading, Missing } from "./components/ui";
 import { loadMeta } from "./data/load";

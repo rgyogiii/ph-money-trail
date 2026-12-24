@@ -2,18 +2,23 @@
  * Opens a case file from a record. Every fact is a sentence from a fixed template with its source, and every value
  * that the records do not state becomes an open question.
  */
-import { describeFlag, FLAG_RULES } from "@ph-money-trail/pipeline/flags";
+import {
+  describeFlag,
+  FLAG_RULES,
+} from "@ph-money-trail/pipeline/flags/definitions";
+import {
+  isUnknown,
+  UNKNOWN_REASONS,
+  type UnknownReason,
+} from "@ph-money-trail/pipeline/model/evidence";
+import { formatPesosExact } from "@ph-money-trail/pipeline/model/format";
 import {
   type ContractorRecord,
   type FlagRecord,
-  formatPesosExact,
-  isUnknown,
   type OfficeRecord,
-  PATTERN_NOTICE,
   type ProjectRecord,
-  UNKNOWN_REASONS,
-  type UnknownReason,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
+import { PATTERN_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import {
   type CaseContext,
   type CaseFact,

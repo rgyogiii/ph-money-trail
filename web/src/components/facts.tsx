@@ -1,15 +1,17 @@
 /** How a screen shows a fact with its source, and a value that no source states. */
 import {
   type Fact,
-  formatPesos,
-  formatPesosExact,
   isUnknown,
   type Known,
-  type Link,
-  SOURCES,
   type SourceId,
   type Unknown,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/evidence";
+import {
+  formatPesos,
+  formatPesosExact,
+} from "@ph-money-trail/pipeline/model/format";
+import { type Link } from "@ph-money-trail/pipeline/model/records";
+import { SOURCES } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { OutLink, TextLink } from "./ui";

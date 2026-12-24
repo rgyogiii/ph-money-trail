@@ -1,10 +1,12 @@
 import {
   type BuildMeta,
   type CoverageRow,
-  OFFICE_KINDS,
+} from "@ph-money-trail/pipeline/model/files";
+import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
+import {
   SOURCES,
   type SourceInfo,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/sources";
 import { Answer, ErrorNote, Loading, OutLink, Section } from "../components/ui";
 import { loadCleaning, loadCoverage } from "../data/load";
 import { useResource } from "../hooks";

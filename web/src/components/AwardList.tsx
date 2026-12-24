@@ -1,9 +1,9 @@
+import { UNKNOWN_REASONS } from "@ph-money-trail/pipeline/model/evidence";
 import {
-  type AwardRow,
   formatPesos,
   formatPesosExact,
-  UNKNOWN_REASONS,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/format";
+import { type AwardRow } from "@ph-money-trail/pipeline/model/records";
 import { useState } from "react";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";

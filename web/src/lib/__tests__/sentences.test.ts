@@ -1,14 +1,16 @@
 import {
+  type PlaceRecord,
+  type ProjectOffice,
+} from "@ph-money-trail/pipeline/model/files";
+import {
   type AuditAmounts,
   type AwardSummary,
   type ContractorProjects,
   type ContractorRecord,
   type OfficeRecord,
   type OfficeYear,
-  type PlaceRecord,
-  type ProjectOffice,
   type ProjectRecord,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import { describe, expect, it } from "vitest";
 import {
   caseAnswer,

@@ -1,4 +1,4 @@
-import { formatPesos } from "@ph-money-trail/pipeline/model";
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
   type AgencyBudget,
   type CacheStore,

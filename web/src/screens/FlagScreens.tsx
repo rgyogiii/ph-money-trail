@@ -1,12 +1,12 @@
-import { FLAG_RULES } from "@ph-money-trail/pipeline/flags";
+import { FLAG_RULES } from "@ph-money-trail/pipeline/flags/definitions";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
-  type BuildMeta,
   FLAG_RULE_IDS,
   type FlagRecord,
   type FlagRuleId,
-  formatPesos,
-  PATTERN_NOTICE,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
+import { PATTERN_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { useMemo, useState } from "react";
 import { caseContext, openCase, retrievedOf } from "../caseActions";
 import { PatternCard } from "../components/PatternCard";

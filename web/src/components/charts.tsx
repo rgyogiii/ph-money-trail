@@ -1,5 +1,5 @@
 /** The charts. A screen shows one chart at most, with one sentence that says what it shows. */
-import { formatPesos } from "@ph-money-trail/pipeline/model";
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import { useMemo } from "react";
 
 /** One bar or column: a label and an amount in pesos. */

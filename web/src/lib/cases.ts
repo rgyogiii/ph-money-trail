@@ -3,7 +3,8 @@
  * open questions, and the visitor's own additions. A case file stays in the browser's storage on the visitor's
  * device and is never sent anywhere.
  */
-import { type FlagRuleId, type SourceId } from "@ph-money-trail/pipeline/model";
+import { type SourceId } from "@ph-money-trail/pipeline/model/evidence";
+import { type FlagRuleId } from "@ph-money-trail/pipeline/model/records";
 
 /** The key of the browser storage that holds every case file. */
 export const STORAGE_KEY = "ph-money-trail.cases.v1";

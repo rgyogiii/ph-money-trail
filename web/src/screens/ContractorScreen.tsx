@@ -1,8 +1,6 @@
-import {
-  type BuildMeta,
-  type ContractorRecord,
-  UNKNOWN_REASONS,
-} from "@ph-money-trail/pipeline/model";
+import { UNKNOWN_REASONS } from "@ph-money-trail/pipeline/model/evidence";
+import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
+import { type ContractorRecord } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
 import { caseContext, openCase } from "../caseActions";
 import { AwardList } from "../components/AwardList";

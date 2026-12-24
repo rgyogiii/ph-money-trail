@@ -1,8 +1,8 @@
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
-  formatPesos,
   type OfficeRecord,
   type OfficeYear,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import { useState } from "react";
 import { loadAwards } from "../data/load";
 import { useResource } from "../hooks";

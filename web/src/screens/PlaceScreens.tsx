@@ -1,10 +1,12 @@
 import {
-  formatPesos,
-  OFFICE_KINDS,
-  type OfficeKind,
   type PlaceOfficeRow,
   type PlaceRecord,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/files";
+import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import {
+  OFFICE_KINDS,
+  type OfficeKind,
+} from "@ph-money-trail/pipeline/model/records";
 import { useMemo, useState } from "react";
 import { SourceNote } from "../components/facts";
 import { Picker } from "../components/Picker";

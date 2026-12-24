@@ -1,8 +1,9 @@
-import { describeFlag, FLAG_RULES } from "@ph-money-trail/pipeline/flags";
 import {
-  type FlagRecord,
-  PATTERN_NOTICE,
-} from "@ph-money-trail/pipeline/model";
+  describeFlag,
+  FLAG_RULES,
+} from "@ph-money-trail/pipeline/flags/definitions";
+import { type FlagRecord } from "@ph-money-trail/pipeline/model/records";
+import { PATTERN_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
 import { flagSource } from "../lib/cases";
 import { hrefOf } from "../lib/route";

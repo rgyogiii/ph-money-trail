@@ -1,11 +1,13 @@
 import {
+  UNKNOWN_REASONS,
+  type UnknownReason,
+} from "@ph-money-trail/pipeline/model/evidence";
+import {
   type AuditAmounts,
   type AwardSummary,
   type OfficeRecord,
   type OfficeYear,
-  UNKNOWN_REASONS,
-  type UnknownReason,
-} from "@ph-money-trail/pipeline/model";
+} from "@ph-money-trail/pipeline/model/records";
 import { describe, expect, it } from "vitest";
 import {
   defaultYear,
