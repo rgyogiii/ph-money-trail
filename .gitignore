@@ -13,3 +13,6 @@ pipeline/out/
 
 # Tools that `bun run ci` downloads, such as gitleaks.
 .tools/
+
+# Settings of a developer's own tools.
+.claude/
