@@ -49,7 +49,7 @@ interface Stated {
   type: string | null;
 }
 
-/** Joins the attributes of the spellings of each office. The spelling with the most rows wins a field it states. */
+/** Joins the attributes of the spellings of each office. The first spelling that states a place gives the place, and the first that states a kind gives the kind. */
 function joinAttributes(
   attributes: ReadonlyArray<OfficeAttributes>,
 ): Map<string, Stated> {
@@ -58,23 +58,36 @@ function joinAttributes(
     const row = attributes[i];
     if (row == null) continue;
     const key = nameKey(row.name);
-    const entry = stated.get(key);
+    let entry = stated.get(key);
     if (entry == null) {
-      stated.set(key, {
-        region: row.region,
-        province: row.province,
-        city: row.city,
-        group: row.group,
-        type: row.type,
-      });
-      continue;
+      entry = {
+        region: null,
+        province: null,
+        city: null,
+        group: null,
+        type: null,
+      };
+      stated.set(key, entry);
     }
-    // The rows come most frequent first, so a later spelling only fills what is still empty.
-    entry.region ??= row.region;
-    entry.province ??= row.province;
-    entry.city ??= row.city;
-    entry.group ??= row.group;
-    entry.type ??= row.type;
+    // The rows come most frequent first. The place is one unit and the kind is one unit, so the region of one
+    // spelling is never paired with the province of another.
+    if (entry.region == null && entry.province == null) {
+      if (row.region != null || row.province != null) {
+        entry.region = row.region;
+        entry.province = row.province;
+        entry.city = row.city;
+      }
+    } else if (
+      entry.city == null &&
+      row.region === entry.region &&
+      row.province === entry.province
+    ) {
+      entry.city = row.city;
+    }
+    if (entry.group == null && entry.type == null) {
+      entry.group = row.group;
+      entry.type = row.type;
+    }
   }
   return stated;
 }
