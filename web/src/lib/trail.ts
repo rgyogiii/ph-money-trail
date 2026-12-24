@@ -1,0 +1,287 @@
+/** The trail of one office in one year: five steps, each a fact with its source or an unknown with its reason. */
+import {
+  type AuditAmounts,
+  BUDGET_YEARS,
+  type Fact,
+  formatPesos,
+  type Known,
+  type OfficeRecord,
+  type OfficeYear,
+  type SourceId,
+  type UnknownReason,
+  unknown,
+} from "@ph-money-trail/pipeline/model";
+import { countOf } from "./words";
+
+/** The id of one step of the trail. */
+export type TrailStepId = "assigned" | "released" | "spent" | "who" | "built";
+
+/** The five steps in their order, each with its title and the question it answers. */
+export const TRAIL_STEPS: ReadonlyArray<{
+  id: TrailStepId;
+  title: string;
+  question: string;
+}> = [
+  {
+    id: "assigned",
+    title: "Assigned",
+    question: "How much money did the budget assign to it?",
+  },
+  {
+    id: "released",
+    title: "Released",
+    question: "How much of it was released to the office?",
+  },
+  {
+    id: "spent",
+    title: "Spent",
+    question: "How much did the office pay out?",
+  },
+  {
+    id: "who",
+    title: "Who got it",
+    question: "Who received contracts from it?",
+  },
+  {
+    id: "built",
+    title: "What it built",
+    question: "What did the money build?",
+  },
+];
+
+/** One step of the trail for one office and year. */
+export interface TrailStep {
+  /** The step. */
+  id: TrailStepId;
+  /** The title of the step. */
+  title: string;
+  /** The question the step answers. */
+  question: string;
+  /** The amount of the step: a fact with its source, or an unknown with its reason. */
+  amount: Known<number>;
+  /** One more sentence about the amount, from a fixed template. */
+  note: string | null;
+}
+
+/** What a step is before it gets its title and question. */
+interface StepValue {
+  amount: Known<number>;
+  note: string | null;
+}
+
+/** The reason an office has no amount from the budget or from the audit report. */
+function missingReason(
+  office: OfficeRecord,
+  year: number,
+  step: "assigned" | "other",
+): UnknownReason {
+  if (office.agency == null) {
+    const local = office.kind === "local-government";
+    if (local || office.kind === "barangay") return "budgetNotNational";
+    return "budgetNoMatch";
+  }
+  // An office of PhilGEPS that belongs to an agency has no budget line of its own.
+  if (office.id.startsWith("o-")) return "budgetOfParent";
+  const outside = year < BUDGET_YEARS.first || year > BUDGET_YEARS.last;
+  if (step === "assigned" && outside) return "budgetYear";
+  return "auditAmounts";
+}
+
+function auditLocator(audit: AuditAmounts): string {
+  if (audit.page == null) return `Row "${audit.printedName}" of the report`;
+  return `Page ${audit.page} of the report, row "${audit.printedName}"`;
+}
+
+/**
+ * Picks the year an office page opens with: the newest year with amounts of the audit report, so the first
+ * sentences can say what the office was assigned and paid out. Without such a year it is the newest year with awards,
+ * then the newest year of the record.
+ */
+export function defaultYear(office: OfficeRecord): number | null {
+  let withAwards: number | null = null;
+  // The years of a record are newest first.
+  for (let i = 0, len = office.years.length; i < len; i++) {
+    const entry = office.years[i];
+    if (entry == null) continue;
+    if (entry.audit != null) return entry.year;
+    if (withAwards == null && entry.awards != null) withAwards = entry.year;
+  }
+  return withAwards ?? office.years[0]?.year ?? null;
+}
+
+/** What every step reads: the office, the year, and the record's entry for the year. */
+interface Trail {
+  office: OfficeRecord;
+  year: number;
+  /** The year of the record, or `null` when the record has no such year. */
+  entry: OfficeYear | null;
+  /** The subject that the facts and unknowns of the trail carry. */
+  subject: string;
+  /** The day the build downloaded each source, by source id. */
+  retrieved: Readonly<Record<string, string>>;
+}
+
+/** What a fact of the trail has besides its step and value. */
+interface FactOrigin {
+  source: SourceId;
+  kind: Fact<number>["kind"];
+  locator: string | null;
+  method: string | null;
+}
+
+function fact(
+  trail: Trail,
+  field: TrailStepId,
+  value: number,
+  origin: FactOrigin,
+): Fact<number> {
+  const date = trail.retrieved[origin.source] ?? "";
+  return { subject: trail.subject, field, value, date, ...origin };
+}
+
+/** A fact that the audit report prints: it carries the page and the row of the report. */
+function fromAudit(
+  trail: Trail,
+  field: TrailStepId,
+  audit: AuditAmounts,
+  value: number,
+): Fact<number> {
+  return fact(trail, field, value, {
+    source: "coa",
+    kind: "published",
+    locator: auditLocator(audit),
+    method: null,
+  });
+}
+
+/** A fact that the build summed from the rows of a source. */
+function derived(
+  trail: Trail,
+  field: TrailStepId,
+  value: number,
+  source: SourceId,
+  method: string,
+): Fact<number> {
+  return fact(trail, field, value, {
+    source,
+    kind: "derived",
+    locator: null,
+    method,
+  });
+}
+
+function missing(
+  trail: Trail,
+  field: TrailStepId,
+  reason: UnknownReason,
+): StepValue {
+  return { amount: unknown(trail.subject, field, reason), note: null };
+}
+
+function assigned(trail: Trail): StepValue {
+  const audit = trail.entry?.audit ?? null;
+  const budgetLaw = trail.entry?.budgetLaw ?? null;
+  // The audit report's figure comes first: it includes the changes after the budget law.
+  if (audit?.assigned != null) {
+    let note: string | null = null;
+    if (budgetLaw != null) {
+      note = `The budget law of ${trail.year} gives it ${formatPesos(budgetLaw)}.`;
+    }
+    const amount = fromAudit(trail, "assigned", audit, audit.assigned);
+    return { amount, note };
+  }
+  if (budgetLaw != null) {
+    const method = "Sum of the agency's lines in the budget law";
+    const amount = derived(trail, "assigned", budgetLaw, "gaa", method);
+    return { amount, note: null };
+  }
+  const reason = missingReason(trail.office, trail.year, "assigned");
+  return missing(trail, "assigned", reason);
+}
+
+function released(trail: Trail): StepValue {
+  const audit = trail.entry?.audit ?? null;
+  if (audit?.released != null) {
+    const amount = fromAudit(trail, "released", audit, audit.released);
+    return { amount, note: null };
+  }
+  const reason = missingReason(trail.office, trail.year, "other");
+  return missing(trail, "released", reason);
+}
+
+function spent(trail: Trail): StepValue {
+  const audit = trail.entry?.audit ?? null;
+  if (audit?.paid == null) {
+    const reason = missingReason(trail.office, trail.year, "other");
+    return missing(trail, "spent", reason);
+  }
+  let note: string | null = null;
+  if (audit.committed != null) {
+    note = `It committed ${formatPesos(audit.committed)}, which is the value of the contracts and orders it signed.`;
+  }
+  return { amount: fromAudit(trail, "spent", audit, audit.paid), note };
+}
+
+function who(trail: Trail): StepValue {
+  const awards = trail.entry?.awards ?? null;
+  if (awards == null || awards.count <= 0) {
+    return missing(trail, "who", "noAwards");
+  }
+  const method =
+    "Sum of the contract amounts of the awards with a known amount";
+  let note = `${countOf(awards.count, "award")} to ${countOf(awards.contractors, "contractor")}.`;
+  if (awards.unknownAmount === 1) {
+    note += " 1 award has no amount and is not in the sum.";
+  } else if (awards.unknownAmount > 1) {
+    note += ` ${countOf(awards.unknownAmount, "award")} have no amount and are not in the sum.`;
+  }
+  const amount = derived(trail, "who", awards.total, "philgeps", method);
+  return { amount, note };
+}
+
+function built(trail: Trail): StepValue {
+  const { office, year } = trail;
+  for (let i = 0, len = office.projectYears.length; i < len; i++) {
+    const projects = office.projectYears[i];
+    if (projects?.year !== year) continue;
+    const method =
+      "Sum of the contract costs of the DPWH projects of the year's programme";
+    return {
+      amount: derived(trail, "built", projects.total, "dpwh", method),
+      note: `${countOf(projects.count, "project")}.`,
+    };
+  }
+  const reason = office.hasProjects ? "projectsYear" : "projects";
+  return missing(trail, "built", reason);
+}
+
+/**
+ * Builds the five steps of an office's trail for one year.
+ * A step with no value in the record becomes an unknown with a fixed reason, never a zero.
+ */
+export function trailOf(
+  office: OfficeRecord,
+  year: number,
+  retrieved: Readonly<Record<string, string>>,
+): Array<TrailStep> {
+  let entry: OfficeYear | null = null;
+  for (let i = 0, len = office.years.length; i < len; i++) {
+    const candidate = office.years[i];
+    if (candidate?.year === year) entry = candidate;
+  }
+  const subject = `office:${office.id}:${year}`;
+  const trail: Trail = { office, year, entry, subject, retrieved };
+  const values: Readonly<Record<TrailStepId, StepValue>> = {
+    assigned: assigned(trail),
+    released: released(trail),
+    spent: spent(trail),
+    who: who(trail),
+    built: built(trail),
+  };
+  const steps: Array<TrailStep> = [];
+  for (let i = 0, len = TRAIL_STEPS.length; i < len; i++) {
+    const step = TRAIL_STEPS[i];
+    if (step != null) steps.push({ ...step, ...values[step.id] });
+  }
+  return steps;
+}

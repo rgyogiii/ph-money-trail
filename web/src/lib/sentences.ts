@@ -1,0 +1,197 @@
+/**
+ * The answer sentences of the screens. Each one is a fixed template filled from a record, so a reader can check
+ * every word against the record. No model writes a sentence.
+ */
+import {
+  type ContractorRecord,
+  formatCount,
+  formatPercent,
+  formatPesos,
+  type OfficeRecord,
+  type OfficeYear,
+  type PlaceRecord,
+  type ProjectOffice,
+  type ProjectRecord,
+} from "@ph-money-trail/pipeline/model";
+import { countOf } from "./words";
+
+function yearOf(office: OfficeRecord, year: number): OfficeYear | null {
+  for (let i = 0, len = office.years.length; i < len; i++) {
+    const entry = office.years[i];
+    if (entry?.year === year) return entry;
+  }
+  return null;
+}
+
+function moneySentence(
+  name: string,
+  year: number,
+  assigned: number | null,
+  paid: number | null,
+): string {
+  if (assigned != null && paid != null) {
+    const start = `In ${year}, ${name} was assigned ${formatPesos(assigned)} and paid out ${formatPesos(paid)}`;
+    // A share of nothing has no meaning, so the sentence states the two amounts only.
+    if (assigned <= 0) return `${start}.`;
+    return `${start}, ${formatPercent(paid / assigned)} of it.`;
+  }
+  if (assigned != null) {
+    return `In ${year}, ${name} was assigned ${formatPesos(assigned)}, and the amount it paid out is unknown.`;
+  }
+  if (paid != null) {
+    return `In ${year}, ${name} paid out ${formatPesos(paid)}, and the amount it was assigned is unknown.`;
+  }
+  return `The amounts that ${name} was assigned and paid out in ${year} are unknown.`;
+}
+
+/**
+ * Answers "Where did this office's money go?" in two sentences: what it was assigned and paid out, then its awards.
+ * @example
+ * officeAnswer(office, 2024)[0]
+ * // → "In 2024, Department of Example Affairs was assigned ₱12.4 billion and paid out ₱10.1 billion, 81% of it."
+ */
+export function officeAnswer(
+  office: OfficeRecord,
+  year: number,
+): [string, string] {
+  const entry = yearOf(office, year);
+  const assigned = entry?.audit?.assigned ?? entry?.budgetLaw ?? null;
+  const paid = entry?.audit?.paid ?? null;
+  const first = moneySentence(office.name, year, assigned, paid);
+
+  const awards = entry?.awards ?? null;
+  if (awards == null || awards.count === 0) {
+    return [first, `PhilGEPS holds no award from it for ${year}.`];
+  }
+  const posted = `posted ${countOf(awards.count, "award")} worth ${formatPesos(awards.total)} on PhilGEPS, to ${countOf(awards.contractors, "contractor")}.`;
+  // The awards of a budget agency are the awards of the PhilGEPS offices that belong to it.
+  if (office.id.startsWith("a-") && office.memberCount > 1) {
+    const members = formatCount(office.memberCount);
+    return [first, `The ${members} offices that belong to it ${posted}`];
+  }
+  return [first, `It ${posted}`];
+}
+
+/** Answers "Who is this contractor to the government?" in two sentences: its awards, then its DPWH projects. */
+export function contractorAnswer(
+  contractor: ContractorRecord,
+): [string, string] {
+  let firstYear: number | null = null;
+  let lastYear: number | null = null;
+  for (let i = 0, len = contractor.years.length; i < len; i++) {
+    const year = contractor.years[i]?.year;
+    if (year == null) continue;
+    if (firstYear == null || year < firstYear) firstYear = year;
+    if (lastYear == null || year > lastYear) lastYear = year;
+  }
+  const start = `${contractor.name} received ${countOf(contractor.count, "award")} worth ${formatPesos(contractor.total)} from ${countOf(contractor.officeCount, "office")}`;
+  let first = `${start}.`;
+  if (firstYear != null && lastYear != null) {
+    if (firstYear === lastYear) first = `${start} in ${firstYear}.`;
+    else first = `${start}, from ${firstYear} to ${lastYear}.`;
+  }
+
+  const projects = contractor.projects;
+  if (projects == null) {
+    return [first, "The DPWH project data lists no project under this name."];
+  }
+  return [
+    first,
+    `DPWH lists ${countOf(projects.count, "project")} with contract costs of ${formatPesos(projects.total)} under a name that matches it.`,
+  ];
+}
+
+/** Answers "What do the records say about this project?" in two sentences: cost and contractor, then status. */
+export function projectAnswer(project: ProjectRecord): [string, string] {
+  const { budget, contractorName, status, progress } = project;
+  let first =
+    "The contract cost and the contractor of this DPWH project are unknown.";
+  if (budget != null && contractorName != null) {
+    first = `This DPWH project has a contract cost of ${formatPesos(budget)}, and its contractor is ${contractorName}.`;
+  } else if (budget != null) {
+    first = `This DPWH project has a contract cost of ${formatPesos(budget)}, and DPWH names no contractor for it.`;
+  } else if (contractorName != null) {
+    first = `The contract cost of this DPWH project is unknown, and its contractor is ${contractorName}.`;
+  }
+
+  let second = "DPWH states no status and no progress for it.";
+  if (status != null && progress != null) {
+    second = `DPWH marks it as ${status}, with progress at ${progress}%.`;
+  } else if (status != null) {
+    second = `DPWH marks it as ${status} and states no progress.`;
+  } else if (progress != null) {
+    second = `DPWH states no status for it, and its progress is ${progress}%.`;
+  }
+  return [first, second];
+}
+
+/** Answers "Which offices in this place posted awards?" in one sentence. */
+export function placeAnswer(place: PlaceRecord): string {
+  return `${countOf(place.offices, "office")} in ${place.province} posted awards worth ${formatPesos(place.total)} on PhilGEPS.`;
+}
+
+/** Answers "Which agencies have a budget and no award?" in two sentences. The second says what the list does not show. */
+export function noAwardsAnswer(count: number): [string, string] {
+  const verb = count === 1 ? "has" : "have";
+  return [
+    `${countOf(count, "agency", "agencies")} of the national budget ${verb} no award on PhilGEPS that the build could match.`,
+    "A missing award does not show that an agency bought nothing: PhilGEPS does not hold every award, and a name can fail to match.",
+  ];
+}
+
+/** Answers "Which DPWH office built what?" in one sentence. */
+export function projectOfficesAnswer(
+  offices: ReadonlyArray<ProjectOffice>,
+): string {
+  let projects = 0;
+  for (let i = 0, len = offices.length; i < len; i++) {
+    projects += offices[i]?.count ?? 0;
+  }
+  return `The DPWH project data lists ${countOf(projects, "project")} under ${countOf(offices.length, "implementing office")}.`;
+}
+
+/** Answers "What did this DPWH office build?" in one sentence. */
+export function projectOfficeAnswer(office: ProjectOffice): string {
+  return `DPWH lists ${countOf(office.count, "project")} with contract costs of ${formatPesos(office.total)} under ${office.name}.`;
+}
+
+/** Says what the graph of an office or a contractor shows, in one sentence. */
+export function graphAnswer(
+  name: string,
+  kind: "office" | "contractor",
+  shown: number,
+  year: number | null,
+): string {
+  if (shown === 0) return `The records link ${name} to no other record.`;
+  if (kind === "contractor") {
+    return `The graph shows the ${countOf(shown, "office")} that gave ${name} the largest sums.`;
+  }
+  const when = year == null ? "" : ` in ${year}`;
+  return `The graph shows the ${countOf(shown, "contractor")} that received the largest sums from ${name}${when}.`;
+}
+
+/** Says how many case files the device holds, in one sentence. */
+export function casesAnswer(count: number): string {
+  if (count === 0) return "This browser holds no case file yet.";
+  const verb = count === 1 ? "is" : "are";
+  return `${countOf(count, "case file")} ${verb} stored in this browser, and nowhere else.`;
+}
+
+/** Says what one case file holds, in one sentence. */
+export function caseAnswer(
+  facts: number,
+  questions: number,
+  additions: number,
+): string {
+  return `This case file holds ${countOf(facts, "fact")} from the records, ${countOf(questions, "open question")} and ${countOf(additions, "addition")} of yours.`;
+}
+
+/** Answers "Which patterns did the rules find?" in one sentence. */
+export function flagsAnswer(total: number, shown: number): string {
+  if (total === 0) return "The rules found no pattern for this choice.";
+  const found = `The rules found ${countOf(total, "pattern")}`;
+  if (shown < total) {
+    return `${found}, and the list shows the ${formatCount(shown)} strongest.`;
+  }
+  return `${found}.`;
+}
