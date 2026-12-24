@@ -1,0 +1,82 @@
+/** The parts that the pages of records share: patterns, links between records and the report link. */
+import {
+  type BuildMeta,
+  type FlagRecord,
+  type Link,
+} from "@ph-money-trail/pipeline/model";
+import { useMemo, useState } from "react";
+import { caseContext, openCase, retrievedOf } from "../caseActions";
+import { caseFromFlag } from "../lib/caseBuilders";
+import { countOf } from "../lib/words";
+import { reportUrl } from "../site";
+import { PatternCard } from "./PatternCard";
+import { Button, OutLink, Section } from "./ui";
+
+/** How many patterns a page shows before "Show all". */
+const FIRST_PATTERNS = 3;
+
+/** The patterns of a record. Each card can open a case file. */
+export function PatternList({
+  flags,
+  total,
+  meta,
+}: {
+  /** The patterns that the record carries. */
+  flags: ReadonlyArray<FlagRecord>;
+  /** The count of all patterns found for the record. */
+  total: number;
+  meta: BuildMeta;
+}) {
+  const [all, setAll] = useState(false);
+  const retrieved = useMemo(() => retrievedOf(meta), [meta]);
+  if (flags.length === 0) return null;
+  const shown = all ? flags : flags.slice(0, FIRST_PATTERNS);
+  return (
+    <Section title={`Patterns (${countOf(total, "pattern")})`}>
+      <p className="text-sm text-muted">
+        A pattern is something a rule found in the records. It is not a finding.
+        {total > flags.length &&
+          ` This page holds the ${flags.length} newest of them.`}
+      </p>
+      {shown.map((flag) => (
+        <PatternCard
+          key={flag.id}
+          flag={flag}
+          retrieved={retrieved}
+          action={
+            <Button
+              onClick={() => openCase(caseFromFlag(flag, caseContext(meta)))}
+            >
+              Open a case from this pattern
+            </Button>
+          }
+        />
+      ))}
+      {!all && flags.length > shown.length && (
+        <Button onClick={() => setAll(true)}>
+          Show all {flags.length} patterns
+        </Button>
+      )}
+    </Section>
+  );
+}
+
+/** How the build linked two records: the method and the score. A link is never shown without them. */
+export function LinkNote({ link }: { link: Link }) {
+  return (
+    <span className="block text-muted">
+      Link: {link.method}. Score {link.score.toFixed(2)} of 1.
+    </span>
+  );
+}
+
+/** The link that every record page carries, to report a wrong record. */
+export function ReportLink({ kind, id }: { kind: string; id: string }) {
+  return (
+    <p className="border-t border-line pt-4 text-sm">
+      <OutLink href={reportUrl(kind, id)}>
+        Report a problem with this record
+      </OutLink>
+    </p>
+  );
+}

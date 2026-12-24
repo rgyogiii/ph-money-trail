@@ -1,0 +1,235 @@
+/** The small parts that the screens share. Every colour, font and radius comes from the theme. */
+import {
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { hrefOf } from "../lib/route";
+
+const BUTTON_BASE =
+  "inline-block rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-40";
+
+const BUTTON_STYLES = {
+  // The focus ring takes the text colour, and snow does not show on a light page.
+  primary:
+    "bg-cobalt text-snow hover:bg-cobalt/90 focus-visible:outline-accent",
+  secondary: "border border-line bg-surface text-ink hover:bg-panel",
+} as const;
+
+/** The look of a button. A screen has one primary button at most: its main action. */
+export type ButtonVariant = keyof typeof BUTTON_STYLES;
+
+/** A button. It does not submit a form unless `type` says so. */
+export function Button({
+  variant = "secondary",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`${BUTTON_BASE} ${BUTTON_STYLES[variant]}`}
+    />
+  );
+}
+
+/** A link that looks like a button, for an action that opens another screen. */
+export function ButtonLink({
+  variant = "secondary",
+  children,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: ButtonVariant }) {
+  return (
+    <a {...props} className={`${BUTTON_BASE} ${BUTTON_STYLES[variant]}`}>
+      {children}
+    </a>
+  );
+}
+
+/** A link inside text. */
+export function TextLink({
+  children,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return (
+    <a {...props} className="font-medium text-accent underline">
+      {children}
+    </a>
+  );
+}
+
+/** A link to a page outside the application. It opens in a new tab and passes no referrer. */
+export function OutLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="font-medium text-accent underline"
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * The top of every screen: the one question the screen answers, then the answer in one or two sentences.
+ * The details follow below it.
+ */
+export function Answer({
+  question,
+  about,
+  sentences,
+}: {
+  /** The question, which is the title of the screen. */
+  question: string;
+  /** The record the question is about, when the screen is about one. */
+  about?: string | null;
+  /** The answer, from fixed templates. */
+  sentences: ReadonlyArray<string>;
+}) {
+  return (
+    <header className="space-y-3">
+      {about != null && (
+        <p className="text-sm font-medium text-muted wrap-anywhere">{about}</p>
+      )}
+      <h1 className="text-2xl font-semibold sm:text-3xl">{question}</h1>
+      <p className="text-lg wrap-anywhere" data-testid="answer">
+        {sentences.join(" ")}
+      </p>
+    </header>
+  );
+}
+
+/** A titled part of a screen. */
+export function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** A bordered block. */
+export function Card({ children }: { children: ReactNode }) {
+  return (
+    <div className="space-y-2 rounded-2xl border border-line bg-surface p-4">
+      {children}
+    </div>
+  );
+}
+
+/** A word in a small box. The word names the state, so the colour is never the only sign. */
+export function Tag({
+  tone = "neutral",
+  children,
+}: {
+  tone?: "neutral" | "review";
+  children: ReactNode;
+}) {
+  let colours = "border-line bg-surface";
+  // The status colour is the border: as text on its tint it is under 4.5:1.
+  if (tone === "review") colours = "border-review bg-review-tint";
+  return (
+    <span
+      className={`inline-block rounded-lg border px-1.5 py-0.5 text-xs font-semibold text-ink ${colours}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** The words while a screen loads its data. */
+export function Loading() {
+  return (
+    <p className="text-muted" role="status">
+      Loading the records…
+    </p>
+  );
+}
+
+/** An error of the application itself. Only this note uses the red colour. */
+export function ErrorNote({ message }: { message: string }) {
+  return (
+    <p
+      role="alert"
+      className="rounded-xl border border-stop bg-stop-tint p-3 text-sm text-ink"
+    >
+      {message}
+    </p>
+  );
+}
+
+/** The words when an address names a record that the data does not hold. */
+export function Missing({ what }: { what: string }) {
+  return (
+    <div className="space-y-3">
+      <h1 className="text-2xl font-semibold">No {what} has this address</h1>
+      <p className="text-muted">
+        The record may have a new address after a new build of the data.
+      </p>
+      <ButtonLink href={hrefOf({ view: "start", query: "" })}>
+        Go to the start
+      </ButtonLink>
+    </div>
+  );
+}
+
+/** A list of links to records, each with a value on the right. */
+export function RecordList({
+  rows,
+  empty,
+}: {
+  /** The rows, in their order. */
+  rows: ReadonlyArray<{
+    /** A stable key. */
+    key: string;
+    /** The address of the record, or `null` for a row with no page. */
+    href: string | null;
+    /** The name of the record. */
+    name: string;
+    /** A second line under the name. */
+    note?: string | null;
+    /** The value on the right. */
+    value?: string | null;
+  }>;
+  /** The words when the list has no rows. */
+  empty: string;
+}) {
+  if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  return (
+    <ul className="divide-y divide-line border-y border-line">
+      {rows.map((row) => (
+        <li
+          key={row.key}
+          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm"
+        >
+          <div className="min-w-0 wrap-anywhere">
+            {row.href == null ? (
+              <span className="font-medium">{row.name}</span>
+            ) : (
+              <TextLink href={row.href}>{row.name}</TextLink>
+            )}
+            {row.note != null && <p className="text-muted">{row.note}</p>}
+          </div>
+          {row.value != null && (
+            <span className="shrink-0 font-medium">{row.value}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
