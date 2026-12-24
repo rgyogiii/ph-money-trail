@@ -1,16 +1,17 @@
 import { lowSpending, type YearAmounts } from "../flags/budget";
 import { type AuditMatch } from "../links/audit";
 import { type BudgetAgency, isCentralOffice } from "../match/offices";
+import { type NoAwardsRow } from "../model/files";
 import { bucketOf } from "../model/ids";
 import {
   type AuditAmounts,
   type AwardSummary,
   BUDGET_YEARS,
   type Link,
-  type NoAwardsRow,
   type OfficeKind,
   type OfficeRecord,
   type OfficeRef,
+  type OfficeYear,
   type ProjectYear,
 } from "../model/records";
 import { addCoverage, BUCKETS, type BuildContext } from "./context";
@@ -129,6 +130,99 @@ function groupMembers(context: BuildContext): Map<string, Array<OfficeRef>> {
   return members;
 }
 
+/** The agency and year that the start screen may show as its example. */
+interface ExampleCandidate {
+  officeId: string;
+  year: number;
+  total: number;
+}
+
+/** Returns the year with the largest awards and all four amounts known, among `current` and the years of one agency. */
+function pickExample(
+  officeId: string,
+  years: ReadonlyArray<OfficeYear>,
+  current: ExampleCandidate | null,
+): ExampleCandidate | null {
+  let best = current;
+  for (let i = 0, len = years.length; i < len; i++) {
+    const year = years[i];
+    if (year?.audit == null) continue;
+    const total = year.awards?.total ?? 0;
+    if (total > (best?.total ?? 0) && year.audit.paid != null) {
+      best = { officeId, year: year.year, total };
+    }
+  }
+  return best;
+}
+
+/** The released and paid amounts of the years that have an audit row. */
+function auditedAmounts(years: ReadonlyArray<OfficeYear>): Array<YearAmounts> {
+  const amounts: Array<YearAmounts> = [];
+  for (let i = 0, len = years.length; i < len; i++) {
+    const year = years[i];
+    if (year?.audit == null) continue;
+    amounts.push({
+      year: year.year,
+      released: year.audit.released,
+      paid: year.audit.paid,
+    });
+  }
+  return amounts;
+}
+
+/** What the records of the budget agencies are made from. */
+interface AgencySources {
+  awards: ReadonlyMap<string, AgencyAwards>;
+  audit: ReturnType<typeof groupAudit>;
+  members: ReadonlyMap<string, Array<OfficeRef>>;
+  projectYears: ReadonlyArray<ProjectYear>;
+}
+
+/** Makes the record of one budget agency. It also runs the low-spending rule and adds its flags to the flag book. */
+function agencyRecord(
+  context: BuildContext,
+  agency: BudgetAgency,
+  sources: AgencySources,
+): OfficeRecord {
+  const id = `a-${agency.id}`;
+  const name = agencyName(agency);
+  const audit = sources.audit.get(agency.id) ?? null;
+  const awards = sources.awards.get(agency.id) ?? null;
+  const years = mergeYears(
+    context.budget.amounts.get(agency.id) ?? new Map<number, number>(),
+    audit?.years ?? new Map<number, AuditAmounts>(),
+    awards?.years ?? new Map<number, AwardSummary>(),
+  );
+
+  context.book.add(lowSpending({ id, name }, auditedAmounts(years)), id);
+  const found = context.book.forAgency(id);
+
+  const list = sources.members.get(agency.id) ?? [];
+  const implementsProjects =
+    agency.departmentId === PUBLIC_WORKS_DEPARTMENT && isCentralOffice(agency);
+  return {
+    id,
+    name,
+    kind: DEPARTMENT_KINDS[agency.departmentId] ?? "national-agency",
+    kindLink: {
+      method: `The budget law lists it under "${agency.departmentName}"`,
+      score: 1,
+    },
+    agency,
+    agencyLink: { method: "The code of the budget law", score: 1 },
+    auditLink: audit?.link ?? null,
+    members: list.slice(0, MEMBER_LIMIT),
+    memberCount: list.length,
+    place: null,
+    hasProjects: implementsProjects,
+    projectYears: implementsProjects ? [...sources.projectYears] : [],
+    years,
+    undatedAwards: awards?.undated ?? 0,
+    flags: found.flags,
+    flagCount: found.count,
+  };
+}
+
 /**
  * Writes the record of each budget agency: the budget law, the audit amounts, and the awards of its offices.
  * It returns the agencies with no award, and the example for the start screen.
@@ -142,92 +236,44 @@ export async function writeAgencies(
   noAwards: Array<NoAwardsRow>;
   example: { officeId: string; year: number } | null;
 }> {
-  const awardsByAgency = await readAgencyAwards(context, contractorId);
-  const auditByAgency = groupAudit(auditMatches);
-  const members = groupMembers(context);
+  const sources: AgencySources = {
+    awards: await readAgencyAwards(context, contractorId),
+    audit: groupAudit(auditMatches),
+    members: groupMembers(context),
+    projectYears,
+  };
   const noAwards: Array<NoAwardsRow> = [];
-  let example: { officeId: string; year: number } | null = null;
-  let exampleTotal = 0;
+  let best: ExampleCandidate | null = null;
 
   const agencies = context.budget.agencies;
   for (let i = 0, len = agencies.length; i < len; i++) {
     const agency = agencies[i];
     if (agency == null) continue;
-    const id = `a-${agency.id}`;
-    const name = agencyName(agency);
-    const budgetLaw =
-      context.budget.amounts.get(agency.id) ?? new Map<number, number>();
-    const audit = auditByAgency.get(agency.id) ?? null;
-    const awards = awardsByAgency.get(agency.id) ?? null;
-    const years = mergeYears(
-      budgetLaw,
-      audit?.years ?? new Map<number, AuditAmounts>(),
-      awards?.years ?? new Map<number, AwardSummary>(),
-    );
-
-    const amounts: Array<YearAmounts> = [];
-    for (let j = 0, count = years.length; j < count; j++) {
-      const year = years[j];
-      if (year?.audit == null) continue;
-      amounts.push({
-        year: year.year,
-        released: year.audit.released,
-        paid: year.audit.paid,
-      });
-      // The example for the start screen: the agency and year with the largest awards and all four amounts known.
-      const total = year.awards?.total ?? 0;
-      if (total > exampleTotal && year.audit.paid != null) {
-        exampleTotal = total;
-        example = { officeId: id, year: year.year };
-      }
-    }
-    context.book.add(lowSpending({ id, name }, amounts), id);
-    const found = context.book.forAgency(id);
-
-    const list = members.get(agency.id) ?? [];
-    const kind = DEPARTMENT_KINDS[agency.departmentId] ?? "national-agency";
-    const implementsProjects =
-      agency.departmentId === PUBLIC_WORKS_DEPARTMENT &&
-      isCentralOffice(agency);
-    const record: OfficeRecord = {
-      id,
-      name,
-      kind,
-      kindLink: {
-        method: `The budget law lists it under "${agency.departmentName}"`,
-        score: 1,
-      },
-      agency,
-      agencyLink: { method: "The code of the budget law", score: 1 },
-      auditLink: audit?.link ?? null,
-      members: list.slice(0, MEMBER_LIMIT),
-      memberCount: list.length,
-      place: null,
-      hasProjects: implementsProjects,
-      projectYears: implementsProjects ? [...projectYears] : [],
-      years,
-      undatedAwards: awards?.undated ?? 0,
-      flags: found.flags,
-      flagCount: found.count,
-    };
+    const record = agencyRecord(context, agency, sources);
+    const { id, name } = record;
+    best = pickExample(id, record.years, best);
     context.writer.add(
       `offices/${bucketOf(id, BUCKETS.offices)}.json`,
       id,
       record,
     );
     addCoverage(context, record);
+    const awards = sources.awards.get(agency.id) ?? null;
     const total = awards?.total ?? 0;
     const count = awards?.count ?? 0;
-    context.officeSearch.push([id, name, kind, total, count]);
+    context.officeSearch.push([id, name, record.kind, total, count]);
     if (count === 0) {
+      const budgetLaw = context.budget.amounts.get(agency.id);
       noAwards.push({
         id,
         name,
         departmentName: agency.departmentName,
-        budgetLaw: budgetLaw.get(BUDGET_YEARS.last) ?? null,
-        matched: list.length > 0,
+        budgetLaw: budgetLaw?.get(BUDGET_YEARS.last) ?? null,
+        matched: record.memberCount > 0,
       });
     }
   }
+  let example: { officeId: string; year: number } | null = null;
+  if (best != null) example = { officeId: best.officeId, year: best.year };
   return { noAwards, example };
 }

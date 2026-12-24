@@ -10,7 +10,7 @@ import {
   type ContractorRecord,
   type PossibleMatch,
 } from "../model/records";
-import { BUCKETS, type BuildContext } from "./context";
+import { BUCKETS, type BuildContext, type ContractorInfo } from "./context";
 import { streamAwardGroups } from "./store";
 import { toAwardRow } from "./summary";
 
@@ -85,6 +85,125 @@ function byAmount(left: Award, right: Award): number {
   return left.ref < right.ref ? -1 : 1;
 }
 
+/** Adds up the amounts of one contractor's awards, over all years and for each year, newest first. */
+function sumByYear(awards: ReadonlyArray<Award>) {
+  let total = 0;
+  let unknownAmount = 0;
+  const years = new Map<
+    number,
+    { year: number; total: number; count: number }
+  >();
+  for (let i = 0, len = awards.length; i < len; i++) {
+    const award = awards[i];
+    if (award == null) continue;
+    const amount = award.amount ?? 0;
+    total += amount;
+    if (award.amount == null) unknownAmount += 1;
+
+    if (award.year == null) continue;
+    const year = years.get(award.year);
+    if (year == null) {
+      years.set(award.year, { year: award.year, total: amount, count: 1 });
+    } else {
+      year.total += amount;
+      year.count += 1;
+    }
+  }
+  return {
+    total,
+    unknownAmount,
+    years: [...years.values()].sort((left, right) => right.year - left.year),
+  };
+}
+
+/** Adds up one contractor's awards for each office, largest sum first. */
+function sumByOffice(
+  context: BuildContext,
+  awards: ReadonlyArray<Award>,
+): Array<ContractorOffice> {
+  const offices = new Map<string, ContractorOffice>();
+  for (let i = 0, len = awards.length; i < len; i++) {
+    const award = awards[i];
+    if (award == null) continue;
+    const office = context.offices.get(award.officeKey);
+    if (office == null) continue;
+    let entry = offices.get(office.id);
+    if (entry == null) {
+      entry = {
+        id: office.id,
+        name: office.name,
+        total: 0,
+        count: 0,
+        firstYear: null,
+        lastYear: null,
+      };
+      offices.set(office.id, entry);
+    }
+    entry.total += award.amount ?? 0;
+    entry.count += 1;
+    if (award.year == null) continue;
+    if (entry.firstYear == null || award.year < entry.firstYear) {
+      entry.firstYear = award.year;
+    }
+    if (entry.lastYear == null || award.year > entry.lastYear) {
+      entry.lastYear = award.year;
+    }
+  }
+  return [...offices.values()].sort((left, right) => right.total - left.total);
+}
+
+/** The largest awards of one contractor with a known amount, each with its office. */
+function largestAwards(
+  context: BuildContext,
+  awards: ReadonlyArray<Award>,
+  contractorId: (key: string) => string,
+): ContractorRecord["largest"] {
+  const sorted = [...awards].sort(byAmount);
+  const largest: ContractorRecord["largest"] = [];
+  for (let i = 0, len = Math.min(sorted.length, LIMITS.largest); i < len; i++) {
+    const award = sorted[i];
+    if (award == null || award.amount == null) continue;
+    const office = context.offices.get(award.officeKey);
+    if (office == null) continue;
+    largest.push({
+      officeId: office.id,
+      officeName: office.name,
+      award: toAwardRow(award, contractorId),
+    });
+  }
+  return largest;
+}
+
+/** Makes the record of one contractor from its awards and the links that the build already knows. */
+function contractorRecord(
+  context: BuildContext,
+  info: ContractorInfo,
+  awards: ReadonlyArray<Award>,
+  links: Pick<ContractorRecord, "possible" | "partners" | "projects">,
+  contractorId: (key: string) => string,
+): ContractorRecord {
+  const { total, unknownAmount, years } = sumByYear(awards);
+  const offices = sumByOffice(context, awards);
+  const found = context.book.forContractor(info.id);
+  return {
+    id: info.id,
+    name: info.name,
+    spellings: info.spellings,
+    total,
+    count: awards.length,
+    unknownAmount,
+    years,
+    offices: offices.slice(0, LIMITS.offices),
+    officeCount: offices.length,
+    largest: largestAwards(context, awards, contractorId),
+    possible: links.possible,
+    partners: links.partners,
+    projects: links.projects,
+    flags: found.flags,
+    flagCount: found.count,
+  };
+}
+
 /**
  * Reads the awards contractor by contractor and writes each contractor's record.
  * It returns the pairs of possible matches, for the review file.
@@ -107,94 +226,18 @@ export async function writeContractors(
   for await (const group of stream) {
     const info = context.contractors.get(group.key);
     if (info == null) continue;
-    let total = 0;
-    let unknownAmount = 0;
-    const years = new Map<
-      number,
-      { year: number; total: number; count: number }
-    >();
-    const offices = new Map<string, ContractorOffice>();
-    for (let i = 0, len = group.awards.length; i < len; i++) {
-      const award = group.awards[i];
-      if (award == null) continue;
-      const amount = award.amount ?? 0;
-      total += amount;
-      if (award.amount == null) unknownAmount += 1;
-
-      if (award.year != null) {
-        const year = years.get(award.year);
-        if (year == null) {
-          years.set(award.year, { year: award.year, total: amount, count: 1 });
-        } else {
-          year.total += amount;
-          year.count += 1;
-        }
-      }
-
-      const office = context.offices.get(award.officeKey);
-      if (office == null) continue;
-      let entry = offices.get(office.id);
-      if (entry == null) {
-        entry = {
-          id: office.id,
-          name: office.name,
-          total: 0,
-          count: 0,
-          firstYear: null,
-          lastYear: null,
-        };
-        offices.set(office.id, entry);
-      }
-      entry.total += amount;
-      entry.count += 1;
-      if (award.year == null) continue;
-      if (entry.firstYear == null || award.year < entry.firstYear) {
-        entry.firstYear = award.year;
-      }
-      if (entry.lastYear == null || award.year > entry.lastYear) {
-        entry.lastYear = award.year;
-      }
-    }
-
-    const sorted = [...group.awards].sort(byAmount);
-    const largest: ContractorRecord["largest"] = [];
-    for (
-      let i = 0, len = Math.min(sorted.length, LIMITS.largest);
-      i < len;
-      i++
-    ) {
-      const award = sorted[i];
-      if (award == null || award.amount == null) continue;
-      const office = context.offices.get(award.officeKey);
-      if (office == null) continue;
-      largest.push({
-        officeId: office.id,
-        officeName: office.name,
-        award: toAwardRow(award, contractorId),
-      });
-    }
-
-    const officeList = [...offices.values()].sort(
-      (left, right) => right.total - left.total,
-    );
-    const found = context.book.forContractor(info.id);
-    const record: ContractorRecord = {
-      id: info.id,
-      name: info.name,
-      spellings: info.spellings,
-      total,
-      count: group.awards.length,
-      unknownAmount,
-      years: [...years.values()].sort((left, right) => right.year - left.year),
-      offices: officeList.slice(0, LIMITS.offices),
-      officeCount: officeList.length,
-      largest,
+    const links = {
       possible: possible.get(group.key) ?? [],
       partners: partners.get(group.key) ?? [],
       projects: projects.get(info.id) ?? null,
-      flags: found.flags,
-      flagCount: found.count,
     };
+    const record = contractorRecord(
+      context,
+      info,
+      group.awards,
+      links,
+      contractorId,
+    );
     context.writer.add(
       `contractors/${bucketOf(info.id, BUCKETS.contractors)}.json`,
       info.id,
@@ -203,8 +246,8 @@ export async function writeContractors(
     context.contractorSearch.push([
       info.id,
       info.name,
-      total,
-      group.awards.length,
+      record.total,
+      record.count,
     ]);
   }
   return pairs;

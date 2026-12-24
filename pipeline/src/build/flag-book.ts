@@ -1,6 +1,6 @@
+import { type FlagList } from "../model/files";
 import {
   FLAG_RULE_IDS,
-  type FlagList,
   type FlagRecord,
   type FlagRuleId,
 } from "../model/records";

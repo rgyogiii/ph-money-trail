@@ -143,15 +143,8 @@ function compareByDate(left: Award, right: Award): number {
   return left.ref < right.ref ? -1 : 1;
 }
 
-/**
- * Finds groups of 3 or more awards from an office to one contractor within 30 days, each just under ₱1 million,
- * by a mode other than public bidding.
- */
-export function splitAwards(
-  office: OfficeRefInput,
-  awards: ReadonlyArray<Award>,
-  contractorId: ContractorId,
-): Array<FlagRecord> {
+/** The dated awards just under the threshold, by a mode other than public bidding. */
+function awardsNearThreshold(awards: ReadonlyArray<Award>): Array<Award> {
   const floor = SPLIT_AWARDS.threshold * SPLIT_AWARDS.band;
   const near: Array<Award> = [];
   for (let i = 0, len = awards.length; i < len; i++) {
@@ -163,8 +156,20 @@ export function splitAwards(
     if (award.amount < floor || award.amount > SPLIT_AWARDS.threshold) continue;
     near.push(award);
   }
+  return near;
+}
 
+/**
+ * Finds groups of 3 or more awards from an office to one contractor within 30 days, each just under ₱1 million,
+ * by a mode other than public bidding.
+ */
+export function splitAwards(
+  office: OfficeRefInput,
+  awards: ReadonlyArray<Award>,
+  contractorId: ContractorId,
+): Array<FlagRecord> {
   const flags: Array<FlagRecord> = [];
+  const near = awardsNearThreshold(awards);
   for (const [key, group] of groupByContractor(near)) {
     const sorted = [...group.awards].sort(compareByDate);
     let start = 0;
@@ -273,6 +278,42 @@ export function shortNotice(
 /** The limits of the equal-to-budget part: 5 awards, 80% of the contractor's public bidding awards. */
 export const AMOUNT_AT_BUDGET = { minAwards: 5, share: 0.8 } as const;
 
+/** Flags the contractors whose public bidding awards from an office in one year mostly equal the approved budget. */
+function equalToBudgetFlags(
+  office: OfficeRefInput,
+  year: number,
+  bidding: ReadonlyArray<Award>,
+  contractorId: ContractorId,
+): Array<FlagRecord> {
+  const flags: Array<FlagRecord> = [];
+  for (const [key, group] of groupByContractor(bidding)) {
+    const equal: Array<Award> = [];
+    for (let i = 0, len = group.awards.length; i < len; i++) {
+      const award = group.awards[i];
+      if (award != null && award.amount === award.approvedBudget) {
+        equal.push(award);
+      }
+    }
+    if (equal.length < AMOUNT_AT_BUDGET.minAwards) continue;
+    if (equal.length / group.awards.length < AMOUNT_AT_BUDGET.share) continue;
+    const id = contractorId(key);
+    flags.push({
+      id: `amount-at-budget:equal:${office.id}:${id}:${year}`,
+      rule: "amount-at-budget",
+      officeId: office.id,
+      officeName: office.name,
+      contractorId: id,
+      contractorName: group.largest.contractorName,
+      year,
+      values: { kind: "equal", count: equal.length, of: group.awards.length },
+      records: awardRefs(equal),
+      recordCount: equal.length,
+      strength: equal.length,
+    });
+  }
+  return flags;
+}
+
 /**
  * Finds awards with a contract amount above the approved budget, and contractors whose public bidding awards
  * from an office equal the approved budget to the peso.
@@ -321,32 +362,7 @@ export function amountAtBudget(
         strength: above.length,
       });
     }
-
-    for (const [key, group] of groupByContractor(bidding)) {
-      const equal: Array<Award> = [];
-      for (let j = 0, count = group.awards.length; j < count; j++) {
-        const award = group.awards[j];
-        if (award != null && award.amount === award.approvedBudget) {
-          equal.push(award);
-        }
-      }
-      if (equal.length < AMOUNT_AT_BUDGET.minAwards) continue;
-      if (equal.length / group.awards.length < AMOUNT_AT_BUDGET.share) continue;
-      const id = contractorId(key);
-      flags.push({
-        id: `amount-at-budget:equal:${office.id}:${id}:${year}`,
-        rule: "amount-at-budget",
-        officeId: office.id,
-        officeName: office.name,
-        contractorId: id,
-        contractorName: group.largest.contractorName,
-        year,
-        values: { kind: "equal", count: equal.length, of: group.awards.length },
-        records: awardRefs(equal),
-        recordCount: equal.length,
-        strength: equal.length,
-      });
-    }
+    flags.push(...equalToBudgetFlags(office, year, bidding, contractorId));
   }
   return flags;
 }

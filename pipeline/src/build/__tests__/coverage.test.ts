@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { type CoverageRow } from "../../model/files";
 import {
   type AuditAmounts,
   type AwardSummary,
-  type CoverageRow,
   type OfficeKind,
   type OfficeRecord,
   type OfficeYear,
