@@ -68,17 +68,29 @@ export function CasesScreen() {
   );
 }
 
-/** The export of a case file, and the way back to the record that it started from. */
-function CaseActions({ file, meta }: { file: CaseFile; meta: BuildMeta }) {
+/** The top of a case file: what it holds, its export, and the way back to the record that it started from. */
+function CaseTop({ file, meta }: { file: CaseFile; meta: BuildMeta }) {
+  const counts = caseAnswer(
+    file.facts.length,
+    file.questions.length,
+    file.additions.length,
+  );
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button variant="primary" onClick={() => download(file, meta)}>
-        Export with every source
-      </Button>
-      <TextLink href={file.subject.href}>
-        Open the record: {file.subject.name}
-      </TextLink>
-    </div>
+    <>
+      <Answer
+        about={file.title}
+        question="What does this case file hold?"
+        sentences={[counts, ON_THIS_DEVICE]}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="primary" onClick={() => download(file, meta)}>
+          Export with every source
+        </Button>
+        <TextLink href={file.subject.href}>
+          Open the record: {file.subject.name}
+        </TextLink>
+      </div>
+    </>
   );
 }
 
@@ -87,7 +99,7 @@ function CaseFacts({ file }: { file: CaseFile }) {
   return (
     <>
       <Section title="What the records say">
-        <ul className="space-y-3">
+        <ul className="card space-y-3 p-4">
           {file.facts.map((fact) => (
             <li key={fact.text} className="space-y-1">
               <p className="wrap-anywhere">{fact.text}</p>
@@ -148,35 +160,32 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
     return null;
   }
 
-  const counts = caseAnswer(
-    file.facts.length,
-    file.questions.length,
-    file.additions.length,
-  );
   return (
     <>
-      <Answer
-        about={file.title}
-        question="What does this case file hold?"
-        sentences={[counts, ON_THIS_DEVICE]}
-      />
-      <CaseActions file={file} meta={meta} />
-      <CaseFacts file={file} />
-      <CaseQuestions
-        questions={file.questions}
-        onAnswer={(id, answer) =>
-          store(answerQuestion(latest(), id, answer, today()))
-        }
-      />
-      <CaseAdditions
-        additions={file.additions}
-        onAdd={add}
-        onRemove={(id) => store(removeAddition(latest(), id, today()))}
-      />
-      <CaseNotes
-        notes={file.notes}
-        onChange={(notes) => store(setNotes(latest(), notes, today()))}
-      />
+      <CaseTop file={file} meta={meta} />
+      {/* What the records say on the left, and what the visitor writes on the right. */}
+      <div className="grid items-start gap-8 lg:grid-cols-2">
+        <div className="min-w-0 space-y-8">
+          <CaseFacts file={file} />
+          <CaseQuestions
+            questions={file.questions}
+            onAnswer={(id, answer) =>
+              store(answerQuestion(latest(), id, answer, today()))
+            }
+          />
+        </div>
+        <div className="min-w-0 space-y-8">
+          <CaseAdditions
+            additions={file.additions}
+            onAdd={add}
+            onRemove={(id) => store(removeAddition(latest(), id, today()))}
+          />
+          <CaseNotes
+            notes={file.notes}
+            onChange={(notes) => store(setNotes(latest(), notes, today()))}
+          />
+        </div>
+      </div>
       <p className="border-t border-line pt-4">
         <Button onClick={() => deleteCase(file.id)}>
           Delete this case file
