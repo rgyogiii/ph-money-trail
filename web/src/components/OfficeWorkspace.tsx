@@ -12,7 +12,7 @@ import { ContractorDetails, DetailsPanel, StepDetails } from "./DetailsPanel";
 import { OfficeTabs } from "./OfficeTabs";
 import { OfficeTrail } from "./OfficeTrail";
 
-/** What the panel shows for the picked step or contractor. The keys give each record its own state. */
+/** What the panel shows for the picked step or contractor. */
 function SelectionDetails({
   selection,
   steps,
@@ -27,14 +27,8 @@ function SelectionDetails({
   meta: BuildMeta;
 }) {
   if (selection.kind === "contractor") {
-    const share = selection.share;
     return (
-      <ContractorDetails
-        key={share.id}
-        share={share}
-        entry={entry}
-        meta={meta}
-      />
+      <ContractorDetails share={selection.share} entry={entry} meta={meta} />
     );
   }
   const index = steps.findIndex((step) => step.id === selection.id);
@@ -42,7 +36,6 @@ function SelectionDetails({
   if (step == null) return null;
   return (
     <StepDetails
-      key={step.id}
       office={office}
       entry={entry}
       step={step}
@@ -76,6 +69,10 @@ export function OfficeWorkspace({
   const [open, setOpen] = useState(false);
   const map = useRef<HTMLDivElement>(null);
 
+  // As a key, it gives each record a new panel, which starts at its top and has its own pin.
+  const picked =
+    selection.kind === "contractor" ? selection.share.id : selection.id;
+
   function select(next: Selection) {
     setSelection(next);
     setOpen(true);
@@ -101,7 +98,7 @@ export function OfficeWorkspace({
         />
       </div>
       {/* The panel comes before the tabs, so the Tab key reaches it right after the map. */}
-      <DetailsPanel open={open} onClose={close}>
+      <DetailsPanel key={picked} open={open} onClose={close}>
         <SelectionDetails
           selection={selection}
           steps={steps}
