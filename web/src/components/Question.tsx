@@ -14,7 +14,10 @@ export function Question({
       {about != null && (
         <p className="text-sm font-medium text-muted wrap-anywhere">{about}</p>
       )}
-      <h1 className="text-2xl font-semibold sm:text-3xl">{question}</h1>
+      {/* The title of a search repeats what a person typed, which can be one very long word. */}
+      <h1 className="text-2xl font-semibold wrap-break-word sm:text-3xl">
+        {question}
+      </h1>
     </>
   );
 }
