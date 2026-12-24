@@ -871,6 +871,34 @@ describe("closing the suggestions", () => {
 
     expect(allowed).toBe(false);
   });
+
+  it.each([
+    { from: "the box", focus: () => box() },
+    {
+      from: "a suggestion",
+      focus: () => {
+        const link = linkIn(OFFICE_LIST, "Sample Harbor Agency");
+        act(() => link.focus());
+        return link;
+      },
+    },
+  ])(
+    "does not happen when the page loses the focus from $from",
+    async ({ focus }) => {
+      await suggest("sample");
+      const element = focus();
+      expect(document.activeElement).toBe(element);
+
+      // Another window or tab: the element gets a blur with no next element and stays the active one.
+      vi.spyOn(document, "hasFocus").mockReturnValue(false);
+      fireEvent.blur(element, { relatedTarget: null });
+
+      expect(officeList()).not.toBeNull();
+      expect(contractorList()).not.toBeNull();
+      expect(document.activeElement).toBe(element);
+      expect(element.isConnected).toBe(true);
+    },
+  );
 });
 
 describe("the search box in the header of a record page", () => {
