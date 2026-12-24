@@ -22,6 +22,8 @@ for file in LICENSE NOTICE; do
   fi
 done
 
+# A file that was committed and later removed stays public in the history, so each rule reads the tracked files
+# and every commit that this checkout holds.
 for folder in pipeline/.cache pipeline/out web/public/data web/dist; do
   tracked=$(git ls-files -- "$folder")
   if [ -n "$tracked" ]; then
@@ -29,12 +31,25 @@ for folder in pipeline/.cache pipeline/out web/public/data web/dist; do
     echo "$tracked" | head -20
     FAILED=1
   fi
+  past=$(git log --all --format= --name-only -- "$folder" | sort -u)
+  if [ -n "$past" ]; then
+    echo "The history holds files in $folder, which holds data and must stay out of git:"
+    echo "$past" | head -20
+    FAILED=1
+  fi
 done
 
-extra=$(git ls-files -- data | grep -v -E '^data/(manifest\.json|manifest\.json\.ots|README\.md)$')
+ALLOWED='^data/(manifest\.json|manifest\.json\.ots|README\.md)$'
+extra=$(git ls-files -- data | grep -v -E "$ALLOWED")
 if [ -n "$extra" ]; then
   echo "Tracked files in data/ other than the manifest:"
   echo "$extra" | head -20
+  FAILED=1
+fi
+past=$(git log --all --format= --name-only -- data | sort -u | grep -v -E "$ALLOWED")
+if [ -n "$past" ]; then
+  echo "The history holds files in data/ other than the manifest:"
+  echo "$past" | head -20
   FAILED=1
 fi
 
