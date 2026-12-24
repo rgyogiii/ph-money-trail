@@ -29,27 +29,66 @@ interface Partner {
   count: number;
 }
 
-/** Groups the names of the joint venture column by contractor. A name that reads like a person's is left out. */
-function groupPartners(
-  context: BuildContext,
+/** A partner while its rows are added up: the spelling with the most awards gives the name. */
+interface RunningPartner extends Partner {
+  /** The awards of the spelling that gives the name. */
+  best: number;
+}
+
+function byCount(left: Partner, right: Partner): number {
+  if (left.count !== right.count) return right.count - left.count;
+  if (left.name === right.name) return 0;
+  return left.name < right.name ? -1 : 1;
+}
+
+/**
+ * Groups the names of the joint venture column by contractor, most awards first.
+ * The spellings of one partner count as one entry. A name that reads like a person's is left out.
+ */
+export function groupPartners(
+  contractors: ReadonlyMap<string, { id: string }>,
   rows: ReadonlyArray<PartnerRow>,
 ): Map<string, Array<Partner>> {
-  const result = new Map<string, Array<Partner>>();
+  const running = new Map<string, Map<string, RunningPartner>>();
   for (let i = 0, len = rows.length; i < len; i++) {
     const row = rows[i];
     if (row == null || readsLikePerson(row.partner)) continue;
     const key = contractorGroupKey(row.name);
     const partnerKey = contractorGroupKey(row.partner);
     if (key === "" || partnerKey === "" || key === partnerKey) continue;
-    const partner = {
-      id: context.contractors.get(partnerKey)?.id ?? null,
-      name: row.partner.trim(),
-      count: row.awards,
-    };
-    const list = result.get(key);
-    if (list == null) result.set(key, [partner]);
-    // The rows come most frequent first, so the list is already in order.
-    else if (list.length < LIMITS.partners) list.push(partner);
+    let partners = running.get(key);
+    if (partners == null) {
+      partners = new Map();
+      running.set(key, partners);
+    }
+    const name = row.partner.trim();
+    const entry = partners.get(partnerKey);
+    if (entry == null) {
+      const id = contractors.get(partnerKey)?.id ?? null;
+      partners.set(partnerKey, {
+        id,
+        name,
+        count: row.awards,
+        best: row.awards,
+      });
+      continue;
+    }
+    entry.count += row.awards;
+    // A tie keeps the earlier row. The rows come in a fixed order, so every build picks the same name.
+    if (row.awards > entry.best) {
+      entry.name = name;
+      entry.best = row.awards;
+    }
+  }
+  const result = new Map<string, Array<Partner>>();
+  for (const [key, partners] of running) {
+    const list: Array<Partner> = [];
+    for (const entry of partners.values()) {
+      list.push({ id: entry.id, name: entry.name, count: entry.count });
+    }
+    list.sort(byCount);
+    // The cut comes after the merge, so a partner with two spellings is ranked by its whole count.
+    result.set(key, list.slice(0, LIMITS.partners));
   }
   return result;
 }
@@ -220,7 +259,7 @@ export async function writeContractors(
   }
   const pairs = findPossibleMatches(groups);
   const possible = groupPossible(context, pairs);
-  const partners = groupPartners(context, partnerRows);
+  const partners = groupPartners(context.contractors, partnerRows);
 
   const stream = streamAwardGroups(context.connection, "contractor");
   for await (const group of stream) {
