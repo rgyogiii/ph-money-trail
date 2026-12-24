@@ -1,0 +1,179 @@
+import { type BuildMeta } from "@ph-money-trail/pipeline/model";
+import { useState } from "react";
+import { caseStore, today } from "../caseActions";
+import {
+  type AdditionInput,
+  CaseAdditions,
+  CaseNotes,
+  CaseQuestions,
+} from "../components/CaseParts";
+import { SourceNote } from "../components/facts";
+import {
+  Answer,
+  Button,
+  Missing,
+  RecordList,
+  Section,
+  TextLink,
+} from "../components/ui";
+import { exportCase, exportFileName } from "../lib/caseExport";
+import {
+  addAddition,
+  answerQuestion,
+  type CaseFile,
+  removeAddition,
+  setNotes,
+} from "../lib/cases";
+import { hrefOf } from "../lib/route";
+import { caseAnswer, casesAnswer } from "../lib/sentences";
+import { countOf } from "../lib/words";
+
+/** The sentence that says where a case file lives: what a person adds stays on that person's device. */
+const ON_THIS_DEVICE =
+  "A case file stays in the storage of this browser. The site sends no part of it anywhere.";
+
+/** Hands the case file to the visitor as a Markdown file. The browser writes it, and no request leaves the device. */
+function download(file: CaseFile, meta: BuildMeta) {
+  const blob = new Blob([exportCase(file, meta, today())], {
+    type: "text/markdown;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = exportFileName(file);
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+/** The case files of this device, the last changed first. */
+export function CasesScreen() {
+  const files = caseStore.list();
+  return (
+    <>
+      <Answer
+        question="Which case files do you have?"
+        sentences={[casesAnswer(files.length), ON_THIS_DEVICE]}
+      />
+      <RecordList
+        empty="Open a case from the page of an office, a contractor, a project or a pattern."
+        rows={files.map((file) => ({
+          key: file.id,
+          href: hrefOf({ view: "case", id: file.id }),
+          name: file.title,
+          note: `Opened on ${file.created} · changed on ${file.updated}`,
+          value: countOf(file.additions.length, "addition"),
+        }))}
+      />
+    </>
+  );
+}
+
+/** What the records say, each fact with its source one click away, then why a pattern may be normal. */
+function CaseFacts({ file }: { file: CaseFile }) {
+  return (
+    <>
+      <Section title="What the records say">
+        <ul className="space-y-3">
+          {file.facts.map((fact) => (
+            <li key={fact.text} className="space-y-1">
+              <p className="wrap-anywhere">{fact.text}</p>
+              <SourceNote
+                source={fact.source}
+                date={fact.retrieved}
+                locator={fact.locator}
+              />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      {file.cautions.length > 0 && (
+        <Section title="Why this may be normal">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {file.cautions.map((caution) => (
+              <li key={caution}>{caution}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+    </>
+  );
+}
+
+/** Removes a case file from the device after the visitor confirms, then opens the list of case files. */
+function deleteCase(id: string) {
+  const sure = window.confirm(
+    "Delete this case file from this browser? This cannot be undone.",
+  );
+  if (!sure) return;
+  caseStore.remove(id);
+  window.location.hash = hrefOf({ view: "cases" });
+}
+
+function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
+  const [file, setFile] = useState(first);
+
+  // Every change goes to the storage at once, so closing the tab loses nothing.
+  function store(next: CaseFile) {
+    caseStore.save(next);
+    setFile(next);
+  }
+
+  function add(input: AdditionInput): string | null {
+    const id = crypto.randomUUID();
+    const result = addAddition(file, { id, ...input }, today());
+    if (!result.ok) return result.message;
+    store(result.file);
+    return null;
+  }
+
+  const counts = caseAnswer(
+    file.facts.length,
+    file.questions.length,
+    file.additions.length,
+  );
+  return (
+    <>
+      <Answer
+        about={file.title}
+        question="What does this case file hold?"
+        sentences={[counts, ON_THIS_DEVICE]}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="primary" onClick={() => download(file, meta)}>
+          Export with every source
+        </Button>
+        <TextLink href={file.subject.href}>
+          Open the record: {file.subject.name}
+        </TextLink>
+      </div>
+      <CaseFacts file={file} />
+      <CaseQuestions
+        questions={file.questions}
+        onAnswer={(id, answer) =>
+          store(answerQuestion(file, id, answer, today()))
+        }
+      />
+      <CaseAdditions
+        additions={file.additions}
+        onAdd={add}
+        onRemove={(id) => store(removeAddition(file, id, today()))}
+      />
+      <CaseNotes
+        notes={file.notes}
+        onChange={(notes) => store(setNotes(file, notes, today()))}
+      />
+      <p className="border-t border-line pt-4">
+        <Button onClick={() => deleteCase(file.id)}>
+          Delete this case file
+        </Button>
+      </p>
+    </>
+  );
+}
+
+/** One case file: the facts, the open questions, the visitor's additions and notes, and the export. */
+export function CaseScreen({ id, meta }: { id: string; meta: BuildMeta }) {
+  const file = caseStore.get(id);
+  if (file == null) return <Missing what="case file" />;
+  return <CasePage key={id} first={file} meta={meta} />;
+}
