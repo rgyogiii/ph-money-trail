@@ -2,7 +2,7 @@ import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { Frame } from "./components/Frame";
 import { ErrorNote, Loading, Missing } from "./components/ui";
 import { loadMeta } from "./data/load";
-import { useResource, useRoute } from "./hooks";
+import { useResource, useRoute, useTopOfNewPage } from "./hooks";
 import { type Route } from "./lib/route";
 import { CaseScreen, CasesScreen } from "./screens/CaseScreens";
 import { ContractorScreen } from "./screens/ContractorScreen";
@@ -64,6 +64,7 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
 /** The application: the frame, and inside it the screen that the address names. */
 export function App() {
   const route = useRoute();
+  useTopOfNewPage(route);
   const meta = useResource("meta", loadMeta);
   // The pages with a map and a details panel.
   const isWorkspace =

@@ -1,6 +1,7 @@
 import { type ContractorSearchRow } from "@ph-money-trail/pipeline/model/files";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -77,4 +78,32 @@ function followHash(change: () => void): () => void {
 export function useRoute(): Route {
   const hash = useSyncExternalStore(followHash, () => window.location.hash);
   return useMemo(() => parseRoute(hash), [hash]);
+}
+
+/** The page that a route shows. A change of only the year, the search text or the rule stays on the same page. */
+function pageOf(route: Route): string {
+  let page: string = route.view;
+  if ("kind" in route) page += `:${route.kind}`;
+  if ("id" in route) page += `:${route.id}`;
+  if ("name" in route) page += `:${route.name}`;
+  return page;
+}
+
+/**
+ * Starts a page at its top when a link opens it. A browser keeps the scroll position when only the hash changes, so a
+ * page whose data is already loaded would open partway down. On Back and Forward, the position of the browser stays.
+ */
+export function useTopOfNewPage(route: Route): void {
+  const page = pageOf(route);
+  const shown = useRef(page);
+
+  useLayoutEffect(() => {
+    const isNewPage = shown.current !== page;
+    shown.current = page;
+    // The history keeps this mark with the visit, so Back and Forward find it and a link does not.
+    if (window.history.state != null) return;
+    window.history.replaceState({ visited: true }, "");
+    if (isNewPage) document.documentElement.scrollTop = 0;
+    // The whole route is needed: a change of only the year also adds a visit that needs its mark.
+  }, [route, page]);
 }
