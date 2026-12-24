@@ -1,1 +1,21 @@
 office,agency_id,decision,decided_by,note
+MARINA ELEMENTARY SCHOOL,,reject,claude,MARINA is part of the school's name here and not the acronym of the Maritime Industry Authority
+METRO MANILA DEVELOPMENT AUTHORITY,36-001,set,claude,The budget law names it Metropolitan Manila Development Authority
+SUPREME COURT OF THE PHILIPPINES,29-001,set,claude,The budget law names it Supreme Court of the Philippines and the Lower Courts
+UNIVERSITY OF THE PHILIPPINES - MANILA,08-008,set,claude,A campus of the University of the Philippines System
+UNIVERSITY OF THE PHILIPPINES - DILIMAN,08-008,set,claude,A campus of the University of the Philippines System
+UNIVERSITY OF THE PHILIPPINES - MANILA PGH,08-008,set,claude,The Philippine General Hospital is a unit of the University of the Philippines Manila
+DEPARTMENT OF PUBLIC WORKS AND HIGHWAY COTABATO 3RD DEO,18-001,set,claude,The name misses the last letter of HIGHWAYS
+"DEPARTMENT OF NATIONAL DEFENSE - GOVERNMENT ARSENAL, BATAAN",17-002,set,claude,The Government Arsenal has its own budget line under the defense department
+PHILIPPINE CENTER FOR POSTHARVEST DEV'T AND MECHANIZATION,05-011,set,claude,The name shortens DEVELOPMENT
+DOTC-MRT3,38-001,set,claude,DOTC is the earlier name of the Department of Transportation
+SOUTHERN PHILIPPINES MEDICAL CENTER,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+EAST AVENUE MEDICAL CENTER,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+VICENTE SOTTO MEMORIAL MEDICAL CENTER - REGION VII,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+BAGUIO GENERAL HOSPITAL AND MEDICAL CENTER,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+COTABATO REGIONAL AND MEDICAL CENTER,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+BICOL MEDICAL CENTER,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+WESTERN VISAYAS MEDICAL CENTER,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+JOSE B. LINGAD MEMORIAL GENERAL HOSPITAL,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+GOVERNOR CELESTINO GALLARES MEMORIAL HOSPITAL,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
+MARIANO MARCOS MEMORIAL HOSPITAL AND MEDICAL CENTER,13-001,set,claude,A hospital of the Department of Health. The budget law lists these hospitals under the Office of the Secretary
