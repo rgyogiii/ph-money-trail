@@ -1,0 +1,135 @@
+{
+  "note": "The fingerprints of one run of `bun run build:data`. The results themselves are not in the repository.",
+  "snapshot": "e866614cab6abc14f2ca42b19a23a5cebff00bdb2efc91f437d85372966efebe",
+  "files": 2767,
+  "bytes": 1639177076,
+  "meta": {
+    "built": "2026-12-24",
+    "sources": {
+      "philgeps": {
+        "file": "philgeps-2000-2025-typed.parquet",
+        "retrieved": "2026-12-24",
+        "sha256": "37fbc990a68236c59e52af12797358e5c0d2ddde8bcfbf7c2eb3d458ee866a31",
+        "bytes": 1224062358
+      },
+      "gaa": {
+        "file": "gaa.parquet",
+        "retrieved": "2026-12-24",
+        "sha256": "6ed63d8db36e10280782ff2c9e5e1c32fe99ffbe2ff0accfe319a025203a48c4",
+        "bytes": 79707700
+      },
+      "coa": {
+        "file": "nga_agency_saaodb.parquet",
+        "retrieved": "2026-12-24",
+        "sha256": "c8e35fac80916c88d450967d4029536e1c6d9c68b25ac9b627197ece1816f4ab",
+        "bytes": 369215
+      },
+      "dpwh": {
+        "file": "dpwh_transparency_data_all_details.parquet",
+        "retrieved": "2026-12-24",
+        "sha256": "953f0bf99d162c062210219cc5f75c22df85049c24c0dae602c1f4dc976a7c97",
+        "bytes": 114819143
+      }
+    },
+    "counts": {
+      "awards": 4888471,
+      "offices": 23973,
+      "agencies": 420,
+      "contractors": 118556,
+      "projects": 248421,
+      "flags": 9564
+    },
+    "buckets": {
+      "offices": 256,
+      "contractors": 512,
+      "awards": 64,
+      "projects": 256,
+      "projectLists": 32
+    },
+    "example": {
+      "officeId": "a-18-001",
+      "year": 2024
+    },
+    "projectOffice": {
+      "id": "a-18-001",
+      "name": "Department of Public Works and Highways (DPWH)"
+    }
+  },
+  "folders": {
+    "awards": {
+      "files": 1559,
+      "bytes": 892491073,
+      "fingerprint": "bceb987a21ce0a7b9d0e5de5ef12f6f10f11241ea6dc9e0f43f4c10a3ba199c6"
+    },
+    "cleaning-report.json": {
+      "files": 1,
+      "bytes": 1574,
+      "fingerprint": "53ba17e1b1356e9e35cfeb8d34102a17fdd6b5bed047e4df5af708c4f12009bd"
+    },
+    "contractors": {
+      "files": 512,
+      "bytes": 378804691,
+      "fingerprint": "9c05746413ed217fd72c59be49b050f38e51da90aa617e6bba1ba302aba460c4"
+    },
+    "coverage.json": {
+      "files": 1,
+      "bytes": 641,
+      "fingerprint": "8f975c1ab80bc5a25ab4e8c41aac67a67fefd98fdc642a9150b2eb09b5175a0d"
+    },
+    "flags": {
+      "files": 9,
+      "bytes": 2697245,
+      "fingerprint": "449915ea01f9f3094f918bc6bfd11ac6a6f0c3ecfc09c53be4e59b83121ac67d"
+    },
+    "meta.json": {
+      "files": 1,
+      "bytes": 1031,
+      "fingerprint": "bd25141a3ca5241c49c9c8166b0dc04fe7c382067865823d0776d4a21d7a9a9f"
+    },
+    "no-awards.json": {
+      "files": 1,
+      "bytes": 12969,
+      "fingerprint": "76bb3bfb1f374ae10d40079203cceb75418d48ce37c3ea241f7668978c22f252"
+    },
+    "offices": {
+      "files": 256,
+      "bytes": 122701554,
+      "fingerprint": "2cad022d87724d728b7cafc195c9f8e59de41a8ef3746409b750d05de5021e1b"
+    },
+    "places.json": {
+      "files": 1,
+      "bytes": 10978,
+      "fingerprint": "2f39f38465e6796c453a43ba11138227c474ec6408b0fbc8b8c9c7abf20669bc"
+    },
+    "places": {
+      "files": 95,
+      "bytes": 1750318,
+      "fingerprint": "5cc5c7011ff5856fec11dbc8b586de3a593f909e16f57319bf17877c5ee7eff2"
+    },
+    "project-lists": {
+      "files": 32,
+      "bytes": 42385250,
+      "fingerprint": "c454fd3724535a6ca08223d160ec152807a1c8181644efc2ca6b29075e9ab5df"
+    },
+    "project-offices.json": {
+      "files": 1,
+      "bytes": 20299,
+      "fingerprint": "ba10e60ca30f41966ae4d4c4d91ea9ba4e917ff34115b05427268d8cb2b990b4"
+    },
+    "projects": {
+      "files": 256,
+      "bytes": 173963927,
+      "fingerprint": "5a85412ae522f8fbe2a6961c9239dcac3c874a92cd4f91da17fc87c78aeb8f17"
+    },
+    "review": {
+      "files": 4,
+      "bytes": 1877520,
+      "fingerprint": "5ceb0dddde9103ea5f2bfe27caf18bb341f7679c1c6abbca88e4598a592a9abc"
+    },
+    "search": {
+      "files": 38,
+      "bytes": 22458006,
+      "fingerprint": "f12b9db177fff519d394e7b8ee8d04a8636f613492c12f5ff3908b9160322eea"
+    }
+  }
+}
