@@ -1,22 +1,26 @@
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
 import { useState } from "react";
-import {
-  loadContractorIndex,
-  loadContractorShard,
-  loadOfficeSearch,
-} from "../data/load";
-import { useResource } from "../hooks";
+import { loadOfficeSearch } from "../data/load";
+import { useContractorRows, useResource } from "../hooks";
 import { hrefOf } from "../lib/route";
-import { findRows, MIN_QUERY, pickShard } from "../lib/search";
+import { findRows, MIN_QUERY } from "../lib/search";
 import { countOf } from "../lib/words";
 import { Button, ErrorNote, Loading, RecordList, Section } from "./ui";
 
 /** How many results a list shows first, and after "Show more". */
 const LIMITS = { first: 8, more: 100 } as const;
 
-function awardsNote(total: number, count: number): string {
-  return `${countOf(count, "award")} worth ${formatPesos(total)}`;
+/**
+ * States the awards of a found record. The build adds 0 for an award with no amount, so a sum of 0 is an unknown.
+ * @example
+ * awardsNote(3_200_000_000, 1204) // → "1,204 awards worth ₱3.2 billion"
+ * awardsNote(0, 3) // → "3 awards with no known amount"
+ */
+export function awardsNote(total: number, count: number): string {
+  const awards = countOf(count, "award");
+  if (total <= 0) return `${awards} with no known amount`;
+  return `${awards} worth ${formatPesos(total)}`;
 }
 
 /** The offices whose name has the words of the query, largest first. */
@@ -48,15 +52,10 @@ export function OfficeResults({ query }: { query: string }) {
 /** The contractors whose name has the words of the query, largest first. */
 export function ContractorResults({ query }: { query: string }) {
   const [limit, setLimit] = useState<number>(LIMITS.first);
-  const shard = useResource(`contractor-search:${query}`, async () => {
-    const index = await loadContractorIndex();
-    const name = pickShard(query, index.stop);
-    if (name == null) return [];
-    return loadContractorShard(name);
-  });
-  if (shard.status === "loading") return <Loading />;
-  if (shard.status === "error") return <ErrorNote message={shard.message} />;
-  const found = findRows(shard.data, query, limit);
+  const rows = useContractorRows(query);
+  if (rows.status === "loading") return <Loading />;
+  if (rows.status === "error") return <ErrorNote message={rows.message} />;
+  const found = findRows(rows.data, query, limit);
   return (
     <Section title={`Contractors (${countOf(found.total, "result")})`}>
       <RecordList

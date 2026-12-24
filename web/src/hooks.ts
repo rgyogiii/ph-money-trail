@@ -1,3 +1,4 @@
+import { type ContractorSearchRow } from "@ph-money-trail/pipeline/model/files";
 import {
   useEffect,
   useMemo,
@@ -5,7 +6,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { loadContractorIndex, loadContractorShard } from "./data/load";
 import { parseRoute, type Route } from "./lib/route";
+import { pickShard } from "./lib/search";
 
 /** A value that loads. */
 export type Resource<T> =
@@ -49,6 +52,20 @@ export function useResource<T>(
   }, [key]);
 
   return loaded?.key === key ? loaded.resource : { status: "loading" };
+}
+
+/** Loads the contractors that a query can match, largest first. The index names the one file that they are in. */
+export function useContractorRows(
+  query: string,
+): Resource<Array<ContractorSearchRow>> {
+  const index = useResource("contractor-index", loadContractorIndex);
+  let shard: string | null = null;
+  if (index.status === "ready") shard = pickShard(query, index.data.stop);
+  // The key names the file and not the query, so one more letter of a word does not show the loading words again.
+  const rows = useResource(`contractor-shard:${shard}`, async () =>
+    shard == null ? [] : loadContractorShard(shard),
+  );
+  return index.status === "ready" ? rows : index;
 }
 
 function followHash(change: () => void): () => void {
