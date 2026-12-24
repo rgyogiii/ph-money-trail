@@ -95,14 +95,58 @@ export function officeAnswer(
   return [first, `It ${posted}`];
 }
 
+/** Ends a sentence. Many names end with a period, for example "INC.", and the sentence needs only one. */
+function ended(text: string): string {
+  return text.endsWith(".") ? text : `${text}.`;
+}
+
 /** States what DPWH lists for a contractor. `owner` is its name, or "it" after a sentence that names it. */
 export function projectsSentence(
   projects: ContractorProjects,
   owner: string,
 ): string {
-  const text = `DPWH lists ${countOf(projects.count, "project")} with contract costs of ${formatPesos(projects.total)} under a name that matches ${owner}`;
-  // Many names end with a period, for example "INC.", and the sentence needs only one.
-  return text.endsWith(".") ? text : `${text}.`;
+  return ended(
+    `DPWH lists ${countOf(projects.count, "project")} with contract costs of ${formatPesos(projects.total)} under a name that matches ${owner}`,
+  );
+}
+
+/**
+ * Writes the years of some awards, or `null` when no award has a year.
+ * @example
+ * yearsText(2019, 2024) // → "from 2019 to 2024"
+ * yearsText(2024, 2024) // → "in 2024"
+ */
+export function yearsText(
+  first: number | null,
+  last: number | null,
+): string | null {
+  if (first == null || last == null) return null;
+  return first === last ? `in ${first}` : `from ${first} to ${last}`;
+}
+
+/** Says how many awards have no amount, to follow a sentence about a sum. The text is empty for 0 awards. */
+export function notInSum(unknownAmount: number): string {
+  if (unknownAmount <= 0) return "";
+  if (unknownAmount === 1) {
+    return " 1 award has no amount and is not in the sum.";
+  }
+  return ` ${countOf(unknownAmount, "award")} have no amount and are not in the sum.`;
+}
+
+/** States what a contractor received. `from` names the office or the count of offices, or is `null` for neither. */
+export function receivedSentence(
+  contractorName: string,
+  sum: { count: number; total: number },
+  from: string | null,
+  firstYear: number | null,
+  lastYear: number | null,
+): string {
+  let text = `${contractorName} received ${countOf(sum.count, "award")} worth ${formatPesos(sum.total)}`;
+  if (from != null) text += ` from ${from}`;
+  const when = yearsText(firstYear, lastYear);
+  if (when == null) return ended(text);
+  // A comma keeps "from 5 offices" and "from 2019 to 2024" apart.
+  return `${text}${firstYear === lastYear ? "" : ","} ${when}.`;
 }
 
 /** Answers "Who is this contractor to the government?" in two sentences: its awards, then its DPWH projects. */
@@ -117,12 +161,13 @@ export function contractorAnswer(
     if (firstYear == null || year < firstYear) firstYear = year;
     if (lastYear == null || year > lastYear) lastYear = year;
   }
-  const start = `${contractor.name} received ${countOf(contractor.count, "award")} worth ${formatPesos(contractor.total)} from ${countOf(contractor.officeCount, "office")}`;
-  let first = `${start}.`;
-  if (firstYear != null && lastYear != null) {
-    if (firstYear === lastYear) first = `${start} in ${firstYear}.`;
-    else first = `${start}, from ${firstYear} to ${lastYear}.`;
-  }
+  const first = receivedSentence(
+    contractor.name,
+    contractor,
+    countOf(contractor.officeCount, "office"),
+    firstYear,
+    lastYear,
+  );
 
   const projects = contractor.projects;
   if (projects == null) {

@@ -17,6 +17,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   caseFromContractor,
+  caseFromContractorPart,
   caseFromFlag,
   caseFromOffice,
   caseFromProject,
@@ -38,6 +39,7 @@ import {
   STORAGE_KEY,
   setNotes,
 } from "../cases";
+import { type ContractorSelection, partOf } from "../contractorMap";
 import { type TrailStep, type TrailStepId, trailOf } from "../trail";
 
 const CONTEXT: CaseContext = {
@@ -1210,5 +1212,274 @@ describe("an office case and a pin of the same office", () => {
     expect(addRecord(whole, pinned, "2026-12-24").questions).toHaveLength(
       whole.questions.length,
     );
+  });
+});
+
+/** A contractor with a known amount in every part of its map. */
+function mapped(changes: Partial<ContractorRecord> = {}): ContractorRecord {
+  return contractor({
+    years: [
+      { year: 2024, total: 80_000_000, count: 40 },
+      { year: 2019, total: 8_500_000, count: 2 },
+    ],
+    offices: [
+      {
+        id: "o-0000000002",
+        name: "Example Town Water Office",
+        total: 70_000_000,
+        count: 38,
+        firstYear: 2019,
+        lastYear: 2024,
+      },
+    ],
+    projects: {
+      count: 7,
+      total: 12_000_000,
+      ongoing: 0,
+      largest: [],
+      link: { method: "Same name after normalizing", score: 1 },
+    },
+    ...changes,
+  });
+}
+
+/** The same contractor with no amount in any part. */
+function amountless(): ContractorRecord {
+  const record = mapped();
+  return {
+    ...record,
+    total: 0,
+    unknownAmount: record.count,
+    years: record.years.map((year) => ({ ...year, total: 0 })),
+    offices: record.offices.map((item) => ({ ...item, total: 0 })),
+    projects: record.projects == null ? null : { ...record.projects, total: 0 },
+  };
+}
+
+function partCase(
+  record: ContractorRecord,
+  selection: ContractorSelection,
+): CaseFile {
+  const part = partOf(record, selection, CONTEXT.retrieved);
+  if (part == null) throw new Error("no part");
+  return caseFromContractorPart(record, part, CONTEXT);
+}
+
+/** What every case file of one part of the contractor shares. */
+const PART_FILE = {
+  ...NEW_FILE,
+  title: "Luntian Builders",
+  subject: {
+    kind: "contractor",
+    id: "c-0123456789",
+    name: "Luntian Builders",
+    href: "#/contractor/c-0123456789",
+  },
+  cautions: [],
+};
+
+describe("caseFromContractorPart", () => {
+  const philgeps = {
+    source: "philgeps" as const,
+    retrieved: "2026-12-03",
+    locator: null,
+  };
+
+  it.each<{
+    label: string;
+    selection: ContractorSelection;
+    fact: CaseFile["facts"][number];
+  }>([
+    {
+      label: "the awards",
+      selection: { kind: "step", id: "awards" },
+      fact: {
+        ...philgeps,
+        text: "Luntian Builders received 42 awards worth ₱88.5 million from 5 offices, from 2019 to 2024.",
+      },
+    },
+    {
+      label: "the DPWH projects",
+      selection: { kind: "step", id: "projects" },
+      fact: {
+        text: "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches Luntian Builders.",
+        source: "dpwh",
+        retrieved: "2026-12-04",
+        locator: "Link: Same name after normalizing",
+      },
+    },
+    {
+      label: "a year",
+      selection: { kind: "year", year: 2024 },
+      fact: {
+        ...philgeps,
+        text: "Luntian Builders received 40 awards worth ₱80 million in 2024.",
+      },
+    },
+    {
+      label: "an office",
+      selection: { kind: "office", id: "o-0000000002" },
+      fact: {
+        ...philgeps,
+        text: "Luntian Builders received 38 awards worth ₱70 million from Example Town Water Office, from 2019 to 2024.",
+      },
+    },
+  ])("states the one fact of $label", ({ selection, fact }) => {
+    expect(partCase(mapped(), selection)).toEqual({
+      ...PART_FILE,
+      facts: [fact],
+      questions: [],
+    });
+  });
+
+  const AWARD_AMOUNT = UNKNOWN_REASONS.awardAmount;
+
+  it.each<{
+    label: string;
+    selection: ContractorSelection;
+    text: string;
+    reason: string;
+    whereToGet: string;
+  }>([
+    {
+      label: "the awards",
+      selection: { kind: "step", id: "awards" },
+      text: "How much did Luntian Builders receive in awards?",
+      ...AWARD_AMOUNT,
+    },
+    {
+      label: "the DPWH projects",
+      selection: { kind: "step", id: "projects" },
+      text: "What did the DPWH projects of Luntian Builders cost?",
+      reason: "DPWH lists no contract cost for these projects.",
+      whereToGet: "Open the projects on the DPWH transparency portal.",
+    },
+    {
+      label: "the owners",
+      selection: { kind: "step", id: "owners" },
+      text: "Who owns Luntian Builders?",
+      ...UNKNOWN_REASONS.owners,
+    },
+    {
+      label: "a year",
+      selection: { kind: "year", year: 2024 },
+      text: "How much did Luntian Builders receive in awards in 2024?",
+      ...AWARD_AMOUNT,
+    },
+    {
+      label: "an office",
+      selection: { kind: "office", id: "o-0000000002" },
+      text: "How much did Luntian Builders receive in awards from Example Town Water Office?",
+      ...AWARD_AMOUNT,
+    },
+  ])(
+    "asks one question for the unknown amount of $label",
+    ({ selection, text, reason, whereToGet }) => {
+      expect(partCase(amountless(), selection)).toEqual({
+        ...PART_FILE,
+        facts: [],
+        questions: [{ id: "q-1", text, reason, whereToGet, answer: null }],
+      });
+    },
+  );
+
+  it.each<{ id: "awards" | "projects" | "owners" }>([
+    { id: "awards" },
+    { id: "projects" },
+    { id: "owners" },
+  ])("adds nothing twice to a case of the contractor for $id", ({ id }) => {
+    const whole: CaseFile = caseFromContractor(mapped(), CONTEXT);
+    const pinned = partCase(mapped(), { kind: "step", id });
+
+    const changed: CaseFile = addRecord(whole, pinned, "2026-12-24");
+
+    expect(holdsRecord(whole, pinned)).toBe(true);
+    expect(changed.facts).toEqual(whole.facts);
+    expect(changed.questions).toEqual(whole.questions);
+  });
+});
+
+describe("caseFromContractor with amounts that no award or project has", () => {
+  const AWARDS_FACT =
+    "Luntian Builders received 42 awards worth ₱88.5 million from 5 offices, from 2019 to 2024.";
+  const PROJECTS_FACT =
+    "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches Luntian Builders.";
+  const AWARDS_ASKED = {
+    text: "How much did Luntian Builders receive in awards?",
+    ...UNKNOWN_REASONS.awardAmount,
+  };
+  const PROJECTS_ASKED = {
+    text: "What did the DPWH projects of Luntian Builders cost?",
+    reason: "DPWH lists no contract cost for these projects.",
+    whereToGet: "Open the projects on the DPWH transparency portal.",
+  };
+  const ALWAYS_ASKED = [
+    { text: "Who owns Luntian Builders?", ...UNKNOWN_REASONS.owners },
+    {
+      text: "How many bidders did each award of Luntian Builders have?",
+      ...UNKNOWN_REASONS.bidders,
+    },
+  ];
+
+  const noProjectCost = (): ContractorRecord => {
+    const record = mapped();
+    if (record.projects == null) throw new Error("no projects");
+    return { ...record, projects: { ...record.projects, total: 0 } };
+  };
+
+  it.each<{
+    label: string;
+    record: () => ContractorRecord;
+    facts: Array<string>;
+    asked: Array<{ text: string; reason: string; whereToGet: string }>;
+  }>([
+    {
+      label: "no award and no project has an amount",
+      record: amountless,
+      facts: [],
+      asked: [AWARDS_ASKED, PROJECTS_ASKED],
+    },
+    {
+      label: "no award has an amount",
+      record: () => mapped({ total: 0, unknownAmount: 42 }),
+      facts: [PROJECTS_FACT],
+      asked: [AWARDS_ASKED],
+    },
+    {
+      label: "no project has a contract cost",
+      record: noProjectCost,
+      facts: [AWARDS_FACT],
+      asked: [PROJECTS_ASKED],
+    },
+  ])(
+    "asks instead of stating a zero when $label",
+    ({ record, facts, asked }) => {
+      const file: CaseFile = caseFromContractor(record(), CONTEXT);
+
+      expect(
+        file.facts.map((fact: CaseFile["facts"][number]) => fact.text),
+      ).toEqual(facts);
+      expect(file.questions).toEqual(
+        [...asked, ...ALWAYS_ASKED].map((item, index) => ({
+          id: `q-${index + 1}`,
+          ...item,
+          answer: null,
+        })),
+      );
+    },
+  );
+
+  it.each<{ id: "awards" | "projects" }>([
+    { id: "awards" },
+    { id: "projects" },
+  ])("adds nothing twice when the unknown $id part is pinned", ({ id }) => {
+    const whole: CaseFile = caseFromContractor(amountless(), CONTEXT);
+    const pinned = partCase(amountless(), { kind: "step", id });
+
+    const changed: CaseFile = addRecord(whole, pinned, "2026-12-24");
+
+    expect(holdsRecord(whole, pinned)).toBe(true);
+    expect(changed.facts).toEqual(whole.facts);
+    expect(changed.questions).toEqual(whole.questions);
   });
 });

@@ -13,7 +13,7 @@ import {
   type OfficeRecord,
   type OfficeYear,
 } from "@ph-money-trail/pipeline/model/records";
-import { awardRecipients } from "./sentences";
+import { awardRecipients, notInSum } from "./sentences";
 import { countOf } from "./words";
 
 /** The id of one step of the trail. */
@@ -235,12 +235,7 @@ function who(trail: Trail): StepValue {
   // A colon stands before the two counts of a year with named contractors and awards with no name to show.
   let count = countOf(awards.count, "award");
   if (awards.unnamed > 0 && awards.contractors > 0) count += ":";
-  let note = `${count} ${awardRecipients(awards)}.`;
-  if (awards.unknownAmount === 1) {
-    note += " 1 award has no amount and is not in the sum.";
-  } else if (awards.unknownAmount > 1) {
-    note += ` ${countOf(awards.unknownAmount, "award")} have no amount and are not in the sum.`;
-  }
+  const note = `${count} ${awardRecipients(awards)}.${notInSum(awards.unknownAmount)}`;
   const amount = derived(trail, "who", awards.total, "philgeps", method);
   return { amount, note };
 }
