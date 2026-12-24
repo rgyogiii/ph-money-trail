@@ -61,6 +61,7 @@ function awards(count: number): AwardSummary {
     total: 0,
     count,
     contractors: 0,
+    unnamed: 0,
     unknownAmount: count,
     top: [],
     largest: [],

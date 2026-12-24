@@ -13,6 +13,7 @@ import {
   type OfficeRecord,
   type OfficeYear,
 } from "@ph-money-trail/pipeline/model/records";
+import { awardRecipients } from "./sentences";
 import { countOf } from "./words";
 
 /** The id of one step of the trail. */
@@ -231,7 +232,10 @@ function who(trail: Trail): StepValue {
   }
   const method =
     "Sum of the contract amounts of the awards with a known amount";
-  let note = `${countOf(awards.count, "award")} to ${countOf(awards.contractors, "contractor")}.`;
+  // A colon stands before the two counts of a year with named contractors and awards with no name to show.
+  let count = countOf(awards.count, "award");
+  if (awards.unnamed > 0 && awards.contractors > 0) count += ":";
+  let note = `${count} ${awardRecipients(awards)}.`;
   if (awards.unknownAmount === 1) {
     note += " 1 award has no amount and is not in the sum.";
   } else if (awards.unknownAmount > 1) {

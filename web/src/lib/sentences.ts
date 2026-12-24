@@ -12,6 +12,7 @@ import {
   formatPesos,
 } from "@ph-money-trail/pipeline/model/format";
 import {
+  type AwardSummary,
   type ContractorRecord,
   type OfficeRecord,
   type OfficeYear,
@@ -49,6 +50,23 @@ function moneySentence(
 }
 
 /**
+ * Says who received the awards of a summary. The build withholds a name that reads like a person's, so the count
+ * of contractors covers the named ones only, and the awards with no name to show are counted beside them.
+ * @example
+ * awardRecipients({ ...summary, count: 40, contractors: 6, unnamed: 15 })
+ * // → "25 to 6 named contractors and 15 with no contractor name that the page can show"
+ */
+export function awardRecipients(awards: AwardSummary): string {
+  const hidden = "with no contractor name that the page can show";
+  if (awards.unnamed === 0) {
+    return `to ${countOf(awards.contractors, "contractor")}`;
+  }
+  if (awards.contractors === 0) return hidden;
+  const named = formatCount(awards.count - awards.unnamed);
+  return `${named} to ${countOf(awards.contractors, "named contractor")} and ${formatCount(awards.unnamed)} ${hidden}`;
+}
+
+/**
  * Answers "Where did this office's money go?" in two sentences: what it was assigned and paid out, then its awards.
  * @example
  * officeAnswer(office, 2024)[0]
@@ -67,7 +85,7 @@ export function officeAnswer(
   if (awards == null || awards.count === 0) {
     return [first, `PhilGEPS holds no award from it for ${year}.`];
   }
-  const posted = `posted ${countOf(awards.count, "award")} worth ${formatPesos(awards.total)} on PhilGEPS, to ${countOf(awards.contractors, "contractor")}.`;
+  const posted = `posted ${countOf(awards.count, "award")} worth ${formatPesos(awards.total)} on PhilGEPS, ${awardRecipients(awards)}.`;
   // The awards of a budget agency are the awards of the PhilGEPS offices that belong to it.
   if (office.id.startsWith("a-") && office.memberCount > 1) {
     const members = formatCount(office.memberCount);

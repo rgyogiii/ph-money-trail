@@ -13,6 +13,7 @@ import {
 } from "@ph-money-trail/pipeline/model/records";
 import { describe, expect, it } from "vitest";
 import {
+  awardRecipients,
   caseAnswer,
   casesAnswer,
   contractorAnswer,
@@ -72,6 +73,7 @@ function awards(changes: Partial<AwardSummary> = {}): AwardSummary {
     total: 3_210_000_000,
     count: 1204,
     contractors: 310,
+    unnamed: 0,
     unknownAmount: 0,
     top: [],
     largest: [],
@@ -260,6 +262,91 @@ describe("officeAnswer", () => {
         years: [officeYear({ awards: summary })],
       });
       expect(officeAnswer(record, 2024)[1]).toBe(sentence);
+    },
+  );
+
+  it.each([
+    {
+      label: "no award has a contractor name",
+      id: "o-0000000001",
+      memberCount: 0,
+      contractors: 0,
+      unnamed: 40,
+      sentence:
+        "It posted 40 awards worth ₱3 million on PhilGEPS, with no contractor name that the page can show.",
+    },
+    {
+      label: "some awards have no contractor name",
+      id: "o-0000000001",
+      memberCount: 0,
+      contractors: 6,
+      unnamed: 15,
+      sentence:
+        "It posted 40 awards worth ₱3 million on PhilGEPS, 25 to 6 named contractors and 15 with no contractor name that the page can show.",
+    },
+    {
+      label: "some awards of an agency's offices have no contractor name",
+      id: "a-99-001",
+      memberCount: 2,
+      contractors: 6,
+      unnamed: 15,
+      sentence:
+        "The 2 offices that belong to it posted 40 awards worth ₱3 million on PhilGEPS, 25 to 6 named contractors and 15 with no contractor name that the page can show.",
+    },
+  ])(
+    "says who received the awards when $label",
+    ({ id, memberCount, contractors, unnamed, sentence }) => {
+      const summary = awards({
+        count: 40,
+        total: 3_000_000,
+        contractors,
+        unnamed,
+      });
+      const record = office({
+        id,
+        memberCount,
+        years: [officeYear({ awards: summary })],
+      });
+      expect(officeAnswer(record, 2024)[1]).toBe(sentence);
+    },
+  );
+});
+
+describe("awardRecipients", () => {
+  it.each([
+    {
+      count: 40,
+      contractors: 6,
+      unnamed: 0,
+      words: "to 6 contractors",
+    },
+    { count: 1, contractors: 1, unnamed: 0, words: "to 1 contractor" },
+    {
+      count: 12,
+      contractors: 0,
+      unnamed: 12,
+      words: "with no contractor name that the page can show",
+    },
+    {
+      count: 40,
+      contractors: 6,
+      unnamed: 15,
+      words:
+        "25 to 6 named contractors and 15 with no contractor name that the page can show",
+    },
+    {
+      count: 1204,
+      contractors: 1,
+      unnamed: 1000,
+      words:
+        "204 to 1 named contractor and 1,000 with no contractor name that the page can show",
+    },
+  ])(
+    "names the recipients of $count awards, $contractors contractors and $unnamed unnamed",
+    ({ count, contractors, unnamed, words }) => {
+      expect(awardRecipients(awards({ count, contractors, unnamed }))).toBe(
+        words,
+      );
     },
   );
 });

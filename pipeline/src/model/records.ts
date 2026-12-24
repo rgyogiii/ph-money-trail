@@ -114,8 +114,10 @@ export interface AwardSummary {
   total: number;
   /** The count of awards. */
   count: number;
-  /** The count of different contractors. */
+  /** The count of different named contractors. */
   contractors: number;
+  /** The count of awards with a withheld or missing contractor name. They are in `count` and in no contractor. */
+  unnamed: number;
   /** The count of awards with no known amount. They are in `count` and not in `total`. */
   unknownAmount: number;
   /** The ten contractors with the largest sums. */

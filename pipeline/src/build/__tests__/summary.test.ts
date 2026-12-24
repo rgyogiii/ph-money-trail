@@ -71,10 +71,46 @@ describe("summarizeAwards", () => {
       total: 0,
       count: 0,
       contractors: 0,
+      unnamed: 0,
       unknownAmount: 0,
       top: [],
       largest: [],
     });
+  });
+
+  it("counts the awards with no contractor key, also in the count and the total", () => {
+    const summary = summarizeAwards(
+      [
+        award({ ref: "A-1", amount: 100 }),
+        award({ ref: "A-2", amount: 50 }),
+        award({ ref: "A-3", amount: 25, contractorKey: "RIZAL" }),
+        award({
+          ref: "A-4",
+          amount: 400,
+          contractorKey: null,
+          contractorName: null,
+        }),
+        award({
+          ref: "A-5",
+          amount: null,
+          contractorKey: null,
+          contractorName: null,
+        }),
+      ],
+      contractorId,
+    );
+    expect(summary.count).toBe(5);
+    expect(summary.unnamed).toBe(2);
+    expect(summary.total).toBe(575);
+    expect(summary.contractors).toBe(2);
+    expect(
+      summary.top.map((share: ContractorShare) => share.id).sort(),
+    ).toEqual(["c-MABINI", "c-RIZAL"]);
+  });
+
+  it("counts no unnamed award when each award has a contractor key", () => {
+    const summary = summarizeAwards(numberedAwards(3), contractorId);
+    expect(summary.unnamed).toBe(0);
   });
 
   it("counts awards, contractors and unknown amounts, and sums the known amounts", () => {
