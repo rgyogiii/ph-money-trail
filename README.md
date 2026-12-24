@@ -55,7 +55,7 @@ You need [bun](https://bun.sh) 1.3 or newer.
 bun install
 ```
 
-Build the data. The first run downloads four files (1.4 GB) from Hugging Face. A run takes 4 to 12 minutes and writes about 1.6 GB to `pipeline/out/`.
+Build the data. The first run downloads four files (1.4 GB) from Hugging Face, each at a pinned commit, and checks the SHA-256 sum of each file. A run takes 4 to 12 minutes and writes about 1.6 GB to `pipeline/out/`.
 
 ```bash
 bun run build:data
