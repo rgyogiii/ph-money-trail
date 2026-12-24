@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { hrefOf, type Route } from "../lib/route";
 import { REPO_URL, SITE_NAME } from "../site";
 import { SearchBox } from "./SearchBox";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { OutLink, TextLink } from "./ui";
 
 const NAV = [
@@ -11,7 +12,10 @@ const NAV = [
   { title: "Sources and credits", href: hrefOf({ view: "sources" }) },
 ] as const;
 
-/** The frame of every screen: the name, the search, the independence notice, the three fixed links and the footer. */
+/**
+ * The frame of every screen. The header has the name and the three fixed links at the left, and the search and the
+ * switch for the dark mode at the right. The footer has the credit.
+ */
 export function Frame({
   route,
   children,
@@ -24,18 +28,18 @@ export function Frame({
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-4 sm:px-6">
       <header className="space-y-2 border-b border-line py-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        {/* On a wide screen everything stands in one row. On a small one the links and the search go below the name. */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <a
             href={hrefOf({ view: "start", query: "" })}
             className="text-lg font-semibold"
           >
             {SITE_NAME}
           </a>
-          <div className="order-last w-full md:order-none md:w-auto md:max-w-lg md:grow">
-            {/* The frame stays while the screens change, so the key gives each address a closed box with its own words. */}
-            <SearchBox key={hrefOf(route)} query={query} />
-          </div>
-          <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1">
+          <nav
+            aria-label="Main"
+            className="flex flex-wrap gap-x-4 gap-y-1 max-sm:order-1 max-sm:w-full"
+          >
             {NAV.map((item) => (
               <a
                 key={item.href}
@@ -46,6 +50,13 @@ export function Frame({
               </a>
             ))}
           </nav>
+          <div className="max-lg:order-last max-lg:w-full lg:ml-auto lg:max-w-md lg:grow">
+            {/* The frame stays while the screens change, so the key gives each address a closed box with its own words. */}
+            <SearchBox key={hrefOf(route)} query={query} />
+          </div>
+          <div className="max-lg:ml-auto lg:-ml-3">
+            <ThemeSwitch />
+          </div>
         </div>
         <p className="text-sm font-medium text-muted">{INDEPENDENCE_NOTICE}</p>
       </header>
@@ -55,6 +66,12 @@ export function Frame({
         <p>
           Every amount comes from a public record. A missing value is shown as
           unknown, never as zero.
+        </p>
+        <p>
+          The data comes from public records that the volunteers of{" "}
+          <OutLink href="https://bettergov.ph">BetterGov.ph</OutLink> collected,
+          cleaned and published. BetterGov.ph did not review this project and
+          does not endorse it.
         </p>
         <p className="flex flex-wrap gap-x-4 gap-y-1">
           <TextLink href={hrefOf({ view: "sources" })}>
