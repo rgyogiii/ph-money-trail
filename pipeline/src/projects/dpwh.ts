@@ -1,0 +1,93 @@
+import { type ProjectRecord } from "../model/records";
+
+/** One contract of the DPWH transparency data, with the columns the build reads. */
+export interface DpwhRow {
+  /** The contract id. */
+  contractId: string;
+  /** What the project is. */
+  description: string | null;
+  /** The kind of work. */
+  category: string | null;
+  /** The status, for example "Completed". */
+  status: string | null;
+  /** The contract cost in pesos. */
+  budget: number | null;
+  /** The progress in percent. */
+  progress: number | null;
+  /** The contractor's name, with the contractor's DPWH number in brackets at the end. */
+  contractor: string | null;
+  /** The implementing office, for example "Pangasinan 2nd DEO". DPWH puts it in the province column. */
+  province: string | null;
+  /** The region. */
+  region: string | null;
+  /** The start date as `YYYY-MM-DD`. */
+  startDate: string | null;
+  /** The completion date as `YYYY-MM-DD`. */
+  completionDate: string | null;
+  /** The date the contract expires, as `YYYY-MM-DD`. */
+  expiryDate: string | null;
+  /** The year of the infrastructure programme, as text. */
+  infraYear: string | null;
+  /** The programme. */
+  programName: string | null;
+  /** The budget line that funds the project. */
+  sourceOfFunds: string | null;
+  /** The count of listed bidders. */
+  bidders: number | null;
+}
+
+/** A trailing number in brackets, which DPWH adds to a contractor's name. */
+const TRAILING_NUMBER = /\s*\(\d+\)$/;
+
+/** A year of four digits. */
+const YEAR = /^\d{4}$/;
+
+/** Trims a text and turns a blank into `null`. */
+function textOrNull(text: string | null): string | null {
+  if (text == null) return null;
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  return trimmed;
+}
+
+/**
+ * Removes the DPWH number from the end of a contractor's name.
+ * @example
+ * dpwhContractorName("LUNTIAN BUILDERS (12345)") // → "LUNTIAN BUILDERS"
+ */
+export function dpwhContractorName(contractor: string | null): string | null {
+  const trimmed = textOrNull(contractor);
+  if (trimmed == null) return null;
+  return textOrNull(trimmed.replace(TRAILING_NUMBER, ""));
+}
+
+/** Maps one DPWH contract to a project record. A blank, a zero cost and a zero count of bidders become unknowns. */
+export function dpwhProject(row: DpwhRow): ProjectRecord {
+  let year: number | null = null;
+  const infraYear = textOrNull(row.infraYear);
+  if (infraYear != null && YEAR.test(infraYear)) year = Number(infraYear);
+  let budget = row.budget;
+  if (budget != null && budget <= 0) budget = null;
+  let bidders = row.bidders;
+  if (bidders === 0) bidders = null;
+  return {
+    id: row.contractId,
+    description: (row.description ?? "").trim(),
+    category: textOrNull(row.category),
+    status: textOrNull(row.status),
+    budget,
+    progress: row.progress,
+    contractorName: dpwhContractorName(row.contractor),
+    contractorId: null,
+    contractorLink: null,
+    office: textOrNull(row.province),
+    region: textOrNull(row.region),
+    startDate: row.startDate,
+    completionDate: row.completionDate,
+    expiryDate: row.expiryDate,
+    year,
+    program: textOrNull(row.programName),
+    fundSource: textOrNull(row.sourceOfFunds),
+    bidders,
+  };
+}
