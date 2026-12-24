@@ -153,6 +153,35 @@ const GAMMA_AGENCY = {
   departmentName: GAMMA,
 };
 
+const SAMPAGUITA = {
+  id: "c-0000000002",
+  name: "Sampaguita Supply",
+  count: 7,
+  total: 12_000_000,
+};
+
+type TopContractors = NonNullable<OfficeYear["awards"]>["top"];
+
+/** An office record whose largest contractors differ by year. `null` is a year with no awards. */
+function officeNaming(
+  id: string,
+  name: string,
+  agency: OfficeRecord["agency"],
+  topOf: (year: number) => TopContractors | null,
+): OfficeRecord {
+  const record = office(id, name, agency);
+  return {
+    ...record,
+    years: record.years.map((entry) => {
+      const top = topOf(entry.year);
+      if (top == null || entry.awards == null) {
+        return { ...entry, awards: null };
+      }
+      return { ...entry, awards: { ...entry.awards, top } };
+    }),
+  };
+}
+
 const OFFICES: Array<OfficeRecord> = [
   office("a-07-001", SECRETARY_NAME, SECRETARY_AGENCY),
   office("o-0000000007", "Alpha District Office", SECRETARY_AGENCY),
@@ -172,6 +201,30 @@ const OFFICES: Array<OfficeRecord> = [
     departmentName: "Automatic Appropriations",
   }),
   office("o-0000000002", "Example Town Water Office", null),
+  officeNaming(
+    "o-0000000021",
+    "Alpha Records Office",
+    SECRETARY_AGENCY,
+    (year) => (year === 2024 ? [] : null),
+  ),
+  officeNaming("o-0000000022", "Alpha Supply Office", SECRETARY_AGENCY, () => [
+    SAMPAGUITA,
+  ]),
+  officeNaming("o-0000000023", "Example Harbor Office", null, () => [
+    SAMPAGUITA,
+  ]),
+  officeNaming(
+    "o-0000000024",
+    "Alpha Survey Office",
+    SECRETARY_AGENCY,
+    (year) => (year === 2023 ? [SAMPAGUITA, LUNTIAN] : [SAMPAGUITA]),
+  ),
+  officeNaming(
+    "o-0000000025",
+    "Alpha Training Office",
+    SECRETARY_AGENCY,
+    (year) => (year === 2020 ? [LUNTIAN] : null),
+  ),
 ];
 
 const CONTRACTOR: ContractorRecord = {
@@ -557,6 +610,52 @@ describe("the path of a contractor page", () => {
 
     expect(queryPath()).toBeNull();
   });
+
+  it.each([
+    { when: "no year of the office names a contractor", from: "o-0000000021" },
+    { when: "the office names other contractors only", from: "o-0000000022" },
+    {
+      when: "an office with no agency names other contractors only",
+      from: "o-0000000023",
+    },
+  ])("is absent, with no error, when $when", async ({ from }) => {
+    visit(`#/contractor/c-0000000001/from/${from}/2024`);
+    await contractorPage();
+    await act(async () => {});
+
+    expect(loadOffice).toHaveBeenCalledWith(from);
+    expect(queryPath()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "What did this contractor receive from the government?",
+    );
+  });
+
+  it.each([
+    {
+      when: "another year than the one in the address",
+      from: "o-0000000024",
+      name: "Alpha Survey Office",
+    },
+    {
+      when: "an older year, and newer years have no awards",
+      from: "o-0000000025",
+      name: "Alpha Training Office",
+    },
+  ])(
+    "shows when the office names the contractor in $when",
+    async ({ from, name }) => {
+      visit(`#/contractor/c-0000000001/from/${from}/2024`);
+
+      expect(await crumbs()).toEqual([
+        BUDGET_2024,
+        ALPHA_2024,
+        link(SECRETARY_NAME, "#/office/a-07-001/2024"),
+        link(name, `#/office/${from}/2024`),
+        here("Luntian Builders"),
+      ]);
+    },
+  );
 
   it("is absent from the page when the overview does not load", async () => {
     vi.mocked(loadOverview).mockRejectedValue(

@@ -76,11 +76,25 @@ function linksThrough(
   return links;
 }
 
-/** The path of a contractor page that a visitor opened from an office page. */
+/** Whether an office's record names a contractor among its largest ones, in any year. */
+function namesContractor(office: OfficeRecord, contractorId: string): boolean {
+  return office.years.some(
+    ({ awards }) =>
+      awards?.top.some((share) => share.id === contractorId) === true,
+  );
+}
+
+/**
+ * The path of a contractor page that a visitor opened from an office page.
+ * Anyone can write an address with any office in it. The path shows only if the office's record names the contractor.
+ */
 export function ContractorPath({
+  id,
   name,
   origin,
 }: {
+  /** The contractor's id. */
+  id: string;
   /** The contractor's name. */
   name: string;
   origin: RouteOrigin;
@@ -93,7 +107,7 @@ export function ContractorPath({
   if (overview.status === "loading" || office.status === "loading") {
     return <PathSpace />;
   }
-  if (office.data == null) return null;
+  if (office.data == null || !namesContractor(office.data, id)) return null;
   const links = linksThrough(overview.data, office.data, origin);
   return <Path links={links} current={name} />;
 }

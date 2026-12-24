@@ -26,7 +26,11 @@ function ContractorPage({
   return (
     <>
       {origin != null && (
-        <ContractorPath name={contractor.name} origin={origin} />
+        <ContractorPath
+          id={contractor.id}
+          name={contractor.name}
+          origin={origin}
+        />
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <Answer
