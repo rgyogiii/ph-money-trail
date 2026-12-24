@@ -1,0 +1,68 @@
+PH Money Trail
+Copyright (c) 2026 Romar George Doinog
+
+An independent project. Not a government website.
+
+The code of this repository is under the MIT licence. See LICENSE.
+This repository holds code, rule definitions and documents. It holds no data.
+The build downloads the data below to a folder that git ignores.
+
+This project is not for profit. It has no advertising and no paid plan.
+
+
+DATA SOURCES AND CREDITS
+
+1. PhilGEPS procurement notices and awards, 2000-2025 (v2)
+   https://huggingface.co/datasets/bettergovph/philgeps-v2
+   Licence: CC0 1.0
+   Credit: PhilGEPS exports normalized by csiiiv (philgeps_data_v2),
+   published by BetterGov.ph.
+   The records are works of the Government of the Philippines, published by
+   the Philippine Government Electronic Procurement System (PhilGEPS).
+
+2. General Appropriations Act (GAA) dataset, fiscal years 2020-2026
+   https://huggingface.co/datasets/bettergovph/gaa
+   Licence: CC0 1.0
+   Credit: BetterGov.ph. The source is the Department of Budget and
+   Management (DBM).
+
+3. Commission on Audit (COA) Annual Financial Reports, national and local
+   governments, 1997-2025
+   https://huggingface.co/datasets/bettergovph/coa-audits
+   Licence: CC0 1.0
+   Credit: BetterGov.ph. The source is the Annual Financial Reports of the
+   Commission on Audit.
+
+4. DPWH Infrastructure Transparency Dataset
+   https://huggingface.co/datasets/bettergovph/dpwh-transparency-data
+   Licence: CC0 1.0
+   Credit: BetterGov.ph and csiiiv. The source is the transparency portal of
+   the Department of Public Works and Highways (DPWH).
+
+5. Philippine Budget Data API
+   https://budget.bettergov.ph/api/v1
+   Licence: CC BY 4.0
+   Credit: BetterGov.ph. The application reads this API from the browser, for
+   the budget lines of an office.
+
+Section 176.1 of the Intellectual Property Code of the Philippines (Republic
+Act 8293) gives works of the Government of the Philippines no copyright. Use
+for profit needs the prior approval of the government office.
+
+
+CODE
+
+This repository takes no code from another repository.
+
+The theme files web/src/theme.css and web/public/theme.js are copies of the
+author's own portfolio theme.
+
+The font is Mona Sans, from the package @fontsource-variable/mona-sans, under
+the SIL Open Font License 1.1.
+
+
+NO ENDORSEMENT
+
+BetterGov.ph, csiiiv and the government offices above did not review this
+project and do not endorse it. An award, an amount or a pattern in the data
+does not by itself show wrongdoing by any office, company or person.
