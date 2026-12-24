@@ -83,7 +83,7 @@ export function UnknownNote({
 }) {
   return (
     <div
-      className="flex gap-3 rounded-xl border border-dashed border-line p-3 text-sm text-muted"
+      className="card flex gap-3 border-dashed p-4 text-sm text-muted"
       data-testid="unknown"
     >
       <span aria-hidden="true" className="text-xl font-semibold leading-none">

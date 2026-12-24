@@ -6,6 +6,9 @@
 @theme static {
   /* The fill of a card. It is lighter than the page, so a card stands out from it in both modes. */
   --color-card: #ffffff;
+  /* The theme mixes this faint fill with the page. Here it lies on cards and buttons, and in dark mode it needs their
+     colour to show. */
+  --color-panel: color-mix(in srgb, var(--color-ink) 5%, var(--color-card));
 }
 
 @layer base {
@@ -39,6 +42,4 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-2xl);
   background-color: var(--color-card);
-  /* The faint fill is mixed with the page. On a card it needs the card's own colour, or it does not show in dark mode. */
-  --color-panel: color-mix(in srgb, var(--color-ink) 5%, var(--color-card));
 }

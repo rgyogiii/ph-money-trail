@@ -38,20 +38,22 @@ export function PatternList({
         {total > flags.length &&
           ` This page holds the ${flags.length} newest of them.`}
       </p>
-      {shown.map((flag) => (
-        <PatternCard
-          key={flag.id}
-          flag={flag}
-          retrieved={retrieved}
-          action={
-            <Button
-              onClick={() => openCase(caseFromFlag(flag, caseContext(meta)))}
-            >
-              Open a case from this pattern
-            </Button>
-          }
-        />
-      ))}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {shown.map((flag) => (
+          <PatternCard
+            key={flag.id}
+            flag={flag}
+            retrieved={retrieved}
+            action={
+              <Button
+                onClick={() => openCase(caseFromFlag(flag, caseContext(meta)))}
+              >
+                Open a case from this pattern
+              </Button>
+            }
+          />
+        ))}
+      </div>
       {!all && flags.length > shown.length && (
         <Button onClick={() => setAll(true)}>
           Show all {flags.length} patterns
