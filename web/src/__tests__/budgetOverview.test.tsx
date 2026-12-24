@@ -512,10 +512,12 @@ describe("the budget on the start page", () => {
     expect(isAfter(ways, example)).toBe(true);
   });
 
-  it("keeps the old heading and shows no budget on a search", async () => {
+  it("asks which records match and shows no budget on a search", async () => {
     visit("#/search/sample");
 
-    expect(await heading(SEARCH_HEADING)).toBeTruthy();
+    expect(
+      await heading('Which offices and contractors match "sample"?'),
+    ).toBeTruthy();
     await act(async () => {});
     for (const name of [FIGURES, MAP, ALL_GROUPS]) {
       expect(screen.queryByRole("list", { name })).toBeNull();

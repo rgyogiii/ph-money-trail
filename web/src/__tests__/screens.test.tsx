@@ -376,7 +376,7 @@ const ONE_BOX_PAGES = [
   { hash: "#/", heading: "Where does the national budget of 2024 go?" },
   {
     hash: "#/search/example",
-    heading: "Where did the money of a government office go?",
+    heading: 'Which offices and contractors match "example"?',
   },
   { hash: AGENCY_PAGE, heading: "Where did this office's money go in 2024?" },
   { hash: "#/contractor/c-0000000001", heading: /./ },

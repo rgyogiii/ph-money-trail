@@ -15,6 +15,32 @@ describe("searchWords", () => {
   it.each(["", "  "])("finds no words in '%s'", (text) => {
     expect(searchWords(text)).toEqual([]);
   });
+
+  it.each([
+    {
+      label: "a name with ñ",
+      text: "City of Parañaque",
+      words: ["CITY", "OF", "PARANAQUE"],
+    },
+    {
+      label: "the same name in plain letters",
+      text: "paranaque",
+      words: ["PARANAQUE"],
+    },
+    { label: "a name with É", text: "JOSÉ", words: ["JOSE"] },
+    {
+      label: "a ñ written as two characters",
+      text: "Paran\u0303aque",
+      words: ["PARANAQUE"],
+    },
+    {
+      label: "one word with and without the accent",
+      text: "Jose José",
+      words: ["JOSE"],
+    },
+  ])("gives plain letters for $label", ({ text, words }) => {
+    expect(searchWords(text)).toEqual(words);
+  });
 });
 
 describe("matchesQuery", () => {

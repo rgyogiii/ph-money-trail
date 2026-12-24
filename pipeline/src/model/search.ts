@@ -1,20 +1,22 @@
 import { looseKey } from "../match/normalize";
 
 /**
- * Splits a name or a query into its search words: upper case, no punctuation, each word once.
+ * Lists every word of a name in its order: upper case, no punctuation, no accents.
+ * A person types "paranaque" for a name with "Parañaque", so both give the same word.
+ */
+export function wordsOf(text: string): Array<string> {
+  // The long form of an accented letter is the letter and then its mark, so the mark can go.
+  const key = looseKey(text.normalize("NFD").replace(/\p{M}/gu, ""));
+  return key === "" ? [] : key.split(" ");
+}
+
+/**
+ * Splits a name or a query into its search words: the words of `wordsOf`, each one once.
  * @example
  * searchWords("Luntian Builders & Luntian Supply, Inc.") // → ["LUNTIAN", "BUILDERS", "AND", "SUPPLY", "INC"]
  */
 export function searchWords(text: string): Array<string> {
-  const key = looseKey(text);
-  if (key === "") return [];
-  const seen = new Set<string>();
-  const parts = key.split(" ");
-  for (let i = 0, len = parts.length; i < len; i++) {
-    const part = parts[i];
-    if (part != null && part !== "") seen.add(part);
-  }
-  return [...seen];
+  return [...new Set(wordsOf(text))];
 }
 
 /** Tells whether every word of the query starts a word of the name. An empty query matches nothing. */

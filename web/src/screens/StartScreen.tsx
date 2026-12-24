@@ -116,7 +116,7 @@ function WaysIn() {
   );
 }
 
-/** The top of the screen when it shows no budget. */
+/** The top of the start screen while it has no budget to show. */
 function SearchAnswer() {
   return (
     <Answer
@@ -182,7 +182,10 @@ export function StartScreen({
   }
   return (
     <>
-      <SearchAnswer />
+      <Answer
+        question={`Which offices and contractors match "${query.trim()}"?`}
+        sentences={["Each list starts with the largest sum of awards."]}
+      />
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <OfficeResults key={`o:${query}`} query={query} />
         <ContractorResults key={`c:${query}`} query={query} />
