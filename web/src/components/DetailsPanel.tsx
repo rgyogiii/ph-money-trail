@@ -179,10 +179,13 @@ export function ContractorDetails({
   share,
   entry,
   meta,
+  children,
 }: {
   share: ContractorShare;
   entry: OfficeYear;
   meta: BuildMeta;
+  /** More links, below the link to the contractor's page. */
+  children?: ReactNode;
 }) {
   const total = entry.awards?.total ?? 0;
   return (
@@ -208,6 +211,7 @@ export function ContractorDetails({
       <ButtonLink href={hrefOf({ view: "contractor", id: share.id })}>
         Open its page
       </ButtonLink>
+      {children}
       <ContractorRecordParts id={share.id} meta={meta} />
     </>
   );
