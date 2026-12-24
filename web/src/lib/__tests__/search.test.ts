@@ -103,3 +103,44 @@ describe("pickShard", () => {
     },
   );
 });
+
+describe("findRows on the same rows again", () => {
+  it("gives the same result for the same query", () => {
+    const rows: Array<OfficeSearchRow> = [...OFFICES];
+    const expected = { rows: [AFFAIRS, DISTRICT], total: 2 };
+
+    expect(findRows(rows, "exam", 10)).toEqual(expected);
+    expect(findRows(rows, "exam", 10)).toEqual(expected);
+  });
+
+  it("gives the result of a second query", () => {
+    const rows: Array<OfficeSearchRow> = [...OFFICES];
+    findRows(rows, "exam", 10);
+
+    expect(findRows(rows, "district", 10)).toEqual({
+      rows: [DISTRICT, WATER],
+      total: 2,
+    });
+  });
+
+  it("follows the limit of each call", () => {
+    const rows: Array<OfficeSearchRow> = [...OFFICES];
+
+    expect(findRows(rows, "exam", 1)).toEqual({ rows: [AFFAIRS], total: 2 });
+    expect(findRows(rows, "exam", 10)).toEqual({
+      rows: [AFFAIRS, DISTRICT],
+      total: 2,
+    });
+  });
+
+  it("shares no result between two lists of rows", () => {
+    const first: Array<OfficeSearchRow> = [AFFAIRS, WATER];
+    const second: Array<OfficeSearchRow> = [WATER, DISTRICT];
+
+    expect(findRows(first, "exam", 10)).toEqual({ rows: [AFFAIRS], total: 1 });
+    expect(findRows(second, "exam", 10)).toEqual({
+      rows: [DISTRICT],
+      total: 1,
+    });
+  });
+});

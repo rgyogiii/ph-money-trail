@@ -8,13 +8,31 @@ import {
 /** The shortest query that searches. One letter would match almost every name. */
 export const MIN_QUERY = 2;
 
+/** A row of an index file: its id, its name, then what the list shows. */
+type SearchRow = readonly [string, string, ...Array<unknown>];
+
+/**
+ * The search words of each index file. The search runs on every typed letter, and splitting thousands of names
+ * takes most of its time. An entry goes away with its file.
+ */
+const splitNames = new WeakMap<
+  ReadonlyArray<SearchRow>,
+  Array<Array<string>>
+>();
+
+function namesOf(rows: ReadonlyArray<SearchRow>): Array<Array<string>> {
+  const known = splitNames.get(rows);
+  if (known != null) return known;
+  const names = rows.map((row) => searchWords(row[1]));
+  splitNames.set(rows, names);
+  return names;
+}
+
 /**
  * Finds the rows whose name has a word that starts with each word of the query.
  * The rows keep their order, which is largest first in the index files.
  */
-export function findRows<
-  T extends readonly [string, string, ...Array<unknown>],
->(
+export function findRows<T extends SearchRow>(
   rows: ReadonlyArray<T>,
   query: string,
   limit: number,
@@ -22,10 +40,11 @@ export function findRows<
   const found: Array<T> = [];
   if (query.trim().length < MIN_QUERY) return { rows: found, total: 0 };
   const words = searchWords(query);
+  const names = namesOf(rows);
   let total = 0;
   for (let i = 0, len = rows.length; i < len; i++) {
     const row = rows[i];
-    if (row == null || !matchesQuery(searchWords(row[1]), words)) continue;
+    if (row == null || !matchesQuery(names[i] ?? [], words)) continue;
     total += 1;
     if (found.length < limit) found.push(row);
   }
