@@ -68,6 +68,20 @@ export function CasesScreen() {
   );
 }
 
+/** The export of a case file, and the way back to the record that it started from. */
+function CaseActions({ file, meta }: { file: CaseFile; meta: BuildMeta }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="primary" onClick={() => download(file, meta)}>
+        Export with every source
+      </Button>
+      <TextLink href={file.subject.href}>
+        Open the record: {file.subject.name}
+      </TextLink>
+    </div>
+  );
+}
+
 /** What the records say, each fact with its source one click away, then why a pattern may be normal. */
 function CaseFacts({ file }: { file: CaseFile }) {
   return (
@@ -141,14 +155,7 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
         question="What does this case file hold?"
         sentences={[counts, ON_THIS_DEVICE]}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={() => download(file, meta)}>
-          Export with every source
-        </Button>
-        <TextLink href={file.subject.href}>
-          Open the record: {file.subject.name}
-        </TextLink>
-      </div>
+      <CaseActions file={file} meta={meta} />
       <CaseFacts file={file} />
       <CaseQuestions
         questions={file.questions}
