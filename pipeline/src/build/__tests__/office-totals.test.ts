@@ -98,6 +98,34 @@ describe("the totals of the offices", () => {
     ]);
   });
 
+  /** One award of the same office for each amount, in the order of the list. */
+  function withAmounts(amounts: ReadonlyArray<number>): Array<Award> {
+    return amounts.flatMap((amount) =>
+      awards(1, "k1", "EXAMPLE OFFICE", amount),
+    );
+  }
+
+  it("add two amounts as exact decimals", async () => {
+    const totals = await readTotals(withAmounts([0.1, 0.2]));
+    expect(totals).toHaveLength(1);
+    expect(totals[0]?.total).toBe(0.3);
+  });
+
+  it.each([
+    { order: "the smallest amount first", amounts: [0.1, 0.2, 0.3] },
+    { order: "the largest amount first", amounts: [0.3, 0.2, 0.1] },
+  ])("give the same total with $order", async ({ amounts }) => {
+    const totals = await readTotals(withAmounts(amounts));
+    expect(totals).toHaveLength(1);
+    expect(totals[0]?.total).toBe(0.6);
+  });
+
+  it("keep the centavos of large amounts", async () => {
+    const totals = await readTotals(withAmounts([1000000.25, 2500000.5]));
+    expect(totals).toHaveLength(1);
+    expect(totals[0]?.total).toBe(3500000.75);
+  });
+
   it("come with the largest total first, then by key", async () => {
     const totals = await readTotals([
       ...awards(1, "k3", "OFFICE THREE", 100),
