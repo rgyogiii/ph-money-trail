@@ -1,0 +1,27 @@
+{
+  "name": "ph-money-trail",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "pipeline",
+    "web"
+  ],
+  "scripts": {
+    "ci": "bash scripts/ci.sh",
+    "lint": "biome check",
+    "format": "biome check --write",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "vitest run",
+    "build": "bun run --cwd web build",
+    "dev": "bun run --cwd web dev",
+    "build:data": "bun run --cwd pipeline build:data",
+    "verify:data": "bun run --cwd pipeline verify:data",
+    "build:site": "bun run --cwd web build && bun run --cwd pipeline copy:site",
+    "public-rules": "bash scripts/public-rules.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

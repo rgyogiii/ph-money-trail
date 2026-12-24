@@ -1,0 +1,5 @@
+# The settings of gitleaks. The `secrets` job of `.github/workflows/ci.yml` and `bun run ci` scan the whole git history
+# with them. It keeps every default rule and allows no value.
+# Never add a value that is or was a real key: replace that key instead.
+[extend]
+useDefault = true

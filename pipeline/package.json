@@ -1,0 +1,25 @@
+{
+  "name": "@ph-money-trail/pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./model": "./src/model/index.ts",
+    "./flags": "./src/flags/index.ts",
+    "./sources/bettergov": "./src/sources/bettergov.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:data": "bun run src/cli/build-data.ts",
+    "verify:data": "bun run src/cli/verify-data.ts",
+    "copy:site": "bun run src/cli/copy-site.ts"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "^2.0.1-r.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
