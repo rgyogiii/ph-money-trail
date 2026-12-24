@@ -166,8 +166,9 @@ export async function readOfficeTotals(
       QUALIFY row_number() OVER (PARTITION BY office_key ORDER BY count(*) DESC, office_name) = 1
     ),
     totals AS (
+      -- A sum of doubles depends on the order of the rows, which differs between runs. A sum of decimals does not.
       SELECT office_key, CAST(count(*) AS INTEGER) AS award_count,
-        CAST(coalesce(sum(amount), 0) AS DOUBLE) AS total
+        CAST(coalesce(sum(CAST(amount AS DECIMAL(38, 4))), 0) AS DOUBLE) AS total
       FROM awards GROUP BY office_key
     )
     SELECT totals.office_key, names.office_name, totals.award_count, totals.total
