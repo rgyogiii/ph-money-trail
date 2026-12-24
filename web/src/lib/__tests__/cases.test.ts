@@ -20,9 +20,11 @@ import {
   caseFromFlag,
   caseFromOffice,
   caseFromProject,
+  caseFromStep,
 } from "../caseBuilders";
 import {
   addAddition,
+  addRecord,
   answerQuestion,
   type CaseContext,
   type CaseFile,
@@ -31,10 +33,12 @@ import {
   type CaseStore,
   CONFIDENCE,
   createCaseStore,
+  holdsRecord,
   removeAddition,
   STORAGE_KEY,
   setNotes,
 } from "../cases";
+import { type TrailStep, type TrailStepId, trailOf } from "../trail";
 
 const CONTEXT: CaseContext = {
   id: "case-1",
@@ -445,13 +449,29 @@ describe("caseFromOffice", () => {
     expect(file.questions).toEqual([
       question(
         1,
-        "How much money did the budget assign to it?",
+        "Department of Example Affairs, 2024: How much money did the budget assign to it?",
         "auditAmounts",
       ),
-      question(2, "How much of it was released to the office?", "auditAmounts"),
-      question(3, "How much did the office pay out?", "auditAmounts"),
-      question(4, "Who received contracts from it?", "noAwards"),
-      question(5, "What did the money build?", "projects"),
+      question(
+        2,
+        "Department of Example Affairs, 2024: How much of it was released to the office?",
+        "auditAmounts",
+      ),
+      question(
+        3,
+        "Department of Example Affairs, 2024: How much did the office pay out?",
+        "auditAmounts",
+      ),
+      question(
+        4,
+        "Department of Example Affairs, 2024: Who received contracts from it?",
+        "noAwards",
+      ),
+      question(
+        5,
+        "Department of Example Affairs, 2024: What did the money build?",
+        "projects",
+      ),
     ]);
   });
 
@@ -780,5 +800,354 @@ describe("createCaseStore", () => {
       memory(JSON.stringify([entry, good])),
     );
     expect(store.list()).toEqual([good]);
+  });
+});
+
+/** A record to add to a case file: one new fact, caution and question. */
+function addedRecord(changes: Partial<CaseFile> = {}): CaseFile {
+  return caseFile({
+    id: "case-9",
+    title: "Another case",
+    created: "2026-12-20",
+    updated: "2026-12-20",
+    subject: {
+      kind: "contractor",
+      id: "c-0123456789",
+      name: "Luntian Builders",
+      href: "#/contractor/c-0123456789",
+    },
+    facts: [
+      {
+        text: "A second sample fact.",
+        source: "philgeps",
+        retrieved: "2026-12-03",
+        locator: null,
+      },
+    ],
+    cautions: ["A second sample caution."],
+    questions: [
+      {
+        id: "q-1",
+        text: "A new sample question?",
+        reason: "Another reason.",
+        whereToGet: "Another place.",
+        answer: null,
+      },
+    ],
+    additions: [],
+    notes: "Notes of the record",
+    ...changes,
+  });
+}
+
+/** A case file that already holds one fact and one caution. */
+function heldFile(): CaseFile {
+  return caseFile({
+    facts: [
+      {
+        text: "A first sample fact.",
+        source: "coa",
+        retrieved: "2026-12-01",
+        locator: "Page 1",
+      },
+    ],
+    cautions: ["A first sample caution."],
+    notes: "My notes",
+  });
+}
+
+describe("addRecord", () => {
+  it("adds the new facts, cautions and questions after the ones of the file", () => {
+    const file = heldFile();
+    const record = addedRecord();
+    const before = structuredClone(file);
+    const recordBefore = structuredClone(record);
+
+    const changed: CaseFile = addRecord(file, record, "2026-12-24");
+
+    expect(changed).toEqual({
+      ...before,
+      updated: "2026-12-24",
+      facts: [...before.facts, ...recordBefore.facts],
+      cautions: ["A first sample caution.", "A second sample caution."],
+      questions: [
+        ...before.questions,
+        { ...recordBefore.questions[0], id: "q-3" },
+      ],
+    });
+    expect(file).toEqual(before);
+    expect(record).toEqual(recordBefore);
+  });
+
+  it("does not add again a fact, caution or question that the file holds", () => {
+    const file = heldFile();
+    const fresh = addedRecord();
+    const record = addedRecord({
+      facts: [
+        {
+          text: "A first sample fact.",
+          source: "gaa",
+          retrieved: "2026-12-02",
+          locator: null,
+        },
+        ...fresh.facts,
+      ],
+      cautions: ["A first sample caution.", ...fresh.cautions],
+      questions: [
+        {
+          id: "q-1",
+          text: "How many bidders did each award have?",
+          reason: "Another reason.",
+          whereToGet: "Another place.",
+          answer: null,
+        },
+        {
+          id: "q-2",
+          text: "A new sample question?",
+          reason: "Another reason.",
+          whereToGet: "Another place.",
+          answer: null,
+        },
+      ],
+    });
+
+    const changed: CaseFile = addRecord(file, record, "2026-12-24");
+
+    expect(changed.facts).toEqual([...heldFile().facts, ...fresh.facts]);
+    expect(changed.cautions).toEqual([
+      "A first sample caution.",
+      "A second sample caution.",
+    ]);
+    // The answer of the held question stays, and the only new question gets the next free id.
+    expect(changed.questions).toEqual([
+      ...heldFile().questions,
+      { ...fresh.questions[0], id: "q-3" },
+    ]);
+  });
+
+  it("numbers several added questions on from the ones of the file", () => {
+    const [first] = addedRecord().questions;
+    if (first == null) throw new Error("no question");
+    const record = addedRecord({
+      questions: [
+        first,
+        { ...first, id: "q-2", text: "One more sample question?" },
+      ],
+    });
+
+    const changed: CaseFile = addRecord(heldFile(), record, "2026-12-24");
+
+    expect(
+      changed.questions.map((item: CaseFile["questions"][number]) => item.id),
+    ).toEqual(["q-1", "q-2", "q-3", "q-4"]);
+  });
+
+  it("starts at q-1 for a file with no question", () => {
+    const record = addedRecord();
+
+    const changed: CaseFile = addRecord(
+      caseFile({ questions: [] }),
+      record,
+      "2026-12-24",
+    );
+
+    expect(changed.questions).toEqual(record.questions);
+  });
+});
+
+describe("holdsRecord", () => {
+  const record = addedRecord();
+  const [fact] = record.facts;
+  const [asked] = record.questions;
+  if (fact == null || asked == null) throw new Error("no sample record");
+
+  it.each([
+    {
+      label: "the text of every fact and question",
+      facts: [{ ...fact, source: "coa" as const }],
+      questions: [{ ...asked, id: "q-7", answer: "Three" }],
+      held: true,
+    },
+    {
+      label: "the questions but not the fact",
+      facts: [],
+      questions: [asked],
+      held: false,
+    },
+    {
+      label: "the fact but not the question",
+      facts: [fact],
+      questions: [],
+      held: false,
+    },
+  ])("is $held for a file with $label", ({ facts, questions, held }) => {
+    expect(holdsRecord(caseFile({ facts, questions }), record)).toBe(held);
+  });
+
+  it("is true for a record that was just added", () => {
+    const changed: CaseFile = addRecord(heldFile(), record, "2026-12-24");
+
+    expect(holdsRecord(changed, record)).toBe(true);
+    expect(holdsRecord(heldFile(), record)).toBe(false);
+  });
+});
+
+/** An office with a known amount in every step of 2024. */
+function fullOffice(): OfficeRecord {
+  return office({
+    hasProjects: true,
+    projectYears: [{ year: 2024, count: 3, total: 45_000_000 }],
+    years: [
+      {
+        year: 2024,
+        budgetLaw: null,
+        audit: {
+          assigned: 12_440_000_000,
+          released: 11_000_000_000,
+          committed: null,
+          paid: 10_076_400_000,
+          page: 424,
+          printedName: "Dept. of Example Affairs",
+        },
+        awards: {
+          total: 3_210_000_000,
+          count: 1204,
+          contractors: 310,
+          unnamed: 0,
+          unknownAmount: 0,
+          top: [],
+          largest: [],
+        },
+      },
+    ],
+  });
+}
+
+function stepOf(record: OfficeRecord, id: TrailStepId): TrailStep {
+  const step = trailOf(record, 2024, CONTEXT.retrieved).find(
+    (item: TrailStep) => item.id === id,
+  );
+  if (step == null) throw new Error(`no step ${id}`);
+  return step;
+}
+
+/** What every case file of one step of the office shares. */
+const STEP_FILE = {
+  ...NEW_FILE,
+  title: "Department of Example Affairs, 2024",
+  subject: {
+    kind: "office",
+    id: "a-99-001",
+    name: "Department of Example Affairs",
+    href: "#/office/a-99-001/2024",
+  },
+  cautions: [],
+};
+
+describe("caseFromStep", () => {
+  const audit = {
+    source: "coa",
+    retrieved: "2026-12-01",
+    locator: 'Page 424 of the report, row "Dept. of Example Affairs"',
+  };
+
+  it.each<{ id: TrailStepId; fact: CaseFile["facts"][number] }>([
+    {
+      id: "assigned",
+      fact: {
+        ...audit,
+        source: "coa",
+        text: "Department of Example Affairs was assigned ₱12,440,000,000.00 in 2024.",
+      },
+    },
+    {
+      id: "released",
+      fact: {
+        ...audit,
+        source: "coa",
+        text: "₱11,000,000,000.00 was released to Department of Example Affairs in 2024.",
+      },
+    },
+    {
+      id: "spent",
+      fact: {
+        ...audit,
+        source: "coa",
+        text: "Department of Example Affairs paid out ₱10,076,400,000.00 in 2024.",
+      },
+    },
+    {
+      id: "who",
+      fact: {
+        text: "Department of Example Affairs posted awards worth ₱3,210,000,000.00 on PhilGEPS in 2024.",
+        source: "philgeps",
+        retrieved: "2026-12-03",
+        locator: null,
+      },
+    },
+    {
+      id: "built",
+      fact: {
+        text: "DPWH lists projects with contract costs of ₱45,000,000.00 for the 2024 programme.",
+        source: "dpwh",
+        retrieved: "2026-12-04",
+        locator: null,
+      },
+    },
+  ])("states only the fact of the known step $id", ({ id, fact }) => {
+    const record = fullOffice();
+
+    expect(caseFromStep(record, 2024, stepOf(record, id), CONTEXT)).toEqual({
+      ...STEP_FILE,
+      facts: [fact],
+      questions: [],
+    });
+  });
+
+  it.each<{ id: TrailStepId; text: string; key: UnknownReason }>([
+    {
+      id: "assigned",
+      text: "Department of Example Affairs, 2024: How much money did the budget assign to it?",
+      key: "auditAmounts",
+    },
+    {
+      id: "who",
+      text: "Department of Example Affairs, 2024: Who received contracts from it?",
+      key: "noAwards",
+    },
+    {
+      id: "built",
+      text: "Department of Example Affairs, 2024: What did the money build?",
+      key: "projects",
+    },
+  ])(
+    "asks one question, named by office and year, for the unknown step $id",
+    ({ id, text, key }) => {
+      const record = office();
+
+      expect(caseFromStep(record, 2024, stepOf(record, id), CONTEXT)).toEqual({
+        ...STEP_FILE,
+        facts: [],
+        questions: [question(1, text, key)],
+      });
+    },
+  );
+});
+
+describe("an office case and a pin of the same office", () => {
+  it("asks an unknown step once", () => {
+    const record = office();
+    const whole: CaseFile = caseFromOffice(record, 2024, CONTEXT);
+    const pinned: CaseFile = caseFromStep(
+      record,
+      2024,
+      stepOf(record, "built"),
+      CONTEXT,
+    );
+
+    expect(holdsRecord(whole, pinned)).toBe(true);
+    expect(addRecord(whole, pinned, "2026-12-24").questions).toHaveLength(
+      whole.questions.length,
+    );
   });
 });
