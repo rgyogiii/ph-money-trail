@@ -1115,6 +1115,11 @@ describe("closing the suggestions", () => {
 const START_HEADING = "Where did the money of a government office go?";
 const BUDGET_HEADING = "Where does the national budget of 2024 go?";
 
+/** The title of the results of the words of an address. */
+function searchHeading(words: string): string {
+  return `Which offices and contractors match "${words}"?`;
+}
+
 /** The pages other than the start page, each with the heading that shows when it is ready. */
 const OTHER_PAGES = [
   {
@@ -1268,7 +1273,7 @@ describe("the header box after a suggestion", () => {
     {
       from: "the results of other words",
       hash: "#/search/town",
-      heading: START_HEADING,
+      heading: searchHeading("town"),
       list: OFFICE_LIST,
       name: "Sample Harbor Agency",
       href: "#/office/a-00-001",
@@ -1364,7 +1369,7 @@ describe("the header box at the address of a search", () => {
     { hash: "#/search/sample", words: "sample" },
     { hash: "#/search/sample%20office", words: "sample office" },
   ])("holds '$words' at $hash", async ({ hash, words }) => {
-    await openHeading(hash, START_HEADING);
+    await openHeading(hash, searchHeading(words));
 
     expect(box().closest("header")).not.toBeNull();
     expect(box().value).toBe(words);
@@ -1407,7 +1412,7 @@ describe.each([
     {
       page: "results of other words",
       hash: "#/search/town",
-      heading: START_HEADING,
+      heading: searchHeading("town"),
     },
     ...OTHER_PAGES,
   ])(
@@ -1730,5 +1735,94 @@ describe("the map of the example", () => {
     expect(
       screen.queryByRole("heading", { name: "One real example" }),
     ).toBeNull();
+  });
+});
+
+describe("the title of the results of a search", () => {
+  it.each([
+    { hash: "#/search/sample", words: "sample" },
+    { hash: "#/search/%20%20sample%20office%20%20", words: "sample office" },
+  ])("asks which records match '$words' at $hash", async ({ hash, words }) => {
+    renderAt(hash);
+    await screen.findByRole("heading", { name: /^Offices \(/ });
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      searchHeading(words),
+    );
+    expect(
+      screen.getByText("Each list starts with the largest sum of awards."),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    {
+      state: "loads",
+      set: () => {
+        vi.mocked(loadOverview).mockReturnValue(new Promise(() => {}));
+      },
+    },
+    {
+      state: "does not load",
+      set: () => {
+        vi.mocked(loadOverview).mockRejectedValue(
+          new Error("The overview did not load."),
+        );
+      },
+    },
+  ])(
+    "stays the question about an office on the start page while the budget $state",
+    async ({ set }) => {
+      set();
+      renderAt("#/");
+      await screen.findByRole("heading", { name: "Four ways in" });
+      await act(async () => {});
+
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        START_HEADING,
+      );
+    },
+  );
+});
+
+describe("a short name of an office and a place", () => {
+  const CEBU = "DEPARTMENT OF PUBLIC WORKS AND HIGHWAYS - CEBU CITY DEO";
+  const ILOILO = "DEPARTMENT OF PUBLIC WORKS AND HIGHWAYS - ILOILO CITY DEO";
+
+  beforeEach(() => {
+    useRows(
+      [
+        ["o-21", CEBU, "national-agency", 5_000_000, 5],
+        ["o-22", ILOILO, "national-agency", 4_000_000, 4],
+      ],
+      [],
+    );
+  });
+
+  it("suggests the office under the box in the header", async () => {
+    await suggest("dpwh cebu");
+
+    expect(linkIn(OFFICE_LIST, CEBU)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: ILOILO })).toBeNull();
+  });
+
+  it("shows the office in the results of the search", async () => {
+    renderAt("#/search/dpwh%20cebu");
+
+    await screen.findByRole("heading", { name: "Offices (1 result)" });
+    expect(screen.getByRole("link", { name: CEBU })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: ILOILO })).toBeNull();
+  });
+
+  it("shows the office on the list of offices", async () => {
+    renderAt("#/offices");
+
+    fireEvent.change(
+      await screen.findByRole("searchbox", { name: "Name of an office" }),
+      { target: { value: "dpwh cebu" } },
+    );
+
+    await screen.findByRole("heading", { name: "Offices (1 result)" });
+    expect(screen.getByRole("link", { name: CEBU })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: ILOILO })).toBeNull();
   });
 });

@@ -6,7 +6,7 @@ import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
 import { loadOfficeSearch } from "../data/load";
 import { type Resource, useContractorRows, useResource } from "../hooks";
 import { hrefOf, parseRoute } from "../lib/route";
-import { findRows } from "../lib/search";
+import { findOffices, findRows } from "../lib/search";
 import { awardsNote, countOf } from "../lib/words";
 import { ErrorNote, TextLink } from "./ui";
 
@@ -148,7 +148,7 @@ export function Suggestions({
 }) {
   const offices = useResource("office-search", loadOfficeSearch);
   const contractors = useContractorRows(query);
-  const foundOffices = findRows(
+  const foundOffices = findOffices(
     offices.status === "ready" ? offices.data : [],
     query,
     SHOWN,

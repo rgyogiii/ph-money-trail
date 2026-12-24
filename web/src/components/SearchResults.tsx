@@ -3,7 +3,7 @@ import { useState } from "react";
 import { loadOfficeSearch } from "../data/load";
 import { useContractorRows, useResource } from "../hooks";
 import { hrefOf } from "../lib/route";
-import { findRows, MIN_QUERY } from "../lib/search";
+import { findOffices, findRows, MIN_QUERY } from "../lib/search";
 import { awardsNote, countOf } from "../lib/words";
 import { Button, ErrorNote, Loading, RecordList, Section } from "./ui";
 
@@ -16,7 +16,7 @@ export function OfficeResults({ query }: { query: string }) {
   const index = useResource("office-search", loadOfficeSearch);
   if (index.status === "loading") return <Loading />;
   if (index.status === "error") return <ErrorNote message={index.message} />;
-  const found = findRows(index.data, query, limit);
+  const found = findOffices(index.data, query, limit);
   return (
     <Section title={`Offices (${countOf(found.total, "result")})`}>
       <RecordList
