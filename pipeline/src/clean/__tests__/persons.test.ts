@@ -11,7 +11,6 @@ const REQUIRED_WORDS = [
   "INC",
   "CORP",
   "CORPORATION",
-  "CO",
   "COMPANY",
   "TRADING",
   "ENTERPRISES",
@@ -50,6 +49,14 @@ describe("BUSINESS_WORDS", () => {
     expect(BUSINESS_WORDS.has(word)).toBe(true);
   });
 
+  it("holds none of CO, SALES, VAN and CAR, and still holds COMPANY and CORP", () => {
+    const held = ["CO", "SALES", "VAN", "CAR", "COMPANY", "CORP"].filter(
+      (word) => BUSINESS_WORDS.has(word),
+    );
+
+    expect(held).toEqual(["COMPANY", "CORP"]);
+  });
+
   it("holds only single words in upper case", () => {
     for (const word of BUSINESS_WORDS) {
       expect(word).toBe(word.toUpperCase());
@@ -81,6 +88,32 @@ describe("readsLikePerson", () => {
   ])("does not read %j as the name of a person", (name) => {
     expect(readsLikePerson(name)).toBe(false);
   });
+
+  it.each([
+    "Maria Co",
+    "Juan Sales",
+    "Pedro Van Santos",
+    "Ana Car",
+    "MARIA CO.",
+  ])(
+    "reads %j, with a family name that is also a word of trade, as a person",
+    (name) => {
+      expect(readsLikePerson(name)).toBe(true);
+    },
+  );
+
+  it.each([
+    "Bughaw Trading Co",
+    "Luntian Sales Center",
+    "Dilaw Car Rental",
+    "Pula Van Transport",
+    "Luntian Builders and Co., Inc.",
+  ])(
+    "does not read %j, which has another business word, as a person",
+    (name) => {
+      expect(readsLikePerson(name)).toBe(false);
+    },
+  );
 
   it.each(REQUIRED_WORDS)(
     "does not read a name with the word %s as a person",
