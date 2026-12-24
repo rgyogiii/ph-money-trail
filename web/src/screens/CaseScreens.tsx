@@ -99,18 +99,25 @@ function CaseFacts({ file }: { file: CaseFile }) {
   return (
     <>
       <Section title="What the records say">
-        <ul className="card space-y-3 p-4">
-          {file.facts.map((fact) => (
-            <li key={fact.text} className="space-y-1">
-              <p className="wrap-anywhere">{fact.text}</p>
-              <SourceNote
-                source={fact.source}
-                date={fact.retrieved}
-                locator={fact.locator}
-              />
-            </li>
-          ))}
-        </ul>
+        {file.facts.length === 0 ? (
+          <p className="text-sm text-muted">
+            No source states a fact about this yet. The open questions say where
+            to look.
+          </p>
+        ) : (
+          <ul className="card space-y-3 p-4">
+            {file.facts.map((fact) => (
+              <li key={fact.text} className="space-y-1">
+                <p className="wrap-anywhere">{fact.text}</p>
+                <SourceNote
+                  source={fact.source}
+                  date={fact.retrieved}
+                  locator={fact.locator}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
       {file.cautions.length > 0 && (
         <Section title="Why this may be normal">

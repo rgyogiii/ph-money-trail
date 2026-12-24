@@ -36,6 +36,7 @@ import {
   loadProject,
   loadProjectOffices,
 } from "../data/load";
+import { type CaseFile } from "../lib/cases";
 
 vi.mock("../data/load");
 
@@ -896,6 +897,41 @@ describe("a case file", () => {
 
     expect(screen.getByText("Source: Notice of award, page 2")).toBeTruthy();
     expect(storedCases()[0]?.additions).toHaveLength(1);
+  });
+
+  it("says that no source states a fact, and shows no list, for a case with no fact", async () => {
+    const file: CaseFile = {
+      id: "case-without-facts",
+      title: "Sample case with no fact",
+      created: "2026-12-01",
+      updated: "2026-12-01",
+      subject: {
+        kind: "office",
+        id: WATER_OFFICE.id,
+        name: WATER_OFFICE.name,
+        href: "#/office/o-0000000002",
+      },
+      facts: [],
+      cautions: [],
+      questions: [],
+      additions: [],
+      notes: "",
+    };
+    window.localStorage.setItem(CASES_KEY, JSON.stringify([file]));
+    renderAt("#/case/case-without-facts");
+
+    const heading = await screen.findByRole("heading", {
+      name: "What the records say",
+    });
+    const section = heading.closest("section");
+    if (section == null) throw new Error("the heading is in no section");
+
+    expect(
+      within(section).getByText(
+        "No source states a fact about this yet. The open questions say where to look.",
+      ),
+    ).toBeTruthy();
+    expect(within(section).queryByRole("list")).toBeNull();
   });
 });
 
