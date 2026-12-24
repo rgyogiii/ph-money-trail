@@ -1,0 +1,201 @@
+import { readsLikePerson, WITHHELD_NAME } from "../clean/persons";
+import { completeNotFinished, manyProjects } from "../flags/projects";
+import { readDpwhRows } from "../load/projects";
+import { isCentralOffice } from "../match/offices";
+import { bucketOf } from "../model/ids";
+import {
+  type ContractorProjects,
+  type ProjectListRow,
+  type ProjectOffice,
+  type ProjectRecord,
+  type ProjectYear,
+} from "../model/records";
+import { dpwhProject } from "../projects/dpwh";
+import { BUCKETS, type BuildContext, writeJson } from "./context";
+import { linkProjectContractor } from "./project-links";
+import { agencyName, PUBLIC_WORKS_DEPARTMENT } from "./stage-agencies";
+import { createTopList, type TopList } from "./top-list";
+
+/** How many of its largest projects the record of a contractor carries. */
+const LARGEST_PROJECTS = 20;
+
+/** The name of the list for projects whose implementing office DPWH does not state. */
+const NO_OFFICE = "Office not stated";
+
+/** The DPWH projects of one contractor while the build adds them up. */
+interface Running {
+  projects: ContractorProjects;
+  largest: TopList<ProjectRecord>;
+}
+
+function byBudget(left: ProjectRecord, right: ProjectRecord): number {
+  const difference = (right.budget ?? 0) - (left.budget ?? 0);
+  if (difference !== 0) return difference;
+  if (left.id === right.id) return 0;
+  return left.id < right.id ? -1 : 1;
+}
+
+/** Newest year first, then the largest contract cost. */
+function byYearAndCost(left: ProjectListRow, right: ProjectListRow): number {
+  const years = (right[2] ?? 0) - (left[2] ?? 0);
+  if (years !== 0) return years;
+  return (right[4] ?? 0) - (left[4] ?? 0);
+}
+
+/** The record id and the name of the office that implements the DPWH projects. */
+function publicWorks(context: BuildContext): { id: string; name: string } {
+  const agencies = context.budget.agencies;
+  for (let i = 0, len = agencies.length; i < len; i++) {
+    const agency = agencies[i];
+    if (agency == null) continue;
+    if (
+      agency.departmentId === PUBLIC_WORKS_DEPARTMENT &&
+      isCentralOffice(agency)
+    ) {
+      return { id: `a-${agency.id}`, name: agencyName(agency) };
+    }
+  }
+  return {
+    id: `a-${PUBLIC_WORKS_DEPARTMENT}-001`,
+    name: "Department of Public Works and Highways",
+  };
+}
+
+/**
+ * Reads the DPWH projects, links each one to its contractor, runs the two project rules and writes the project
+ * bundles and the list of each implementing office. It returns the projects of each contractor.
+ */
+export async function writeProjects(context: BuildContext): Promise<{
+  byContractor: Map<string, ContractorProjects>;
+  years: Array<ProjectYear>;
+  office: { id: string; name: string };
+  count: number;
+}> {
+  const rows = await readDpwhRows(
+    context.connection,
+    context.options.files.projects,
+  );
+  const contractorIds = new Map<string, string>();
+  for (const [key, info] of context.contractors)
+    contractorIds.set(key, info.id);
+
+  const named: Array<ProjectRecord> = [];
+  const all: Array<ProjectRecord> = [];
+  const years = new Map<number, ProjectYear>();
+  const running = new Map<string, Running>();
+  const offices = new Map<string, ProjectOffice>();
+  const lists = new Map<string, Array<ProjectListRow>>();
+
+  for (let i = 0, len = rows.length; i < len; i++) {
+    const row = rows[i];
+    if (row == null) continue;
+    const project = dpwhProject(row);
+    if (project.contractorName != null) {
+      if (readsLikePerson(project.contractorName)) {
+        project.contractorName = WITHHELD_NAME;
+      } else {
+        const found = linkProjectContractor(
+          project.contractorName,
+          contractorIds,
+        );
+        project.contractorId = found?.id ?? null;
+        project.contractorLink = found?.link ?? null;
+        // Only a named company goes to the rule that counts the projects of one contractor.
+        named.push(project);
+      }
+    }
+    all.push(project);
+    if (project.year != null) {
+      const year = years.get(project.year);
+      if (year == null) {
+        years.set(project.year, {
+          year: project.year,
+          count: 1,
+          total: project.budget ?? 0,
+        });
+      } else {
+        year.count += 1;
+        year.total += project.budget ?? 0;
+      }
+    }
+    context.writer.add(
+      `projects/${bucketOf(project.id, BUCKETS.projects)}.json`,
+      project.id,
+      project,
+    );
+
+    const officeName = project.office ?? NO_OFFICE;
+    let office = offices.get(officeName);
+    if (office == null) {
+      office = { name: officeName, region: project.region, count: 0, total: 0 };
+      offices.set(officeName, office);
+      lists.set(officeName, []);
+    }
+    office.count += 1;
+    office.total += project.budget ?? 0;
+    lists
+      .get(officeName)
+      ?.push([
+        project.id,
+        project.description,
+        project.year,
+        project.status,
+        project.budget,
+      ]);
+
+    if (project.contractorId == null || project.contractorLink == null)
+      continue;
+    let entry = running.get(project.contractorId);
+    if (entry == null) {
+      entry = {
+        projects: {
+          count: 0,
+          total: 0,
+          ongoing: 0,
+          largest: [],
+          link: project.contractorLink,
+        },
+        largest: createTopList(LARGEST_PROJECTS, byBudget),
+      };
+      running.set(project.contractorId, entry);
+    }
+    entry.projects.count += 1;
+    entry.projects.total += project.budget ?? 0;
+    if (project.status === "On-Going") entry.projects.ongoing += 1;
+    // Two spellings can lead to one contractor. The record states the weaker of their links.
+    if (project.contractorLink.score < entry.projects.link.score) {
+      entry.projects.link = project.contractorLink;
+    }
+    entry.largest.add(project);
+  }
+
+  const office = publicWorks(context);
+  context.book.add(completeNotFinished(office, all), office.id);
+  context.book.add(manyProjects(office, named), office.id);
+
+  for (const [name, list] of lists) {
+    list.sort(byYearAndCost);
+    context.writer.add(
+      `project-lists/${bucketOf(name, BUCKETS.projectLists)}.json`,
+      name,
+      list,
+    );
+  }
+  const officeList = [...offices.values()].sort((left, right) => {
+    if (left.name === right.name) return 0;
+    return left.name < right.name ? -1 : 1;
+  });
+  writeJson(context.options.outDir, "project-offices.json", officeList);
+
+  const byContractor = new Map<string, ContractorProjects>();
+  for (const [id, entry] of running) {
+    entry.projects.largest = entry.largest.items();
+    byContractor.set(id, entry.projects);
+  }
+  return {
+    byContractor,
+    years: [...years.values()].sort((left, right) => right.year - left.year),
+    office,
+    count: all.length,
+  };
+}

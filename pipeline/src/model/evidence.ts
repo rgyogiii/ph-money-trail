@@ -96,6 +96,11 @@ export const UNKNOWN_REASONS = {
       "This office publishes no project progress data that the build reads.",
     whereToGet: "Ask the office for its project monitoring report.",
   },
+  projectsYear: {
+    reason: "The DPWH file holds no project of this year's programme.",
+    whereToGet:
+      "Open the DPWH transparency portal, which has the current list of projects.",
+  },
   budgetNotNational: {
     reason:
       "The budget of this kind of office is in no national dataset that the build reads.",
@@ -107,6 +112,18 @@ export const UNKNOWN_REASONS = {
       "The build found no budget agency whose name matches this office with enough confidence.",
     whereToGet:
       "Search the office in the national budget, or on COMPASS, the budget department's site.",
+  },
+  budgetOfParent: {
+    reason:
+      "This office has no budget line of its own in the national budget. Its money is inside the budget of the agency it belongs to.",
+    whereToGet:
+      "Open the page of that agency, or ask the office for its allotment for the year.",
+  },
+  noAwards: {
+    reason:
+      "PhilGEPS holds no award from this office for this year. PhilGEPS does not hold every award.",
+    whereToGet:
+      "Ask the office's Bids and Awards Committee for its list of awards for the year.",
   },
   budgetYear: {
     reason:

@@ -31,6 +31,7 @@ function office(changes: Partial<OfficeRecord> = {}): OfficeRecord {
     memberCount: 0,
     place: null,
     hasProjects: false,
+    projectYears: [],
     years: [],
     undatedAwards: 0,
     flags: [],

@@ -123,7 +123,10 @@ export interface AwardSummary {
   unknownAmount: number;
   /** The ten contractors with the largest sums. */
   top: Array<ContractorShare>;
-  /** The ten largest awards. */
+  /**
+   * The largest awards: ten for a budget agency, three for an office of PhilGEPS.
+   * An office of PhilGEPS has all of its awards in the awards bundle of the year, so its record carries few.
+   */
   largest: Array<AwardRow>;
 }
 
@@ -163,6 +166,16 @@ export interface OfficeRef {
   count: number;
 }
 
+/** The DPWH projects of one programme year. */
+export interface ProjectYear {
+  /** The year of the infrastructure programme. */
+  year: number;
+  /** The count of projects. */
+  count: number;
+  /** The sum of the contract costs in pesos. */
+  total: number;
+}
+
 /** Where an office is, as PhilGEPS states it. */
 export interface Place {
   /** The region. */
@@ -197,11 +210,13 @@ export interface OfficeRecord {
   place: Place | null;
   /** Whether the office has DPWH projects in the project data. */
   hasProjects: boolean;
+  /** For the office that implements the DPWH projects: what the projects of each programme year add up to, newest first. */
+  projectYears: Array<ProjectYear>;
   /** The years with any data, newest first. */
   years: Array<OfficeYear>;
   /** The count of awards whose year is unknown. They are in no year above. */
   undatedAwards: number;
-  /** The patterns found for this office, strongest first, at most 100. */
+  /** The patterns found for this office and for the offices that belong to it, newest first, at most 100. */
   flags: Array<FlagRecord>;
   /** The count of all patterns found for this office. */
   flagCount: number;
@@ -356,8 +371,10 @@ export interface ContractorRecord {
   partners: Array<{ id: string | null; name: string; count: number }>;
   /** The contractor's DPWH projects. */
   projects: ContractorProjects | null;
-  /** The patterns found for this contractor. */
+  /** The patterns found for this contractor, newest first, at most 50. */
   flags: Array<FlagRecord>;
+  /** The count of all patterns found for this contractor. */
+  flagCount: number;
 }
 
 /** One office in the search index: id, name, kind, sum of awards, count of awards. */
@@ -409,6 +426,30 @@ export type ProjectListRow = [
   status: string | null,
   budget: number | null,
 ];
+
+/** One implementing office of DPWH with what its projects add up to. */
+export interface ProjectOffice {
+  /** The office's name as DPWH prints it, for example "Pangasinan 2nd DEO". */
+  name: string;
+  /** The region. */
+  region: string | null;
+  /** The count of projects. */
+  count: number;
+  /** The sum of the contract costs in pesos. */
+  total: number;
+}
+
+/** What the cleaning rules did, for the sources page. */
+export interface CleaningFile {
+  /** The count of awards that the build read. */
+  read: number;
+  /** The count of awards that the build kept. */
+  kept: number;
+  /** The count of awards whose contractor name is withheld because it reads like a person's name. */
+  withheld: number;
+  /** What each cleaning rule changed. */
+  rules: Array<CleaningCount>;
+}
 
 /** The flags of one rule, as the flag list loads them. */
 export interface FlagList {
@@ -501,7 +542,13 @@ export interface BuildMeta {
     contractors: number;
     /** Buckets of awards for each year. */
     awards: number;
+    /** Buckets of project records. */
+    projects: number;
+    /** Buckets of the project lists of the implementing offices. */
+    projectLists: number;
   };
   /** The office and year that the start screen shows as its example. */
   example: { officeId: string; year: number } | null;
+  /** The office that implements the DPWH projects. The project rules name it in a flag. */
+  projectOffice: { id: string; name: string };
 }
