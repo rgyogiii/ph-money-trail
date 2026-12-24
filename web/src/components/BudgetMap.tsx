@@ -75,12 +75,12 @@ function PartBox({ part, box }: { part: BudgetPart; box: Box }) {
     <MapBox box={box} href={href} label={`${name}: ${amount}, ${paid}`}>
       <span className="map-name font-medium">{name}</span>
       <span className="map-amount font-semibold">{amount}</span>
-      {spent != null && (
-        <span className="map-paid mt-auto space-y-1 pt-1">
-          <span className="block text-xs text-muted">{paid}</span>
-          <PaidBar share={spent} />
+      <span className="map-paid mt-auto space-y-1 pt-1">
+        <span className="block text-xs text-muted">
+          {spent == null ? "paid out: unknown" : paid}
         </span>
-      )}
+        <PaidBar share={spent} />
+      </span>
     </MapBox>
   );
 }
