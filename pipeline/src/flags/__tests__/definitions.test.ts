@@ -110,7 +110,7 @@ describe("describeFlag", () => {
       name: "split-awards",
       input: flag("split-awards", { count: 4, days: 12, total: 3_820_000 }),
       sentence:
-        "Bureau of Sample Services gave Luntian Builders 4 awards within 12 days, each just under ₱1 million, for ₱3.8 million in all.",
+        "Bureau of Sample Services gave Luntian Builders 4 awards within 12 days, each from ₱900,000 to ₱1 million, for ₱3.8 million in all.",
     },
     {
       name: "short-notice with counts above a thousand",
