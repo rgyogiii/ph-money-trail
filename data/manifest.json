@@ -1,8 +1,8 @@
 {
   "note": "The fingerprints of one run of `bun run build:data`. The results themselves are not in the repository.",
-  "snapshot": "ada2b97ad8dc344c651d3029b39a74228f618839e4f8ad4f3f38cd3cf0153140",
-  "files": 2768,
-  "bytes": 1639912509,
+  "snapshot": "3e23758c1201826ad67bae79c72f825eae35f68a27bb007f989c7c116b340a73",
+  "files": 12864,
+  "bytes": 1665716447,
   "meta": {
     "built": "2026-12-25",
     "sources": {
@@ -35,15 +35,15 @@
       "awards": 4888471,
       "offices": 23973,
       "agencies": 420,
-      "contractors": 118278,
+      "contractors": 118277,
       "projects": 248421,
-      "flags": 9515
+      "flags": 9507
     },
     "buckets": {
-      "offices": 256,
-      "contractors": 512,
-      "awards": 64,
-      "projects": 256,
+      "offices": 1024,
+      "contractors": 4096,
+      "awards": 256,
+      "projects": 2048,
       "projectLists": 32
     },
     "example": {
@@ -57,9 +57,9 @@
   },
   "folders": {
     "awards": {
-      "files": 1559,
-      "bytes": 892699860,
-      "fingerprint": "95e99a540bef83ebbe860a5a4d505cfe549b12179705ec1b4531ecdf9ad9843d"
+      "files": 5511,
+      "bytes": 892703732,
+      "fingerprint": "e34d661262f41a13f96928860834b956929cd010c0e829301dfb7856429d781d"
     },
     "cleaning-report.json": {
       "files": 1,
@@ -67,39 +67,39 @@
       "fingerprint": "d9f5343ad88bf7b218575ed91ad83819d0649a80c789fb317a2fcad7a862d8e9"
     },
     "contractors": {
-      "files": 512,
-      "bytes": 378034605,
-      "fingerprint": "b7f2e5d9e5dd85fdedcf70ab8d1c9876070402f038b67cf1dfc14b5afe022595"
+      "files": 4096,
+      "bytes": 395997672,
+      "fingerprint": "32dd48a10406d66b00822bda1d51bcc64ae0c54182c982ef3a24306a675df445"
     },
     "coverage.json": {
       "files": 1,
       "bytes": 641,
-      "fingerprint": "8f975c1ab80bc5a25ab4e8c41aac67a67fefd98fdc642a9150b2eb09b5175a0d"
+      "fingerprint": "bf1fc96f1b1877a5572085c87617fbbecb04815e00be22373d007b49d11e656a"
     },
     "flags": {
       "files": 9,
-      "bytes": 2698447,
-      "fingerprint": "eb0bf3bcbec18e7fb829cc164dba4a26a49ad72d30736293a0fdf84f6f6324ef"
+      "bytes": 2697743,
+      "fingerprint": "ff578b5c9e2c8015064c7b8240c99ac05a6578ffe4f8b11bf31bc230d1742cdf"
     },
     "meta.json": {
       "files": 1,
-      "bytes": 1031,
-      "fingerprint": "fce5394ae96e0840347fbc41b7663430e5d7a79f3f1813b761ed9c1293c71f6b"
+      "bytes": 1035,
+      "fingerprint": "d210ac0820c1973f1df5a81b9b5b21a5796605b786de28491d26f65e6c1777d5"
     },
     "no-awards.json": {
       "files": 1,
-      "bytes": 12969,
-      "fingerprint": "76bb3bfb1f374ae10d40079203cceb75418d48ce37c3ea241f7668978c22f252"
+      "bytes": 11648,
+      "fingerprint": "9647c00d57182887184ff9ccf781141b54fcfbc96c450a2ce8170decb0cc17f3"
     },
     "offices": {
-      "files": 256,
-      "bytes": 123873473,
-      "fingerprint": "0e42597620c35903b94749bbc458b2dbb0a8af670d0cc7b8ecd11363b73c5c4e"
+      "files": 1024,
+      "bytes": 124856183,
+      "fingerprint": "c6a1c687b420130157966ef692278fb2e8e97e9139b0f4c8ee13e0c3a9dc8fef"
     },
     "overview.json": {
       "files": 1,
-      "bytes": 175986,
-      "fingerprint": "1c6dc9c4f1b8023f1a8b942ee5572923f4cacd72e09521c591f23d921825fac1"
+      "bytes": 178377,
+      "fingerprint": "d06852d3d91a1911b3021252bf454510c115b86d1b31cd9ed0a0aaf5cc4ff454"
     },
     "places.json": {
       "files": 1,
@@ -122,19 +122,19 @@
       "fingerprint": "ba10e60ca30f41966ae4d4c4d91ea9ba4e917ff34115b05427268d8cb2b990b4"
     },
     "projects": {
-      "files": 256,
-      "bytes": 173958528,
-      "fingerprint": "f8d4978d51505ef6064225fa85944ee7a708ec8bd835926df4479803a3b7ef92"
+      "files": 2048,
+      "bytes": 180825060,
+      "fingerprint": "4fe7aa6a78fb0d389f21c1d459027ab2f153cc1df43453f21fbff2fb2d6b9729"
     },
     "review": {
       "files": 4,
-      "bytes": 1877404,
-      "fingerprint": "8a2d09bf8bae4b0d8fc6188d126cbd5cf28bb90f079a9b9156f181afb3dfa4a9"
+      "bytes": 1865202,
+      "fingerprint": "d7df6a1bf2b19382287059a182d217dda1598e538de204af821ba86e6de51c9a"
     },
     "search": {
       "files": 38,
-      "bytes": 22411146,
-      "fingerprint": "8d0dd97fc7c296be9fbed6e0cadd7cb50dc44bb5443dcc98038492af87f5acaa"
+      "bytes": 22410735,
+      "fingerprint": "0e8af7e06a7eb3b93edd40eb039c81f60f74110bfd638cbc8692352c80e7a3db"
     }
   }
 }
