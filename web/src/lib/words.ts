@@ -17,7 +17,23 @@ export function countOf(
   return `${formatCount(count)} ${count === 1 ? singular : plural}`;
 }
 
-/** Ends a sentence. Many names end with a period, for example "INC.", and the sentence needs only one. */
+// A day has no time zone. The formatter reads it as midnight in UTC, so every computer writes the same day.
+const DAY = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+
+/**
+ * Writes a day in words. A text that is no day stays as it is, because a stored case file can hold any text.
+ * @example
+ * formatDay("2026-12-24") // → "December 24, 2026"
+ */
+export function formatDay(iso: string): string {
+  const day = new Date(iso);
+  return Number.isNaN(day.getTime()) ? iso : DAY.format(day);
+}
+
+/** Ends a sentence.Many names end with a period, for example "INC.", and the sentence needs only one. */
 export function ended(text: string): string {
   return text.endsWith(".") ? text : `${text}.`;
 }

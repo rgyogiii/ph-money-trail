@@ -6,7 +6,8 @@ import { pesosOrUnknown } from "../lib/keyFigures";
 import { hrefOf, type RouteOrigin } from "../lib/route";
 import { countOf } from "../lib/words";
 import { UnknownNote } from "./facts";
-import { Button, TextLink } from "./ui";
+import { TextLink } from "./links";
+import { Button } from "./ui";
 
 /** How many awards a list shows first, and how many each "Show more" adds. */
 const STEPS = { first: 25, more: 100 } as const;

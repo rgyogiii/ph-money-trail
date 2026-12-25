@@ -7,6 +7,7 @@ import {
 import {
   type AwardSummary,
   type ContractorRecord,
+  type FlagRecord,
   type OfficeRecord,
   type OfficeYear,
   type ProjectRecord,
@@ -118,6 +119,26 @@ function audit(
   };
 }
 
+const FLAG: FlagRecord = {
+  id: "contractor-share:a-00-001:c-0000000001:2024",
+  rule: "contractor-share",
+  officeId: "a-00-001",
+  officeName: AGENCY_NAME,
+  contractorId: "c-0000000001",
+  contractorName: "Luntian Builders",
+  year: 2024,
+  values: {
+    share: 0.6,
+    contractorTotal: 12_000_000,
+    officeTotal: 20_000_000,
+    awards: 3,
+    officeAwards: 12,
+  },
+  records: ["REF-0001", "REF-0002", "REF-0003"],
+  recordCount: 3,
+  strength: 0.1,
+};
+
 const YEAR_2024: OfficeYear = {
   year: 2024,
   budgetLaw: null,
@@ -145,7 +166,8 @@ const OFFICE: OfficeRecord = {
   projectYears: [],
   years: [YEAR_2024],
   undatedAwards: 0,
-  flags: [],
+  // A record that counts patterns carries them, so the page has the tab of the patterns.
+  flags: [FLAG],
   flagCount: 4,
 };
 
@@ -187,7 +209,7 @@ const CONTRACTOR: ContractorRecord = {
     largest: [],
     link: { method: "Same name after normalizing", score: 1 },
   },
-  flags: [],
+  flags: [FLAG],
   flagCount: 3,
 };
 
@@ -297,14 +319,22 @@ interface Figure {
   label: string;
   value: string;
   note: string | null;
+  /** The name of the button of the figure, or `null` for a figure with no button. */
+  button: string | null;
 }
 
 function figureOf(
   label: string,
   value: string,
   note: string | null = null,
+  button: string | null = null,
 ): Figure {
-  return { label, value, note };
+  return { label, value, note, button };
+}
+
+/** The figure of the patterns of an office or a contractor whose record carries patterns. */
+function patternsWithButton(value: string): Figure {
+  return figureOf(PATTERNS, value, "in every year", "See patterns");
 }
 
 async function openPage({ hash, heading }: Page) {
@@ -322,11 +352,19 @@ function squash(text: string): string {
   return text.replace(/\s+/g, "");
 }
 
-/** Asserts that the item holds its label, its value and its note, and no other text. */
+/** Asserts that the item holds its label, its value, its note and its button, and no other text. */
 function expectFigure(item: Element | undefined, figure: Figure) {
-  if (item == null) throw new Error(`no item of ${figure.label}`);
+  if (!(item instanceof HTMLElement)) {
+    throw new Error(`no item of ${figure.label}`);
+  }
   const parts = [figure.label, figure.value];
   if (figure.note != null) parts.push(figure.note);
+  if (figure.button != null) {
+    expect(
+      within(item).getByRole("button", { name: figure.button }),
+    ).toBeTruthy();
+    parts.push(figure.button);
+  }
   let rest = squash(item.textContent ?? "");
   // The longest part goes first, so a short value is not taken out of a note.
   const longestFirst = parts.map(squash).sort((a, b) => b.length - a.length);
@@ -410,7 +448,7 @@ describe("the key figures of an office", () => {
       figureOf(PAID, "81%", "₱10.1 billion of ₱12.4 billion"),
       figureOf(AWARDS_POSTED, "₱1.2 trillion", "50,679 awards"),
       figureOf(NAMED, "6,198", "295 awards show no name"),
-      figureOf(PATTERNS, "4", "in every year"),
+      patternsWithButton("4"),
     ]);
   });
 
@@ -425,7 +463,7 @@ describe("the key figures of an office", () => {
       figureOf(PAID, UNKNOWN, "assigned ₱12.4 billion"),
       figureOf(AWARDS_POSTED, NONE_FOUND),
       figureOf(NAMED, NONE_FOUND),
-      figureOf(PATTERNS, "4", "in every year"),
+      patternsWithButton("4"),
     ]);
   });
 
@@ -568,12 +606,16 @@ describe("the key figures of an office", () => {
   );
 
   it.each([
-    { flagCount: 0, value: "0" },
-    { flagCount: 1204, value: "1,204" },
-  ])("counts $value patterns", async ({ flagCount, value }) => {
-    await openOffice({}, { flagCount });
+    {
+      flagCount: 0,
+      flags: [],
+      figure: figureOf(PATTERNS, "0", "in every year"),
+    },
+    { flagCount: 1204, flags: [FLAG], figure: patternsWithButton("1,204") },
+  ])("counts $figure.value patterns", async ({ flagCount, flags, figure }) => {
+    await openOffice({}, { flagCount, flags });
 
-    expectFigure(figureItems()[3], figureOf(PATTERNS, value, "in every year"));
+    expectFigure(figureItems()[3], figure);
   });
 });
 
@@ -605,7 +647,7 @@ describe("the office page of a year with no award", () => {
         figureOf(PAID, UNKNOWN, "assigned ₱12.4 billion"),
         figureOf(AWARDS_POSTED, UNKNOWN, "the award data ends in 2025"),
         figureOf(NAMED, UNKNOWN),
-        figureOf(PATTERNS, "4", "in every year"),
+        patternsWithButton("4"),
       ]);
     },
   );
@@ -678,7 +720,7 @@ describe("the key figures of a contractor", () => {
       figureOf(RECEIVED, "₱100 million", "242 awards"),
       figureOf(GAVE, "5", "the largest gave 52% of the value"),
       figureOf(DPWH, "1,754", "₱1.2 billion in contract costs"),
-      figureOf(PATTERNS, "3", "in every year"),
+      patternsWithButton("3"),
     ]);
   });
 

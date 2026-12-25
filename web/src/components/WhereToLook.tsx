@@ -87,7 +87,7 @@ function Comparison({
   return (
     <div className="card space-y-5 p-4 sm:p-5">
       <div className="max-w-4xl space-y-2">
-        <h3 className="text-xl font-semibold wrap-anywhere">
+        <h3 className="text-lg font-semibold wrap-anywhere">
           {first.name} left the most money unpaid in {year}
         </h3>
         <p>

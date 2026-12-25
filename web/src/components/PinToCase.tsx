@@ -9,7 +9,8 @@ import {
 } from "../caseActions";
 import { type CaseContext, type CaseFile, holdsRecord } from "../lib/cases";
 import { hrefOf } from "../lib/route";
-import { Button, ErrorNote, TextLink } from "./ui";
+import { TextLink } from "./links";
+import { Button, ErrorNote } from "./ui";
 
 /** A context for a record that is only compared. The comparison reads sentences, and no sentence holds these values. */
 const COMPARE: CaseContext = { id: "", today: "", retrieved: {} };

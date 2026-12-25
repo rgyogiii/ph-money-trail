@@ -6,8 +6,8 @@ import { pesosOrUnknown } from "../lib/keyFigures";
 import { type MoneyTrend, type MoneyYear } from "../lib/moneyTrend";
 import { hrefOf } from "../lib/route";
 import { Chart } from "./Chart";
+import { TextLink } from "./links";
 import { StandOutCard } from "./StandOutCard";
-import { TextLink } from "./ui";
 
 function shareOf({ assigned, paid }: MoneyYear): string {
   if (assigned == null || paid == null || assigned <= 0) return "? Unknown";
@@ -89,7 +89,7 @@ export function TrendCard({
         onPick={open}
       />
       <details className="text-sm">
-        <summary className="cursor-pointer font-medium text-accent">
+        <summary className="font-medium text-accent underline">
           Show the numbers
         </summary>
         <TrendTable rows={rows} hrefOfYear={hrefOfYear} />

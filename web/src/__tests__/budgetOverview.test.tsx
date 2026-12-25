@@ -445,9 +445,13 @@ describe("the budget on the start page", () => {
     const patterns = figure("Patterns to look at");
     expect(patterns.textContent).toContain("9,515");
     expect(patterns.textContent).toContain("in every year");
-    expect(within(patterns).getByRole("link").getAttribute("href")).toBe(
-      "#/patterns",
-    );
+    // The figure has one link, so its label is no link.
+    expect(within(patterns).getAllByRole("link")).toHaveLength(1);
+    expect(
+      within(patterns)
+        .getByRole("link", { name: "See patterns" })
+        .getAttribute("href"),
+    ).toBe("#/patterns");
   });
 
   it("shows the awards as unknown, with no count, in a year with no awards row", async () => {

@@ -9,7 +9,8 @@ import { flagSource } from "../lib/cases";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
-import { Tag, TextLink } from "./ui";
+import { TextLink } from "./links";
+import { Tag } from "./ui";
 
 /**
  * One pattern that a rule found. It reads in a fixed order: the pattern in one sentence, why it may be normal,
@@ -49,7 +50,7 @@ export function PatternCard({
         <summary className="font-medium text-accent underline">
           The {countOf(flag.recordCount, "record")} the rule used
         </summary>
-        <div className="mt-2 space-y-2 rounded-xl bg-panel p-3">
+        <div className="mt-2 space-y-2 rounded-2xl bg-panel p-3">
           <p className="wrap-anywhere">
             {flag.records.join(", ")}
             {flag.recordCount > flag.records.length && ", and more"}

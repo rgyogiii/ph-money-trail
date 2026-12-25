@@ -973,7 +973,10 @@ describe("an implementing office with the name of its region", () => {
 
 /** The filled part of the bar of a row, or `null` when the bar is empty. */
 function fillOf(listName: string, name: string): HTMLElement | null {
-  const bar = rowOf(listName, name).querySelector('[aria-hidden="true"]');
+  // The icon after the name of a row is decorative too, so the bar is the hidden span with no drawing in it.
+  const bar = [
+    ...rowOf(listName, name).querySelectorAll('span[aria-hidden="true"]'),
+  ].find((span) => span.querySelector("svg") == null);
   if (bar == null) throw new Error(`no bar of ${name}`);
   return bar.querySelector<HTMLElement>(":scope > *");
 }

@@ -2,18 +2,14 @@ import { type OfficeSearchRow } from "@ph-money-trail/pipeline/model/files";
 import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
 import { useMemo, useState } from "react";
 import { AmountList } from "../components/AmountList";
+import { FilterField } from "../components/FilterField";
+import { TextLink } from "../components/links";
 import {
   ContractorResults,
   OfficeResults,
   SearchHint,
 } from "../components/SearchResults";
-import {
-  Answer,
-  ErrorNote,
-  Loading,
-  Section,
-  TextLink,
-} from "../components/ui";
+import { Answer, ErrorNote, Loading, Section } from "../components/ui";
 import { loadOfficeSearch } from "../data/load";
 import { useResource } from "../hooks";
 import { type AmountRow, knownSum } from "../lib/amountRows";
@@ -87,17 +83,7 @@ export function FindScreen({ kind }: { kind: "office" | "contractor" }) {
     <>
       <Answer question={texts.question} sentences={[texts.answer]} />
       <div className="space-y-2">
-        <label htmlFor="find" className="sr-only">
-          {texts.label}
-        </label>
-        <input
-          id="find"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={texts.label}
-          className="w-full max-w-3xl rounded-xl border border-line bg-card px-3 py-2 text-ink"
-        />
+        <FilterField label={texts.label} value={query} onChange={setQuery} />
         <SearchHint query={query} />
       </div>
       {searching && kind === "office" && <OfficeResults query={query} />}

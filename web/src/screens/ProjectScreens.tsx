@@ -4,6 +4,7 @@ import {
 } from "@ph-money-trail/pipeline/model/files";
 import { useMemo, useState } from "react";
 import { AmountList } from "../components/AmountList";
+import { FilterField } from "../components/FilterField";
 import { Missing } from "../components/Missing";
 import { Answer, ErrorNote, Loading } from "../components/ui";
 import { loadProjectList, loadProjectOffices } from "../data/load";
@@ -24,8 +25,6 @@ const PROJECT_SORTS = [
   { id: "year", title: "Newest year" },
   { id: "name", title: "Name" },
 ] as const;
-
-const FILTER_LABEL = "Name of an implementing office or a region";
 
 function officeRow(office: ProjectOffice): AmountRow {
   const { name, region, count, total } = office;
@@ -88,13 +87,10 @@ export function ProjectsScreen() {
         countNoun="project"
         sorts={OFFICE_SORTS}
         filter={
-          <input
-            type="search"
-            aria-label={FILTER_LABEL}
+          <FilterField
+            label="Name of an implementing office or a region"
             value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            placeholder={FILTER_LABEL}
-            className="w-full max-w-xl rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink"
+            onChange={setFilter}
           />
         }
         caption="The amounts are sums of contract costs."

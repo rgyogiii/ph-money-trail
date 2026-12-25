@@ -14,6 +14,7 @@ import {
   CaseQuestions,
 } from "../components/CaseParts";
 import { SourceNote } from "../components/facts";
+import { TextLink } from "../components/links";
 import { Missing } from "../components/Missing";
 import {
   Answer,
@@ -21,7 +22,6 @@ import {
   ErrorNote,
   RecordList,
   Section,
-  TextLink,
 } from "../components/ui";
 import { exportCase, exportFileName } from "../lib/caseExport";
 import {

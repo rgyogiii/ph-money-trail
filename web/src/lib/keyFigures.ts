@@ -19,9 +19,12 @@ export interface KeyFigure {
   value: string;
   /** The line under the figure, or `null`. */
   note: string | null;
-  /** The page that the label opens. Without it, the label is plain text. */
-  href?: string;
+  /** The link beside the label. It opens another page, or a tab of the same page. */
+  link?: { title: string; href: string } | { title: string; tab: string };
 }
+
+/** The words of the link beside the count of patterns. */
+export const SEE_PATTERNS = "See patterns";
 
 const UNKNOWN = "? Unknown";
 
@@ -67,6 +70,16 @@ export function partCountFigure(
 
 function patternsFigure(count: number, note: string | null): KeyFigure {
   return { label: "Patterns to look at", value: formatCount(count), note };
+}
+
+/** The figure for the patterns of a record whose page has a tab for them. A record with no pattern has no such tab. */
+function tabbedPatternsFigure({
+  flags,
+  flagCount,
+}: Pick<OfficeRecord, "flags" | "flagCount">): KeyFigure {
+  const figure = patternsFigure(flagCount, "in every year");
+  if (flags.length === 0) return figure;
+  return { ...figure, link: { title: SEE_PATTERNS, tab: "patterns" } };
 }
 
 function paidFigure(entry: OfficeYear): KeyFigure {
@@ -125,7 +138,7 @@ export function officeFigures(
   return [
     paidFigure(entry),
     ...awardFigures(entry),
-    patternsFigure(office.flagCount, "in every year"),
+    tabbedPatternsFigure(office),
   ];
 }
 
@@ -152,7 +165,7 @@ function contractorProjectsFigure({
 export function contractorFigures(
   contractor: ContractorRecord,
 ): Array<KeyFigure> {
-  const { total, count, officeCount, flagCount } = contractor;
+  const { total, count, officeCount } = contractor;
   // The offices of a record are largest first.
   const largest = contractor.offices[0];
   let officeNote: string | null = null;
@@ -171,7 +184,7 @@ export function contractorFigures(
       note: officeNote,
     },
     contractorProjectsFigure(contractor),
-    patternsFigure(flagCount, "in every year"),
+    tabbedPatternsFigure(contractor),
   ];
 }
 

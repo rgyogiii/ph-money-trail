@@ -4,6 +4,7 @@ import { type AmountRow, type SortKey, sortRows } from "../lib/amountRows";
 import { pesosOrUnknown } from "../lib/keyFigures";
 import { countOf } from "../lib/words";
 import { AmountBar } from "./bars";
+import { NameLink } from "./links";
 import { Picker } from "./Picker";
 import { Button } from "./ui";
 
@@ -36,14 +37,7 @@ export function AmountItem({
     <li className="relative flex flex-col rounded-xl p-3 text-sm focus-within:bg-panel hover:bg-panel">
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0 wrap-anywhere">
-          <a
-            href={href}
-            // The link covers the row, so its focus ring goes around the row and not around the name.
-            className="font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-ink"
-          >
-            {name}
-          </a>{" "}
-          {tag}
+          <NameLink href={href}>{name}</NameLink> {tag}
           {note != null && <p className="text-xs text-muted">{note}</p>}
         </div>
         <span className="shrink-0 font-semibold">{value}</span>

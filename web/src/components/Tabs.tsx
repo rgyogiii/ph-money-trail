@@ -16,7 +16,14 @@ function targetOf(key: string, index: number, count: number): number | null {
   return null;
 }
 
-/** The parts of a record as a row of tabs, so one part shows at a time. A page has one row at most. */
+/** Opens a tab of the page from outside its row. The focus moves to the tab, so the browser scrolls to it. */
+export function showTab(id: string) {
+  const tab = document.getElementById(`tab-${id}`);
+  tab?.click();
+  tab?.focus();
+}
+
+/** The parts of a record as a row of tabs,so one part shows at a time. A page has one row at most. */
 export function Tabs({
   label,
   tabs,

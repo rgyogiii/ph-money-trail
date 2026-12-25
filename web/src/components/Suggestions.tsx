@@ -8,7 +8,8 @@ import { type Resource, useContractorRows, useResource } from "../hooks";
 import { hrefOf, parseRoute } from "../lib/route";
 import { findOffices, findRows } from "../lib/search";
 import { awardsNote, countOf } from "../lib/words";
-import { ErrorNote, TextLink } from "./ui";
+import { TextLink } from "./links";
+import { ErrorNote } from "./ui";
 
 /** How many offices, and how many contractors, the list suggests. */
 const SHOWN = 5;

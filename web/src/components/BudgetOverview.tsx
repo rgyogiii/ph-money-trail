@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import {
   type KeyFigure,
   pesosOrUnknown,
+  SEE_PATTERNS,
   sumOrUnknown,
 } from "../lib/keyFigures";
 import {
@@ -44,7 +45,10 @@ function figuresOf(
       label: "Patterns to look at",
       value: formatCount(patterns),
       note: "in every year",
-      href: hrefOf({ view: "flags", rule: null }),
+      link: {
+        title: SEE_PATTERNS,
+        href: hrefOf({ view: "flags", rule: null }),
+      },
     },
   ];
 }
