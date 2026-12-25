@@ -1,5 +1,5 @@
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   caseStore,
   isCaseStored,
@@ -159,7 +159,8 @@ function useCaseFile(first: CaseFile) {
   useEffect(() => setCurrentCase(first.id), [first.id]);
 
   // Without this, the next letter typed here would store the old notes over the notes of the other tab.
-  useEffect(() => {
+  // A layout effect runs before the page shows. `useEffect` can run later, and a change in between would be missed.
+  useLayoutEffect(() => {
     function follow({ key }: StorageEvent) {
       if (key !== STORAGE_KEY) return;
       // A case file that the other tab deleted stays on the screen, so the visitor can still export it.
