@@ -191,6 +191,7 @@ Reviews read every file of the build and of the application. Each decision below
 67. **Smaller files.** A page loads a whole bucket for one record. The build now writes 4,096 buckets of contractors, 2,048 of projects, 1,024 of offices and 256 of awards for each year. The results have 12,864 files, below the 20,000 of the static host.
 68. **The keyboard on a new page.** A link to another page moves the focus to the main part of the page, and the browser tab has the name of the record. "Show more" moves the focus to the first new row. A picker keeps the focus while the page behind it changes.
 69. **A case file that the browser does not store.** A full or closed storage kept a case file only until the tab closed, and the page said nothing. The page and the pin now show a warning that asks the visitor to export the file.
+70. **Earlier requests.** A visit that starts at the budget asks for `overview.json` at the same time as `meta.json`. A click into the search box asks for the list of offices, which is 2.1 MB, before the first letter. A failure of an early request stays silent, because the page asks again when it needs the file and then shows the error.
 
 ## Review decisions
 
@@ -209,7 +210,7 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 and 202
 | Measurement | Value |
 |---|---|
 | Download of the PhilGEPS file (1.22 GB) | 175 seconds |
-| `bun run build:data`, time | 230 to 734 seconds over fourteen runs. The longer runs shared the machine with test runs. |
+| `bun run build:data`, time | 230 to 734 seconds over fifteen runs. The longer runs shared the machine with test runs. |
 | `bun run build:data`, size of the results | 12,864 files, 1.67 GB |
 | Largest result file | `project-lists/13.json`, 2.1 MB |
 | Size by folder | on the disk: awards 963 MB, contractors 501 MB, projects 264 MB, offices 144 MB, project lists 48 MB, search 22 MB |
