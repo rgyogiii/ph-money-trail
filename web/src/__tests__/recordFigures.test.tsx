@@ -253,6 +253,7 @@ const OVERVIEW: OverviewFile = {
     agency("a-10-002", "10", yearIn(2024, 0)),
   ],
   awards: [[2024, 22 * BILLION, 1234]],
+  topShares: [],
 };
 
 beforeEach(() => {

@@ -61,10 +61,14 @@ function yearsOf(years: ReadonlyArray<OfficeYear>): Array<OverviewYear> {
   return rows.sort((left, right) => left[0] - right[0]);
 }
 
-/** Makes the overview of the whole budget from the records of the budget agencies and the awards of each year. */
+/**
+ * Makes the overview of the whole budget from the records of the budget agencies, the awards of each year and what is
+ * typical for the offices of each size.
+ */
 export function overviewOf(
   records: ReadonlyArray<OfficeRecord>,
   awards: OverviewFile["awards"],
+  topShares: OverviewFile["topShares"],
 ): OverviewFile {
   const groups = new Map<string, OverviewGroup>();
   const agencies: Array<OverviewAgency> = [];
@@ -88,5 +92,6 @@ export function overviewOf(
     awards: awards
       .filter(([year]) => isBudgetYear(year))
       .sort((left, right) => left[0] - right[0]),
+    topShares,
   };
 }

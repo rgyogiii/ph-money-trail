@@ -143,6 +143,8 @@ export async function writeOffices(
       group.awards,
       contractorId,
     );
+    // A budget agency adds up the awards of its offices, so counting it too would count them twice.
+    context.topShares.add(summaries);
     const flags = runAwardRules(context, info, group.awards, contractorId);
 
     const record: OfficeRecord = {

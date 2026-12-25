@@ -234,6 +234,7 @@ const OVERVIEW: OverviewFile = {
     },
   ],
   awards: [[2024, 100_000_000, 5]],
+  topShares: [],
 };
 
 beforeEach(() => {

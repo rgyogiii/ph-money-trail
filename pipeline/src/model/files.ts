@@ -4,6 +4,7 @@
  */
 
 import { type FlagRecord, type OfficeKind } from "./records";
+import { type ShareSpread } from "./shares";
 
 /** One office in the search index: id, name, kind, sum of awards, count of awards. */
 export type OfficeSearchRow = [
@@ -136,6 +137,24 @@ export interface OverviewGroup {
   isFund: boolean;
 }
 
+/** The sizes of offices, each as the smallest sum of awards in a year, in pesos. An office below the first has no size. */
+export const OFFICE_SIZES = [10_000_000, 100_000_000, 1_000_000_000] as const;
+
+/** Gives the size of an office with this sum of awards, or `null` when it has none: `250_000_000` → `100_000_000`. */
+export function officeSizeOf(total: number): number | null {
+  let size: number | null = null;
+  for (const from of OFFICE_SIZES) if (total >= from) size = from;
+  return size;
+}
+
+/** How much of their awards the five largest contractors hold, at the offices of one size in one year. */
+export interface SizeSpread extends ShareSpread {
+  /** The year. */
+  year: number;
+  /** The smallest sum of awards of the size, in pesos. */
+  from: number;
+}
+
 /** The whole budget by group and agency, for the start screen, the department pages and the path. */
 export interface OverviewFile {
   /** The groups, by id. */
@@ -144,6 +163,8 @@ export interface OverviewFile {
   agencies: Array<OverviewAgency>;
   /** The awards of all offices in each year, also of offices that match no agency. */
   awards: Array<[year: number, total: number, count: number]>;
+  /** What is typical for the offices of each size, by year and then by size. */
+  topShares: Array<SizeSpread>;
 }
 
 /** One cell of the coverage table: how many offices of a kind have data for a step. */

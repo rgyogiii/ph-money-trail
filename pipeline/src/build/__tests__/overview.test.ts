@@ -81,7 +81,7 @@ function record(
 
 /** The years of the first agency of the overview. */
 function yearsOf(years: Array<OfficeYear>): Array<OverviewYear> | undefined {
-  return overviewOf([record(ref(), years)], []).agencies[0]?.years;
+  return overviewOf([record(ref(), years)], [], []).agencies[0]?.years;
 }
 
 function idsOf(
@@ -99,7 +99,7 @@ describe("the overview of the budget", () => {
         awards: awards(250.5, 3),
       }),
     ];
-    const file: OverviewFile = overviewOf([record(ref(), years)], []);
+    const file: OverviewFile = overviewOf([record(ref(), years)], [], []);
     expect(file).toEqual({
       groups: [{ id: "07", name: DEPARTMENT, isFund: false }],
       agencies: [
@@ -111,6 +111,7 @@ describe("the overview of the budget", () => {
         },
       ],
       awards: [],
+      topShares: [],
     });
   });
 
@@ -138,7 +139,11 @@ describe("the overview of the budget", () => {
         departmentId,
         departmentName,
       });
-      const file = overviewOf([record(agency, [year()], "Example Fund")], []);
+      const file = overviewOf(
+        [record(agency, [year()], "Example Fund")],
+        [],
+        [],
+      );
       expect(file.groups).toEqual([group]);
       expect(file.agencies[0]?.groupId).toBe(group.id);
     },
@@ -155,7 +160,7 @@ describe("the overview of the budget", () => {
       departmentId: "01",
       departmentName: "New General Appropriations",
     });
-    const file = overviewOf([record(fund), record(office)], []);
+    const file = overviewOf([record(fund), record(office)], [], []);
     expect(file.groups).toEqual([
       { id: "01", name: "Example Assembly", isFund: false },
       { id: "01-funds", name: "Special purpose funds", isFund: true },
@@ -174,13 +179,14 @@ describe("the overview of the budget", () => {
     const file = overviewOf(
       [record(later), record(ref({ id: "07-002" })), record(ref())],
       [],
+      [],
     );
     expect(idsOf(file.groups)).toEqual(["07", "18"]);
     expect(idsOf(file.agencies)).toEqual(["a-07-001", "a-07-002", "a-18-001"]);
   });
 
   it("leaves out a record with no budget agency", () => {
-    const file = overviewOf([record(null)], []);
+    const file = overviewOf([record(null)], [], []);
     expect(file.groups).toEqual([]);
     expect(file.agencies).toEqual([]);
   });
@@ -240,7 +246,7 @@ describe("the overview of the budget", () => {
       departmentId: "18",
       departmentName: "Department of Sample Works",
     });
-    const file = overviewOf([record(empty, years), record(ref())], []);
+    const file = overviewOf([record(empty, years), record(ref())], [], []);
     expect(idsOf(file.agencies)).toEqual(["a-07-001"]);
     expect(idsOf(file.groups)).toEqual(["07"]);
   });
@@ -252,17 +258,35 @@ describe("the overview of the budget", () => {
       [2020, 2.5, 3],
       [2019, 1, 4],
     ];
-    expect(overviewOf([], totals).awards).toEqual([
+    expect(overviewOf([], totals, []).awards).toEqual([
       [2020, 2.5, 3],
       [2026, 6, 2],
     ]);
   });
 
   it("is empty with no record and no award", () => {
-    expect(overviewOf([], [])).toEqual({
+    expect(overviewOf([], [], [])).toEqual({
       groups: [],
       agencies: [],
       awards: [],
+      topShares: [],
     });
+  });
+
+  it("passes on the top shares unchanged", () => {
+    const row = {
+      typical: 0.5,
+      count: 30,
+      groups: [0, 0, 0, 0, 0, 30, 0, 0, 0, 0],
+    };
+    const topShares = [
+      { ...row, year: 2024, from: 100_000_000 },
+      { ...row, year: 2019, from: 10_000_000 },
+    ];
+
+    expect(overviewOf([], [], topShares).topShares).toEqual([
+      { ...row, year: 2024, from: 100_000_000 },
+      { ...row, year: 2019, from: 10_000_000 },
+    ]);
   });
 });
