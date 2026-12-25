@@ -19,12 +19,16 @@ import { type FlagBook } from "./flag-book";
 import { recordId } from "./hash";
 import { type TopShares } from "./top-shares";
 
-/** How many buckets each kind of bundle has. `meta.json` carries them to the pages. */
+/**
+ * How many buckets each kind of bundle has. `meta.json` carries them to the pages.
+ * A page loads a whole bucket for one record, so more buckets make a page faster. The static host allows 20,000
+ * files in all, and `awards` has this many buckets for each year.
+ */
 export const BUCKETS = {
-  offices: 256,
-  contractors: 512,
-  awards: 64,
-  projects: 256,
+  offices: 1024,
+  contractors: 4096,
+  awards: 256,
+  projects: 2048,
   projectLists: 32,
 } as const;
 
