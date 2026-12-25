@@ -44,6 +44,10 @@ describe("formatPercent", () => {
     { share: 0.006, text: "1%" },
     { share: 0.994, text: "99%" },
     { share: 0.996, text: "over 99%" },
+    { share: 1.001, text: "over 100%" },
+    { share: 1.004, text: "over 100%" },
+    { share: 1.006, text: "101%" },
+    { share: 1.3, text: "130%" },
   ])("writes the share $share as $text", ({ share, text }) => {
     expect(formatPercent(share)).toBe(text);
   });

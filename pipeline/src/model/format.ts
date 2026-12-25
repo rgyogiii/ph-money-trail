@@ -53,13 +53,14 @@ export function formatPesosExact(amount: number): string {
 }
 
 /**
- * Writes a share from 0 to 1 as a whole percent.
- * A share that rounds to 0 or to 100 without being it reads "under 1%" or "over 99%", so no share looks exact.
+ * Writes a share as a whole percent. A share that rounds to 0 or to 100 without being it reads "under 1%",
+ * "over 99%" or "over 100%", so no share looks exact. An office can pay out more than it was assigned.
  */
 export function formatPercent(share: number): string {
   const rounded = Math.round(share * 100);
   if (rounded === 0 && share > 0) return "under 1%";
   if (rounded === 100 && share < 1) return "over 99%";
+  if (rounded === 100 && share > 1) return "over 100%";
   return `${rounded}%`;
 }
 
