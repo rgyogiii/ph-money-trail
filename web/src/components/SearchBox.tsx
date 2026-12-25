@@ -10,6 +10,7 @@ import {
 import { loadEarly, loadOfficeSearch } from "../data/load";
 import { hrefOf } from "../lib/route";
 import { MIN_QUERY } from "../lib/search";
+import { SearchIcon } from "./SearchIcon";
 import { Suggestions } from "./Suggestions";
 
 /** The id of the box with the suggestions, below the text field. */
@@ -61,14 +62,7 @@ function SearchField({
       <label htmlFor="search" className="sr-only">
         Name of an office or a contractor
       </label>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        strokeLinecap="round"
-        className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 fill-none stroke-muted stroke-2"
-      >
-        <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l4.5 4.5" />
-      </svg>
+      <SearchIcon />
       <input
         id="search"
         type="search"
