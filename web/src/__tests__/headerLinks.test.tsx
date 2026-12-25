@@ -44,6 +44,7 @@ const PATTERNS_FIGURE = "Patterns to look at";
 const SEE_PATTERNS = "See patterns";
 const THEME_BUTTON = /^Switch to (dark|light) mode$/;
 const AGENCY_NAME = "Department of Example Affairs";
+const BUDGET_HEADING = "Where does the national budget of 2024 go?";
 
 const OFFICE_PAGE = "#/office/a-00-001/2024";
 const CONTRACTOR_PAGE = "#/contractor/c-0000000001";
@@ -323,6 +324,16 @@ describe("the search box", () => {
 });
 
 describe("the header", () => {
+  it("keeps the name of the site as a link to the start page", async () => {
+    await renderAt("#/sources");
+
+    const name = within(pageHeader()).getByRole("link", {
+      name: "PH Money Trail",
+    });
+
+    expect(name.getAttribute("href")).toBe("#/");
+  });
+
   it.each(PAGES)(
     "holds the name, the search, the theme switch, the navigation and the notice in this order on $hash",
     async ({ hash }) => {
@@ -355,6 +366,7 @@ describe("the header", () => {
 });
 
 const NAV_LINKS = [
+  { title: "Home", href: "#/" },
   { title: "Patterns", href: "#/patterns" },
   { title: "Case files", href: "#/cases" },
   { title: "Sources and credits", href: "#/sources" },
@@ -369,7 +381,7 @@ function currentMarks(): Array<string | null> {
 }
 
 describe("the main navigation", () => {
-  it("links to the patterns, the case files and the sources", async () => {
+  it("links to the start page, the patterns, the case files and the sources", async () => {
     await renderAt("#/");
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
 
@@ -380,21 +392,53 @@ describe("the main navigation", () => {
     }
   });
 
-  it.each([
-    { hash: "#/patterns", marks: ["page", null, null] },
-    { hash: "#/cases", marks: [null, "page", null] },
-    { hash: "#/sources", marks: [null, null, "page"] },
-    { hash: "#/patterns/low-spending", marks: ["true", null, null] },
-    { hash: "#/case/case-stored", marks: [null, "true", null] },
-    { hash: "#/", marks: [null, null, null] },
-    { hash: "#/offices", marks: [null, null, null] },
-  ])("marks the open part of the site on $hash", async ({ hash, marks }) => {
-    window.localStorage.setItem(CASES_KEY, JSON.stringify([STORED_CASE]));
+  it("lists Home first, then the patterns, the case files and the sources", async () => {
+    await renderAt("#/sources");
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
 
-    await renderAt(hash);
-
-    expect(currentMarks()).toEqual(marks);
+    expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      NAV_LINKS.map((item) => item.title),
+    );
   });
+
+  it.each([
+    { hash: "#/patterns", marks: [null, "page", null, null] },
+    { hash: "#/cases", marks: [null, null, "page", null] },
+    { hash: "#/sources", marks: [null, null, null, "page"] },
+    { hash: "#/patterns/low-spending", marks: [null, "true", null, null] },
+    { hash: "#/case/case-stored", marks: [null, null, "true", null] },
+    { hash: "#/", marks: ["page", null, null, null] },
+    { hash: "", marks: ["page", null, null, null] },
+    // The start page with a year in the address.
+    { hash: "#/budget/2024", marks: ["true", null, null, null] },
+    // A search shows its results and not the start page.
+    { hash: "#/search/sample", marks: [null, null, null, null] },
+    { hash: "#/offices", marks: [null, null, null, null] },
+  ])(
+    "marks the open part of the site on the address '$hash'",
+    async ({ hash, marks }) => {
+      window.localStorage.setItem(CASES_KEY, JSON.stringify([STORED_CASE]));
+
+      await renderAt(hash);
+
+      expect(currentMarks()).toEqual(marks);
+    },
+  );
+
+  it.each([{ hash: "#/patterns" }, { hash: "#/cases" }, { hash: "#/sources" }])(
+    "opens the start page with a click on Home from $hash",
+    async ({ hash }) => {
+      await renderAt(hash);
+      const nav = within(screen.getByRole("navigation", { name: "Main" }));
+
+      fireEvent.click(nav.getByRole("link", { name: "Home" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: BUDGET_HEADING }),
+      ).toBeTruthy();
+      expect(window.location.hash).toBe("#/");
+    },
+  );
 });
 
 /** Waits for the key figures. The start page has a title before its budget loads. */
