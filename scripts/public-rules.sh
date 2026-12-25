@@ -5,6 +5,7 @@
 # 2. No tracked file sits in a folder that holds data: the downloads in `pipeline/.cache/`, the results in
 #    `pipeline/out/`, or a copy of the results in `web/public/data/` or `web/dist/`. The results name real companies,
 #    and the repository holds no generated flag about a named company.
+#    The folder `pipeline/private/` holds the list of withheld contractors, whose numbers can be matched with names.
 # 3. The manifest of fingerprints, `data/manifest.json`, is the only output of the build that git tracks.
 #
 # It must run on bash 3.2, the version that macOS ships.
@@ -24,7 +25,7 @@ done
 
 # A file that was committed and later removed stays public in the history, so each rule reads the tracked files
 # and every commit that this checkout holds.
-for folder in pipeline/.cache pipeline/out web/public/data web/dist; do
+for folder in pipeline/.cache pipeline/out pipeline/private web/public/data web/dist; do
   tracked=$(git ls-files -- "$folder")
   if [ -n "$tracked" ]; then
     echo "Tracked files in $folder, which holds data and must stay out of git:"
