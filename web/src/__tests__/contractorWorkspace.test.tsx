@@ -1216,6 +1216,34 @@ describe("the DPWH projects with partners", () => {
 
 describe("the list of a contractor's own DPWH projects", () => {
   it.each([
+    {
+      count: 805,
+      ongoing: 253,
+      sentence: "DPWH marks 253 of them as on-going.",
+    },
+    { count: 2, ongoing: 0, sentence: "DPWH marks none of them as on-going." },
+    { count: 1, ongoing: 1, sentence: "DPWH marks it as on-going." },
+    { count: 1, ongoing: 0, sentence: "DPWH does not mark it as on-going." },
+  ])(
+    "says above the list how many of $count projects are on-going when $ongoing are",
+    async ({ count, ongoing, sentence }) => {
+      await openPage({
+        ...SMALL,
+        projects: {
+          count,
+          total: 1_000_000_000,
+          ongoing,
+          largest: [PROJECT],
+          link: { method: "Same name after normalizing", score: 1 },
+        },
+      });
+      fireEvent.click(screen.getByRole("tab", { name: /^Projects/ }));
+
+      expect(screen.getByRole("tabpanel").textContent).toContain(sentence);
+    },
+  );
+
+  it.each([
     { count: 21, listed: 20, note: true },
     { count: 805, listed: 3, note: true },
     { count: 20, listed: 20, note: false },

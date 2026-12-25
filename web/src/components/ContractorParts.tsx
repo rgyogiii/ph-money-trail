@@ -6,6 +6,7 @@ import {
   type ContractorRecord,
 } from "@ph-money-trail/pipeline/model/records";
 import { type ReactNode } from "react";
+import { ongoingText } from "../lib/contractorMap";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
@@ -118,8 +119,7 @@ export function ContractorProjectLists({
           meta={meta}
         >
           <p className="text-sm">
-            DPWH marks {countOf(projects.ongoing, "project")} of them as
-            on-going.
+            {ongoingText(projects)}
             <LinkNote link={projects.link} />
           </p>
         </ProjectGroup>
