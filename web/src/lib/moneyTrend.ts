@@ -2,7 +2,7 @@
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import { type OfficeYear } from "@ph-money-trail/pipeline/model/records";
 
-/** The two amounts of one year. Both are known, or both are `null`. */
+/** The two amounts of one year. An unknown amount is `null`. */
 export interface MoneyYear {
   year: number;
   /** The assigned amount in pesos. */
@@ -60,10 +60,16 @@ export function moneyTrend(
   const last = known[known.length - 1];
   if (first == null || last == null || first === last) return null;
 
-  const byYear = new Map(known.map((item) => [item.year, item]));
+  // A year can have one known amount, for example an assigned amount with no audit of what was paid.
+  const byYear = new Map(years.map(({ year, audit }) => [year, audit]));
   const rows: Array<MoneyYear> = [];
   for (let year = first.year; year <= last.year; year++) {
-    rows.push(byYear.get(year) ?? { year, assigned: null, paid: null });
+    const audit = byYear.get(year) ?? null;
+    rows.push({
+      year,
+      assigned: audit?.assigned ?? null,
+      paid: audit?.paid ?? null,
+    });
   }
   return { rows, title: titleOf(first, last) };
 }

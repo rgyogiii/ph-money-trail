@@ -59,20 +59,37 @@ describe("moneyTrend", () => {
 
   it("has every calendar year from the first known one to the last", () => {
     const years = [
-      lawOnly(2026),
-      year(2025, 300, null),
-      year(2024, 200, 150),
-      year(2023, 100, null),
-      year(2021, 100, 90),
-      year(2020, null, 40),
+      lawOnly(2027),
+      year(2026, 700, null),
+      year(2025, 300, 250),
+      year(2024, 200, null),
+      lawOnly(2022),
+      year(2021, null, 40),
+      year(2020, 100, 90),
+      year(2019, null, 30),
     ];
 
     expect(moneyTrend(years)?.rows).toEqual([
-      { year: 2021, assigned: 100, paid: 90 },
+      { year: 2020, assigned: 100, paid: 90 },
+      { year: 2021, assigned: null, paid: 40 },
       { year: 2022, assigned: null, paid: null },
       { year: 2023, assigned: null, paid: null },
-      { year: 2024, assigned: 200, paid: 150 },
+      { year: 2024, assigned: 200, paid: null },
+      { year: 2025, assigned: 300, paid: 250 },
     ]);
+  });
+
+  it("compares the years with both amounts, not a year with one", () => {
+    const years = [
+      year(2025, 900 * MILLION, null),
+      year(2024, 30 * MILLION, 10 * MILLION),
+      year(2022, 10 * MILLION, 5 * MILLION),
+      year(2021, null, 800 * MILLION),
+    ];
+
+    expect(moneyTrend(years)?.title).toBe(
+      "Unpaid money rose from ₱5 million in 2022 to ₱20 million in 2024",
+    );
   });
 
   it.each([

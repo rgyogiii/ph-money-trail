@@ -1,6 +1,6 @@
 import { formatPercent } from "@ph-money-trail/pipeline/model/format";
 import { type OfficeRecord } from "@ph-money-trail/pipeline/model/records";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { trendOption } from "../lib/chartOptions";
 import { pesosOrUnknown } from "../lib/keyFigures";
 import { type MoneyTrend, type MoneyYear } from "../lib/moneyTrend";
@@ -14,14 +14,21 @@ function shareOf({ assigned, paid }: MoneyYear): string {
   return formatPercent(paid / assigned);
 }
 
-/** The amounts of the chart as a table. Each known year is a link, so the keyboard opens the same pages as a click. */
+/** The amounts of the chart as a table. Its years are links, so the keyboard opens the same pages as a click. */
 function TrendTable({
   rows,
   hrefOfYear,
 }: {
   rows: ReadonlyArray<MoneyYear>;
-  hrefOfYear(year: number): string;
+  /** Gives the page of a year, or `null` when the office has no record of it. */
+  hrefOfYear(year: number): string | null;
 }) {
+  function yearCell(year: number): ReactNode {
+    const href = hrefOfYear(year);
+    if (href == null) return year;
+    return <TextLink href={href}>{year}</TextLink>;
+  }
+
   return (
     <table className="mt-2 w-full text-left">
       <thead className="text-muted">
@@ -35,13 +42,7 @@ function TrendTable({
       <tbody>
         {rows.map((row) => (
           <tr key={row.year} className="border-t border-line align-top">
-            <td className="py-1.5 pr-2">
-              {row.assigned == null ? (
-                row.year
-              ) : (
-                <TextLink href={hrefOfYear(row.year)}>{row.year}</TextLink>
-              )}
-            </td>
+            <td className="py-1.5 pr-2">{yearCell(row.year)}</td>
             <td className="py-1.5 pr-2">{pesosOrUnknown(row.assigned)}</td>
             <td className="py-1.5 pr-2">{pesosOrUnknown(row.paid)}</td>
             <td className="py-1.5">{shareOf(row)}</td>
@@ -66,14 +67,15 @@ export function TrendCard({
   const { rows, title } = trend;
   const option = useMemo(() => trendOption(trend, shown), [trend, shown]);
 
-  function hrefOfYear(year: number): string {
+  function hrefOfYear(year: number): string | null {
+    if (!office.years.some((entry) => entry.year === year)) return null;
     return hrefOf({ view: "office", id: office.id, year });
   }
 
   function open(index: number) {
     const row = rows[index];
-    if (!office.years.some((item) => item.year === row?.year)) return;
-    if (row != null) window.location.hash = hrefOfYear(row.year);
+    const href = row == null ? null : hrefOfYear(row.year);
+    if (href != null) window.location.hash = href;
   }
 
   return (
