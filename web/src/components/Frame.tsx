@@ -12,6 +12,31 @@ const NAV = [
   { title: "Sources and credits", href: hrefOf({ view: "sources" }) },
 ] as const;
 
+/** The end of every screen: what the amounts are, who published the data, and the code. */
+function Footer() {
+  return (
+    <footer className="space-y-2 border-t border-line py-6 text-sm text-muted">
+      <p>{INDEPENDENCE_NOTICE}</p>
+      <p>
+        Every amount comes from a public record. A missing value is shown as
+        unknown, never as zero.
+      </p>
+      <p>
+        The data comes from public records that the volunteers of{" "}
+        <OutLink href="https://bettergov.ph">BetterGov.ph</OutLink> collected,
+        cleaned and published. BetterGov.ph did not review this project and does
+        not endorse it.
+      </p>
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        <TextLink href={hrefOf({ view: "sources" })}>
+          Sources and credits
+        </TextLink>
+        <OutLink href={REPO_URL}>Code and rule definitions</OutLink>
+      </p>
+    </footer>
+  );
+}
+
 /**
  * The frame of every screen. The header has the name and the three fixed links at the left, and the search and the
  * switch for the dark mode at the right. The footer has the credit.
@@ -64,25 +89,7 @@ export function Frame({
       <main tabIndex={-1} className="grow space-y-8 py-8 outline-none">
         {children}
       </main>
-      <footer className="space-y-2 border-t border-line py-6 text-sm text-muted">
-        <p>{INDEPENDENCE_NOTICE}</p>
-        <p>
-          Every amount comes from a public record. A missing value is shown as
-          unknown, never as zero.
-        </p>
-        <p>
-          The data comes from public records that the volunteers of{" "}
-          <OutLink href="https://bettergov.ph">BetterGov.ph</OutLink> collected,
-          cleaned and published. BetterGov.ph did not review this project and
-          does not endorse it.
-        </p>
-        <p className="flex flex-wrap gap-x-4 gap-y-1">
-          <TextLink href={hrefOf({ view: "sources" })}>
-            Sources and credits
-          </TextLink>
-          <OutLink href={REPO_URL}>Code and rule definitions</OutLink>
-        </p>
-      </footer>
+      <Footer />
     </div>
   );
 }

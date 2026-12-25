@@ -5,7 +5,12 @@ import {
   INDEPENDENCE_NOTICE,
   SOURCES,
 } from "@ph-money-trail/pipeline/model/sources";
-import { type CaseFact, type CaseFile, CONFIDENCE } from "./cases";
+import {
+  type CaseFact,
+  type CaseFile,
+  type CaseQuestion,
+  CONFIDENCE,
+} from "./cases";
 
 /** The longest slug of a file name. */
 const SLUG_LENGTH = 60;
@@ -52,6 +57,23 @@ function factLine(fact: CaseFact): string {
   }
   if (fact.locator != null) source += ` ${plain(fact.locator)}`;
   return `- ${plain(fact.text)} (${source})`;
+}
+
+/** Writes the lines of the questions, apart for those with and without an answer. */
+function questionLines(questions: ReadonlyArray<CaseQuestion>): {
+  unanswered: ReadonlyArray<string>;
+  answered: ReadonlyArray<string>;
+} {
+  const unanswered: Array<string> = [];
+  const answered: Array<string> = [];
+  for (let i = 0, len = questions.length; i < len; i++) {
+    const question = questions[i];
+    if (question == null) continue;
+    const line = `- ${plain(question.text)} ${plain(question.reason)} Where to get it: ${plain(question.whereToGet)}`;
+    if (question.answer == null) unanswered.push(line);
+    else answered.push(`${line} Your answer: ${question.answer}`);
+  }
+  return { unanswered, answered };
 }
 
 /**
@@ -115,16 +137,8 @@ export function exportCase(
   }
   section("Why this may be normal", cautions);
 
-  const open: Array<string> = [];
-  const answered: Array<string> = [];
-  for (let i = 0, len = file.questions.length; i < len; i++) {
-    const question = file.questions[i];
-    if (question == null) continue;
-    const line = `- ${plain(question.text)} ${plain(question.reason)} Where to get it: ${plain(question.whereToGet)}`;
-    if (question.answer == null) open.push(line);
-    else answered.push(`${line} Your answer: ${question.answer}`);
-  }
-  section("Open questions", open);
+  const { unanswered, answered } = questionLines(file.questions);
+  section("Open questions", unanswered);
   section("Questions you answered", answered);
 
   const additions: Array<string> = [];

@@ -151,7 +151,8 @@ function deleteCase(id: string) {
   window.location.hash = hrefOf({ view: "cases" });
 }
 
-function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
+/** The case file on the screen. It follows the changes of other tabs, and `store` keeps a change on the device. */
+function useCaseFile(first: CaseFile) {
   const [file, setFile] = useState(first);
 
   // A pin on another page goes to the case file that the visitor looked at last.
@@ -178,6 +179,12 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
     caseStore.save(next);
     setFile(next);
   }
+
+  return { file, latest, store };
+}
+
+function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
+  const { file, latest, store } = useCaseFile(first);
 
   function add(input: AdditionInput): string | null {
     const id = crypto.randomUUID();
