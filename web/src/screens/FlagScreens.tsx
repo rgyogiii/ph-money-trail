@@ -192,8 +192,9 @@ function FlagCards({
 /** The patterns of one rule, strongest first, with a filter by year. The filters stay while another rule loads. */
 function RuleFlags({ rule, meta }: { rule: FlagRuleId; meta: BuildMeta }) {
   const [picked, setPicked] = useState({ rule, year: ALL_YEARS });
-  // A picked year counts only for its rule, so another rule starts with every year.
-  const year = picked.rule === rule ? picked.year : ALL_YEARS;
+  // Another rule starts with every year. A `key` would do the same, but it would take the focus from the rule picker.
+  if (picked.rule !== rule) setPicked({ rule, year: ALL_YEARS });
+  const { year } = picked;
   const list = useResource(`flags:${rule}`, () => loadFlags(rule));
   const info = FLAG_RULES[rule];
 

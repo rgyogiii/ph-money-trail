@@ -164,6 +164,8 @@ export function useTopOfNewPage(route: Route): void {
     const isNewPage = shown.current.page !== page;
     const isNewRoute = shown.current.route !== route;
     shown.current = { page, route };
+    // The new page sets its own title once its data is there. Until then, the name of the old page would be wrong.
+    if (isNewPage) document.title = SITE_NAME;
     // The body has the focus when the element that had it is gone, as the search box is after a search.
     const isLost = document.activeElement === document.body;
     if (isNewPage || (isNewRoute && isLost)) {
