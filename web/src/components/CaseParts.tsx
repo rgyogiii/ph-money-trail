@@ -1,5 +1,5 @@
 /** The parts of a case file's screen that the visitor edits: the open questions, the additions and the notes. */
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import {
   type CaseAddition,
   type CaseQuestion,
@@ -55,7 +55,13 @@ function Question({
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <Button onClick={() => onSave(text)} disabled={saved}>
+      {/* A disabled button loses the focus, so the button stays enabled and does nothing after the save. */}
+      <Button
+        aria-disabled={saved}
+        onClick={() => {
+          if (!saved) onSave(text);
+        }}
+      >
         {saved ? "Saved" : "Save the answer"}
       </Button>
     </li>
@@ -208,8 +214,16 @@ export function CaseAdditions({
   onAdd(input: AdditionInput): string | null;
   onRemove(additionId: string): void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // The pressed button goes away with its addition, so the heading of the list takes the focus.
+  function remove(id: string) {
+    onRemove(id);
+    heading.current?.focus();
+  }
+
   return (
-    <Section title="What you added">
+    <Section title="What you added" headingRef={heading}>
       {additions.length === 0 && (
         <p className="text-sm text-muted">
           You have added nothing yet. Each addition needs its source, so a
@@ -221,7 +235,7 @@ export function CaseAdditions({
           <Addition
             key={addition.id}
             addition={addition}
-            onRemove={() => onRemove(addition.id)}
+            onRemove={() => remove(addition.id)}
           />
         ))}
       </ul>

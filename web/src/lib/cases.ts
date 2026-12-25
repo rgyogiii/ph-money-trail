@@ -5,9 +5,13 @@
  */
 import { type SourceId } from "@ph-money-trail/pipeline/model/evidence";
 import { type FlagRuleId } from "@ph-money-trail/pipeline/model/records";
+import { SOURCES } from "@ph-money-trail/pipeline/model/sources";
 
 /** The key of the browser storage that holds every case file. */
 export const STORAGE_KEY = "ph-money-trail.cases.v1";
+
+/** The key that keeps a stored text that is no list of case files, so a new case file does not destroy it. */
+export const DAMAGED_KEY = `${STORAGE_KEY}.damaged`;
 
 /** How sure a visitor is of an addition, with the words a screen shows. */
 export const CONFIDENCE = {
@@ -250,48 +254,112 @@ export interface CaseStore {
   remove(id: string): void;
 }
 
-/** Checks the shape of a stored entry. Another program, or an older version, can have written the storage. */
-function isCaseFile(value: unknown): value is CaseFile {
-  if (typeof value !== "object" || value === null) return false;
-  const entry = value as Record<string, unknown>;
+type StoredRecord = Readonly<Record<string, unknown>>;
+
+function isRecord(value: unknown): value is StoredRecord {
+  return typeof value === "object" && value !== null;
+}
+
+function hasTexts(
+  record: StoredRecord,
+  fields: ReadonlyArray<string>,
+): boolean {
+  return fields.every((field) => typeof record[field] === "string");
+}
+
+function isTextOrNull(value: unknown): boolean {
+  return value === null || typeof value === "string";
+}
+
+/** Tells whether a value is an own key of a table, so a word such as "constructor" is not one. */
+function isKeyOf(table: object, value: unknown): boolean {
+  return typeof value === "string" && Object.hasOwn(table, value);
+}
+
+function isListOf(
+  value: unknown,
+  isItem: (item: StoredRecord) => boolean,
+): boolean {
   return (
-    typeof entry.id === "string" &&
-    typeof entry.title === "string" &&
-    typeof entry.created === "string" &&
-    typeof entry.updated === "string" &&
-    typeof entry.notes === "string" &&
-    typeof entry.subject === "object" &&
-    entry.subject !== null &&
-    Array.isArray(entry.facts) &&
-    Array.isArray(entry.questions) &&
-    Array.isArray(entry.additions) &&
-    Array.isArray(entry.cautions)
+    Array.isArray(value) &&
+    value.every((item) => isRecord(item) && isItem(item))
   );
 }
 
-/** Makes the store of case files on top of a storage such as `localStorage`. Bad stored text reads as no case files. */
+function isFact(item: StoredRecord): boolean {
+  return (
+    hasTexts(item, ["text", "retrieved"]) &&
+    isTextOrNull(item.locator) &&
+    isKeyOf(SOURCES, item.source)
+  );
+}
+
+function isQuestion(item: StoredRecord): boolean {
+  return (
+    hasTexts(item, ["id", "text", "reason", "whereToGet"]) &&
+    isTextOrNull(item.answer)
+  );
+}
+
+function isAddition(item: StoredRecord): boolean {
+  return (
+    hasTexts(item, ["id", "text", "citation", "added"]) &&
+    isKeyOf(CONFIDENCE, item.confidence)
+  );
+}
+
+/** The case page links to the address of the subject, so only an address of this application passes. */
+function isSubject(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.name !== "string") return false;
+  return typeof value.href === "string" && value.href.startsWith("#/");
+}
+
+/** Checks the shape of a stored entry. Another program, or an older version, can have written the storage. */
+function isCaseFile(value: unknown): value is CaseFile {
+  if (!isRecord(value)) return false;
+  return (
+    hasTexts(value, ["id", "title", "created", "updated", "notes"]) &&
+    isSubject(value.subject) &&
+    isListOf(value.facts, isFact) &&
+    isListOf(value.questions, isQuestion) &&
+    isListOf(value.additions, isAddition) &&
+    Array.isArray(value.cautions) &&
+    value.cautions.every((caution) => typeof caution === "string")
+  );
+}
+
+/** Reads the stored list, or gives `null` for a text that holds no list. */
+function parseList(text: string): Array<unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    // Text that is not JSON holds no list.
+    return null;
+  }
+}
+
+/**
+ * Makes the store of case files on top of a storage such as `localStorage`. It skips an entry that it cannot read,
+ * and leaves that entry in the storage: a newer version of the application can have written it.
+ */
 export function createCaseStore(storage: CaseStorage): CaseStore {
-  function read(): Array<CaseFile> {
+  function readEntries(): Array<unknown> {
     const text = storage.getItem(STORAGE_KEY);
-    if (text == null) return [];
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      // Text that is not JSON holds no case file.
-      return [];
-    }
-    if (!Array.isArray(parsed)) return [];
-    const files: Array<CaseFile> = [];
-    for (let i = 0, len = parsed.length; i < len; i++) {
-      const entry: unknown = parsed[i];
-      if (isCaseFile(entry)) files.push(entry);
-    }
-    return files;
+    return text == null ? [] : (parseList(text) ?? []);
   }
 
-  function write(files: ReadonlyArray<CaseFile>) {
-    storage.setItem(STORAGE_KEY, JSON.stringify(files));
+  function read(): Array<CaseFile> {
+    return readEntries().filter(isCaseFile);
+  }
+
+  function write(entries: ReadonlyArray<unknown>) {
+    const old = storage.getItem(STORAGE_KEY);
+    // The write below replaces the whole text, so a text that holds no list is copied first.
+    if (old != null && parseList(old) == null) {
+      storage.setItem(DAMAGED_KEY, old);
+    }
+    storage.setItem(STORAGE_KEY, JSON.stringify(entries));
   }
 
   return {
@@ -306,16 +374,20 @@ export function createCaseStore(storage: CaseStorage): CaseStore {
       return read().find((file) => file.id === id) ?? null;
     },
     save(file) {
-      const files = read();
-      const index = files.findIndex((item) => item.id === file.id);
-      if (index === -1) files.push(file);
-      else files[index] = file;
-      write(files);
+      const entries = readEntries();
+      const index = entries.findIndex(
+        (entry) => isCaseFile(entry) && entry.id === file.id,
+      );
+      if (index === -1) entries.push(file);
+      else entries[index] = file;
+      write(entries);
     },
     remove(id) {
-      const files = read();
-      const kept = files.filter((file) => file.id !== id);
-      if (kept.length !== files.length) write(kept);
+      const entries = readEntries();
+      const kept = entries.filter(
+        (entry) => !isCaseFile(entry) || entry.id !== id,
+      );
+      if (kept.length !== entries.length) write(kept);
     },
   };
 }

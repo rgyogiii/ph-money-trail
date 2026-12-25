@@ -1,9 +1,15 @@
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { type ReactNode, useRef, useState } from "react";
-import { caseContext, currentCase, pinRecord } from "../caseActions";
+import {
+  caseContext,
+  currentCase,
+  isCaseStored,
+  NOT_STORED,
+  pinRecord,
+} from "../caseActions";
 import { type CaseContext, type CaseFile, holdsRecord } from "../lib/cases";
 import { hrefOf } from "../lib/route";
-import { Button, TextLink } from "./ui";
+import { Button, ErrorNote, TextLink } from "./ui";
 
 /** A context for a record that is only compared. The comparison reads sentences, and no sentence holds these values. */
 const COMPARE: CaseContext = { id: "", today: "", retrieved: {} };
@@ -56,6 +62,7 @@ export function PinToCase({
       >
         {result}
       </p>
+      {pinned && !isCaseStored() && <ErrorNote message={NOT_STORED} />}
     </div>
   );
 }

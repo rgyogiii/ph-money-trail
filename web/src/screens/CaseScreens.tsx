@@ -1,6 +1,12 @@
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { useEffect, useState } from "react";
-import { caseStore, setCurrentCase, today } from "../caseActions";
+import {
+  caseStore,
+  isCaseStored,
+  NOT_STORED,
+  setCurrentCase,
+  today,
+} from "../caseActions";
 import {
   type AdditionInput,
   CaseAdditions,
@@ -8,10 +14,11 @@ import {
   CaseQuestions,
 } from "../components/CaseParts";
 import { SourceNote } from "../components/facts";
+import { Missing } from "../components/Missing";
 import {
   Answer,
   Button,
-  Missing,
+  ErrorNote,
   RecordList,
   Section,
   TextLink,
@@ -22,6 +29,7 @@ import {
   answerQuestion,
   type CaseFile,
   removeAddition,
+  STORAGE_KEY,
   setNotes,
 } from "../lib/cases";
 import { hrefOf } from "../lib/route";
@@ -69,10 +77,11 @@ export function CasesScreen() {
 }
 
 /** The top of a case file: what it holds, its export, and the way back to the record that it started from. */
-function CaseTop({ file, meta }: { file: CaseFile; meta: BuildMeta }) {
+function CaseTop({ file, onExport }: { file: CaseFile; onExport(): void }) {
+  const open = file.questions.filter((question) => question.answer == null);
   const counts = caseAnswer(
     file.facts.length,
-    file.questions.length,
+    open.length,
     file.additions.length,
   );
   return (
@@ -83,7 +92,7 @@ function CaseTop({ file, meta }: { file: CaseFile; meta: BuildMeta }) {
         sentences={[counts, ON_THIS_DEVICE]}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={() => download(file, meta)}>
+        <Button variant="primary" onClick={onExport}>
           Export with every source
         </Button>
         <TextLink href={file.subject.href}>
@@ -148,6 +157,17 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
   // A pin on another page goes to the case file that the visitor looked at last.
   useEffect(() => setCurrentCase(first.id), [first.id]);
 
+  // Without this, the next letter typed here would store the old notes over the notes of the other tab.
+  useEffect(() => {
+    function follow({ key }: StorageEvent) {
+      if (key !== STORAGE_KEY) return;
+      // A case file that the other tab deleted stays on the screen, so the visitor can still export it.
+      setFile((shown) => caseStore.get(shown.id) ?? shown);
+    }
+    window.addEventListener("storage", follow);
+    return () => window.removeEventListener("storage", follow);
+  }, []);
+
   // Another tab can add a pin while this page is open, so each change starts from the stored file.
   function latest(): CaseFile {
     return caseStore.get(file.id) ?? file;
@@ -169,7 +189,13 @@ function CasePage({ first, meta }: { first: CaseFile; meta: BuildMeta }) {
 
   return (
     <>
-      <CaseTop file={file} meta={meta} />
+      <CaseTop file={file} onExport={() => download(latest(), meta)} />
+      {!isCaseStored() && (
+        // It stays in view, because the visitor can be typing at the end of the page.
+        <div className="sticky top-2 z-10">
+          <ErrorNote message={NOT_STORED} />
+        </div>
+      )}
       {/* What the records say on the left, and what the visitor writes on the right. */}
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <div className="min-w-0 space-y-8">

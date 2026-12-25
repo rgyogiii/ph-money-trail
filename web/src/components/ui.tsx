@@ -3,13 +3,13 @@ import {
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
-import { hrefOf } from "../lib/route";
 import { AnswerText, Question } from "./Question";
 
 // Each kind has a border, so a button is as high as a dropdown beside it.
 const BUTTON_BASE =
-  "inline-block rounded-xl border px-4 py-2 text-sm font-medium disabled:opacity-40";
+  "inline-block rounded-xl border px-4 py-2 text-sm font-medium disabled:opacity-40 aria-disabled:opacity-40";
 
 const BUTTON_STYLES = {
   // The focus ring takes the text colour, and snow does not show on a light page.
@@ -125,14 +125,23 @@ export function Answer({
 /** A titled part of a screen. */
 export function Section({
   title,
+  headingRef,
   children,
 }: {
   title: string;
+  /** For a part that moves the focus to its heading. */
+  headingRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2
+        ref={headingRef}
+        tabIndex={headingRef == null ? undefined : -1}
+        className="text-lg font-semibold"
+      >
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -179,26 +188,12 @@ export function ErrorNote({ message }: { message: string }) {
   );
 }
 
-/** The words when an address names a record that the data does not hold. */
-export function Missing({ what }: { what: string }) {
-  return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-semibold">No {what} has this address</h1>
-      <p className="text-muted">
-        The record may have a new address after a new build of the data.
-      </p>
-      <ButtonLink href={hrefOf({ view: "start", query: "" })}>
-        Go to the start
-      </ButtonLink>
-    </div>
-  );
-}
-
 /** A list of links to records, each with a value on the right. It is a card, or plain rows inside another card. */
 export function RecordList({
   rows,
   empty,
   inCard = false,
+  ref,
 }: {
   /** The rows, in their order. */
   rows: ReadonlyArray<{
@@ -217,11 +212,13 @@ export function RecordList({
   empty: string;
   /** Whether the list stands inside a card already. */
   inCard?: boolean;
+  /** The element that holds the rows. */
+  ref?: Ref<HTMLUListElement>;
 }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   const box = inCard ? "border-y border-line" : "card px-4 py-1";
   return (
-    <ul className={`divide-y divide-line ${box}`}>
+    <ul ref={ref} className={`divide-y divide-line ${box}`}>
       {rows.map((row) => (
         <li
           key={row.key}

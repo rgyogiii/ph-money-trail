@@ -1,10 +1,16 @@
 import { type CaseStorage } from "./lib/cases";
 
+/** A storage that knows which of its values the browser did not keep. */
+interface DeviceStorage extends CaseStorage {
+  /** Whether the browser refused the last save of a key, so its value goes away with the tab. */
+  isRefused(key: string): boolean;
+}
+
 /**
  * The storage of the browser, or a storage in memory when the browser refuses access.
  * A browser in a private window can throw on any use of `localStorage`.
  */
-function openDeviceStorage(): CaseStorage {
+function openDeviceStorage(): DeviceStorage {
   const memory = new Map<string, string>();
   return {
     getItem(key) {
@@ -24,6 +30,9 @@ function openDeviceStorage(): CaseStorage {
       } catch {
         memory.set(key, value);
       }
+    },
+    isRefused(key) {
+      return memory.has(key);
     },
   };
 }

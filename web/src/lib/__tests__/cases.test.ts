@@ -34,6 +34,7 @@ import {
   type CaseStore,
   CONFIDENCE,
   createCaseStore,
+  DAMAGED_KEY,
   holdsRecord,
   removeAddition,
   STORAGE_KEY,
@@ -133,6 +134,7 @@ function contractor(changes: Partial<ContractorRecord> = {}): ContractorRecord {
     largest: [],
     possible: [],
     partners: [],
+    jointProjects: null,
     projects: null,
     flags: [],
     flagCount: 0,
@@ -161,6 +163,7 @@ function project(): ProjectRecord {
     fundSource: null,
     bidders: null,
     budgetLine: null,
+    partners: [],
   };
 }
 
@@ -228,7 +231,7 @@ describe("caseFromFlag", () => {
       },
       facts: [
         {
-          text: "Example District Office gave Luntian Builders 3 awards within 12 days, each just under ₱1 million, for ₱2.9 million in all.",
+          text: "Example District Office gave Luntian Builders 3 awards within 12 days, each from ₱900,000 to ₱1 million, for ₱2.9 million in all.",
           source: "philgeps",
           retrieved: "2026-12-03",
           locator: `Rule: ${FLAG_RULES["split-awards"].definition}`,
@@ -1481,5 +1484,323 @@ describe("caseFromContractor with amounts that no award or project has", () => {
     expect(holdsRecord(whole, pinned)).toBe(true);
     expect(changed.facts).toEqual(whole.facts);
     expect(changed.questions).toEqual(whole.questions);
+  });
+});
+
+/** A storage that also records the key of each write, in order. */
+function recording(stored?: string) {
+  const storage = memory(stored);
+  const written: Array<string> = [];
+  const recorded: CaseStorage = {
+    getItem: (key: string) => storage.getItem(key),
+    setItem: (key: string, value: string) => {
+      written.push(key);
+      storage.setItem(key, value);
+    },
+  };
+  return { storage: recorded, written };
+}
+
+function storedEntries(storage: CaseStorage): Array<unknown> {
+  const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? "null");
+  if (!Array.isArray(parsed)) throw new Error("the stored text is no array");
+  return parsed;
+}
+
+describe("createCaseStore with an entry that it cannot read", () => {
+  const good = caseFile({ id: "good" });
+  const ENTRIES: Array<{ label: string; entry: unknown }> = [
+    {
+      label: "an entry with no cautions",
+      entry: { ...caseFile({ id: "broken" }), cautions: undefined },
+    },
+    { label: "null", entry: null },
+  ];
+
+  it.each(ENTRIES)(
+    "keeps $label in the storage after another file is saved",
+    ({ entry }) => {
+      const storage = memory(JSON.stringify([entry, good]));
+      const store: CaseStore = createCaseStore(storage);
+
+      store.save(caseFile({ id: "case-2" }));
+
+      expect(storedEntries(storage)).toHaveLength(3);
+      expect(storedEntries(storage)).toContainEqual(entry);
+      expect(idsOf(store)).toHaveLength(2);
+      expect(store.get("broken")).toBeNull();
+    },
+  );
+
+  it.each(ENTRIES)(
+    "keeps $label in the storage after another file is removed",
+    ({ entry }) => {
+      const storage = memory(JSON.stringify([entry, good]));
+      const store: CaseStore = createCaseStore(storage);
+
+      store.remove("good");
+
+      expect(storedEntries(storage)).toEqual([entry]);
+      expect(store.list()).toEqual([]);
+    },
+  );
+});
+
+describe("createCaseStore with a stored text that is no list", () => {
+  const DAMAGED = "ph-money-trail.cases.v1.damaged";
+
+  it.each([
+    { label: "a cut JSON text", old: '[{"id":"case-1"' },
+    { label: "a JSON object", old: '{"id":"case-1"}' },
+  ])(
+    "copies $label to the damaged key before the first save writes the list",
+    ({ old }) => {
+      const { storage, written } = recording(old);
+      const store: CaseStore = createCaseStore(storage);
+
+      store.save(caseFile());
+
+      expect(DAMAGED_KEY).toBe(DAMAGED);
+      expect(storage.getItem(DAMAGED)).toBe(old);
+      expect(written).toEqual([DAMAGED, STORAGE_KEY]);
+      expect(storedEntries(storage)).toEqual([caseFile()]);
+
+      store.save(caseFile({ id: "case-2" }));
+
+      expect(storage.getItem(DAMAGED)).toBe(old);
+    },
+  );
+
+  it.each<{ label: string; stored: string | undefined }>([
+    { label: "an empty storage", stored: undefined },
+    { label: "a stored list", stored: JSON.stringify([caseFile()]) },
+    {
+      label: "a list with an entry that it cannot read",
+      stored: JSON.stringify([null]),
+    },
+  ])("never writes the damaged key for $label", ({ stored }) => {
+    const { storage, written } = recording(stored);
+    const store: CaseStore = createCaseStore(storage);
+
+    store.save(caseFile({ id: "case-2" }));
+    store.remove("case-2");
+
+    expect(written).not.toContain(DAMAGED);
+    expect(storage.getItem(DAMAGED)).toBeNull();
+  });
+});
+
+const SAMPLE_FACT = {
+  text: "A sample fact.",
+  source: "philgeps",
+  retrieved: "2026-12-03",
+  locator: null,
+} as const;
+
+const SAMPLE_QUESTION = {
+  id: "q-1",
+  text: "A sample question?",
+  reason: "A sample reason.",
+  whereToGet: "A sample place.",
+  answer: null,
+} as const;
+
+const SAMPLE_ADDITION = {
+  id: "add-1",
+  text: "A sample note",
+  citation: "Sample notice of award",
+  confidence: "likely",
+  added: "2026-12-01",
+} as const;
+
+/** A case file with one complete item in each of its lists. */
+function completeFile(changes: Partial<CaseFile> = {}): CaseFile {
+  return caseFile({
+    facts: [SAMPLE_FACT],
+    questions: [SAMPLE_QUESTION],
+    additions: [SAMPLE_ADDITION],
+    cautions: ["A sample caution."],
+    ...changes,
+  });
+}
+
+/** A list whose second item is damaged, so a check of the first item alone is not enough. */
+function factsWith(changes: Record<string, unknown>) {
+  return { facts: [SAMPLE_FACT, { ...SAMPLE_FACT, ...changes }] };
+}
+
+function questionsWith(changes: Record<string, unknown>) {
+  return { questions: [SAMPLE_QUESTION, { ...SAMPLE_QUESTION, ...changes }] };
+}
+
+function additionsWith(changes: Record<string, unknown>) {
+  return { additions: [SAMPLE_ADDITION, { ...SAMPLE_ADDITION, ...changes }] };
+}
+
+function subjectWith(changes: Record<string, unknown>) {
+  return { subject: { ...caseFile().subject, ...changes } };
+}
+
+describe("createCaseStore with a damaged part of an entry", () => {
+  it("reads an entry with a complete item in each list", () => {
+    const file = completeFile();
+    const store: CaseStore = createCaseStore(memory(JSON.stringify([file])));
+
+    expect(store.list()).toEqual([file]);
+  });
+
+  // `JSON.stringify` drops a field that is `undefined`, so such a row stores an entry without the field.
+  it.each<{ label: string; changes: Record<string, unknown> }>([
+    { label: "a null fact", changes: { facts: [SAMPLE_FACT, null] } },
+    { label: "a text as a fact", changes: { facts: ["A sample fact."] } },
+    { label: "a fact with no text", changes: factsWith({ text: undefined }) },
+    { label: "a fact with a number as text", changes: factsWith({ text: 7 }) },
+    {
+      label: "a fact with no retrieval day",
+      changes: factsWith({ retrieved: undefined }),
+    },
+    {
+      label: "a fact with a number as locator",
+      changes: factsWith({ locator: 7 }),
+    },
+    {
+      label: "a fact with no locator",
+      changes: factsWith({ locator: undefined }),
+    },
+    {
+      label: "a fact of an unknown source",
+      changes: factsWith({ source: "rumor" }),
+    },
+    {
+      label: "a fact of the source 'constructor'",
+      changes: factsWith({ source: "constructor" }),
+    },
+    {
+      label: "a fact with no source",
+      changes: factsWith({ source: undefined }),
+    },
+    { label: "a null question", changes: { questions: [null] } },
+    { label: "a text as a question", changes: { questions: ["Who?"] } },
+    {
+      label: "a question with no id",
+      changes: questionsWith({ id: undefined }),
+    },
+    {
+      label: "a question with no text",
+      changes: questionsWith({ text: undefined }),
+    },
+    {
+      label: "a question with no reason",
+      changes: questionsWith({ reason: undefined }),
+    },
+    {
+      label: "a question with no place to get the answer",
+      changes: questionsWith({ whereToGet: undefined }),
+    },
+    {
+      label: "a question with a number as answer",
+      changes: questionsWith({ answer: 7 }),
+    },
+    {
+      label: "a question with no answer field",
+      changes: questionsWith({ answer: undefined }),
+    },
+    { label: "a null addition", changes: { additions: [null] } },
+    { label: "a text as an addition", changes: { additions: ["A note"] } },
+    {
+      label: "an addition with no id",
+      changes: additionsWith({ id: undefined }),
+    },
+    {
+      label: "an addition with no text",
+      changes: additionsWith({ text: undefined }),
+    },
+    {
+      label: "an addition with no citation",
+      changes: additionsWith({ citation: undefined }),
+    },
+    {
+      label: "an addition with no day",
+      changes: additionsWith({ added: undefined }),
+    },
+    {
+      label: "an addition of an unknown confidence",
+      changes: additionsWith({ confidence: "sure" }),
+    },
+    {
+      label: "an addition of the confidence 'constructor'",
+      changes: additionsWith({ confidence: "constructor" }),
+    },
+    {
+      label: "an addition with no confidence",
+      changes: additionsWith({ confidence: undefined }),
+    },
+    { label: "a number as a caution", changes: { cautions: ["Fine.", 7] } },
+    { label: "a null caution", changes: { cautions: [null] } },
+    {
+      label: "a subject with no name",
+      changes: subjectWith({ name: undefined }),
+    },
+    {
+      label: "a subject with a number as name",
+      changes: subjectWith({ name: 7 }),
+    },
+    {
+      label: "a subject with no address",
+      changes: subjectWith({ href: undefined }),
+    },
+    {
+      label: "a subject with a number as address",
+      changes: subjectWith({ href: 7 }),
+    },
+    {
+      label: "a subject with the address of another site",
+      changes: subjectWith({ href: "https://example.test/#/office/a-99-001" }),
+    },
+    {
+      label: "a subject with a script as address",
+      changes: subjectWith({ href: "javascript:void(0)" }),
+    },
+    {
+      label: "a subject with an address without the hash",
+      changes: subjectWith({ href: "/office/a-99-001" }),
+    },
+    {
+      label: "a subject with an address without the slash",
+      changes: subjectWith({ href: "#office" }),
+    },
+  ])("skips an entry with $label", ({ changes }) => {
+    const entry = { ...completeFile({ id: "bad" }), ...changes };
+    const good = completeFile({ id: "good" });
+    const store: CaseStore = createCaseStore(
+      memory(JSON.stringify([entry, good])),
+    );
+
+    expect(store.list()).toEqual([good]);
+    expect(store.get("bad")).toBeNull();
+  });
+
+  it.each<{ label: string; build: () => CaseFile }>([
+    { label: "a pattern", build: () => caseFromFlag(flag(), CONTEXT) },
+    {
+      label: "an office with every amount",
+      build: () => caseFromOffice(fullOffice(), 2024, CONTEXT),
+    },
+    {
+      label: "an office with no amount",
+      build: () => caseFromOffice(office(), 2024, CONTEXT),
+    },
+    {
+      label: "a contractor",
+      build: () => caseFromContractor(mapped(), CONTEXT),
+    },
+    { label: "a project", build: () => caseFromProject(project(), CONTEXT) },
+  ])("reads the file that a builder makes of $label", ({ build }) => {
+    const file = build();
+    const store: CaseStore = createCaseStore(memory());
+
+    store.save(file);
+
+    expect(store.list()).toEqual([file]);
   });
 });
