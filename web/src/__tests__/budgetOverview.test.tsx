@@ -210,6 +210,7 @@ const OVERVIEW: OverviewFile = {
     [2023, 0, 3],
     [2024, 22 * BILLION, 1234],
   ],
+  topShares: [],
 };
 
 /** One department in 2024 for each budget, in billions of pesos. */
@@ -221,6 +222,7 @@ function overviewOf(budgets: ReadonlyArray<number>): OverviewFile {
       agency(`a-${id}-001`, fillerName(id), id, [yearIn(2024, budget)]),
     ),
     awards: [],
+    topShares: [],
   };
 }
 
@@ -553,7 +555,7 @@ describe("the budget on the start page", () => {
   it.each([
     {
       holds: "no agency",
-      overview: { groups: [], agencies: [], awards: [] },
+      overview: { groups: [], agencies: [], awards: [], topShares: [] },
     },
     {
       holds: "no budget law",
@@ -565,6 +567,7 @@ describe("the budget on the start page", () => {
           ]),
         ],
         awards: [],
+        topShares: [],
       },
     },
   ])(
@@ -726,6 +729,7 @@ describe("the map of the budget", () => {
         ]),
       ],
       awards: [],
+      topShares: [],
     });
     await openMap("#/");
 
@@ -990,6 +994,7 @@ describe("the page of a department", () => {
           ]),
         ),
         awards: [],
+        topShares: [],
       });
       await openList(`#/department/${id}/2024`, listName);
 
@@ -1094,6 +1099,7 @@ describe("the page of a department", () => {
         ]),
       ],
       awards: [],
+      topShares: [],
     });
     await openList("#/department/07", ALL_AGENCIES);
 
@@ -1113,6 +1119,7 @@ describe("the page of a department", () => {
         agency("a-07-003", "Alpha Commission", "07", [yearIn(2024, 1)]),
       ],
       awards: [],
+      topShares: [],
     });
     await openMap("#/department/07/2024");
 

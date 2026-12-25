@@ -86,6 +86,7 @@ beforeEach(() => {
     groups: [],
     agencies: [],
     awards: [],
+    topShares: [],
   });
   vi.mocked(loadOfficeSearch).mockResolvedValue([]);
   vi.mocked(loadContractorIndex).mockResolvedValue({

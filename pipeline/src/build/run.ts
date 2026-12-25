@@ -53,6 +53,7 @@ import {
   readYearTotals,
   storeOfficeAgencies,
 } from "./store";
+import { createTopShares } from "./top-shares";
 
 /** How often the first step reports its progress. */
 const PROGRESS_EVERY = 1_000_000;
@@ -271,6 +272,7 @@ export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
       contractorSearch: [],
       coverage: new Map(),
       places: new Map(),
+      topShares: createTopShares(),
     };
 
     const { projects, agencies, possible } = await writeRecords(
@@ -281,7 +283,11 @@ export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
     );
     writeSummaryFiles(context, audit.unmatched, possible, agencies.noAwards);
     const yearTotals = await readYearTotals(connection);
-    const overview = overviewOf(agencies.records, yearTotals);
+    const overview = overviewOf(
+      agencies.records,
+      yearTotals,
+      context.topShares.rows(),
+    );
     writeJson(outDir, "overview.json", overview);
 
     const meta = describeBuild(context, kept, projects, agencies.example);

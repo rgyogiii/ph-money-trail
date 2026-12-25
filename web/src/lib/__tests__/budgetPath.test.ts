@@ -35,6 +35,7 @@ const OVERVIEW: OverviewFile = {
     },
   ],
   awards: [],
+  topShares: [],
 };
 
 /** An office record. `agencyId` is the code of its budget agency, or `null` for none. */

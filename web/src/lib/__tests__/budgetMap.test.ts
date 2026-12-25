@@ -16,6 +16,7 @@ function partsOf(budgets: ReadonlyArray<number | null>): Array<BudgetPart> {
     href: `#/department/${i}/2024`,
     budget: budget == null ? null : budget * BILLION,
     spent: null,
+    unpaid: null,
     isFund: false,
   }));
 }

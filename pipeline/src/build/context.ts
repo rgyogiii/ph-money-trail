@@ -17,6 +17,7 @@ import { coverageTable } from "./coverage";
 import { type OfficeInfo } from "./directory";
 import { type FlagBook } from "./flag-book";
 import { recordId } from "./hash";
+import { type TopShares } from "./top-shares";
 
 /** How many buckets each kind of bundle has. `meta.json` carries them to the pages. */
 export const BUCKETS = {
@@ -95,6 +96,8 @@ export interface BuildContext {
   coverage: Map<string, CoverageRow>;
   /** The places with their offices. */
   places: Map<string, { record: PlaceRecord; offices: Array<PlaceOfficeRow> }>;
+  /** What the five largest contractors hold at each PhilGEPS office so far. */
+  topShares: TopShares;
 }
 
 /** Makes the function that turns a contractor's group key into its record id. It remembers each id it made. */
