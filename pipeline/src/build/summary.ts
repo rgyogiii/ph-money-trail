@@ -1,3 +1,4 @@
+import { compareText } from "../model/order";
 import {
   type Award,
   type AwardRow,
@@ -7,6 +8,14 @@ import {
 
 /** How many contractors and how many awards a summary lists. */
 export const TOP_COUNT = 10;
+
+/** Orders awards: largest amount first, unknown amounts last, then by reference. */
+export function byAmount(left: Award, right: Award): number {
+  // A known amount can be 0, so an unknown one counts as less than 0.
+  const difference = (right.amount ?? -1) - (left.amount ?? -1);
+  if (difference !== 0) return difference;
+  return compareText(left.ref, right.ref);
+}
 
 /** Turns an award into the tuple that a bundle stores. */
 export function toAwardRow(
@@ -73,8 +82,7 @@ function topContractors(
 ): Array<ContractorShare> {
   const ranked = [...groups.values()].sort((left, right) => {
     if (left.total !== right.total) return right.total - left.total;
-    if (left.name === right.name) return 0;
-    return left.name < right.name ? -1 : 1;
+    return compareText(left.name, right.name);
   });
   const top: Array<ContractorShare> = [];
   for (let i = 0, len = Math.min(ranked.length, TOP_COUNT); i < len; i++) {
@@ -95,12 +103,7 @@ function largestRows(
   awards: ReadonlyArray<Award>,
   contractorId: (key: string) => string,
 ): Array<AwardRow> {
-  const sorted = [...awards].sort((left, right) => {
-    const difference = (right.amount ?? 0) - (left.amount ?? 0);
-    if (difference !== 0) return difference;
-    if (left.ref === right.ref) return 0;
-    return left.ref < right.ref ? -1 : 1;
-  });
+  const sorted = [...awards].sort(byAmount);
   const largest: Array<AwardRow> = [];
   for (let i = 0, len = Math.min(sorted.length, TOP_COUNT); i < len; i++) {
     const award = sorted[i];

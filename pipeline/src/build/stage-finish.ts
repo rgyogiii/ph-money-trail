@@ -5,6 +5,7 @@ import {
   type CoverageRow,
   type PlaceRecord,
 } from "../model/files";
+import { compareText } from "../model/order";
 import { OFFICE_KINDS } from "../model/records";
 import { searchWords, shardOf } from "../model/search";
 import { type BuildContext, writeJson, writeText } from "./context";
@@ -27,8 +28,7 @@ function byTotal(
   rightTotal: number,
 ): number {
   if (leftTotal !== rightTotal) return rightTotal - leftTotal;
-  if (left[0] === right[0]) return 0;
-  return left[0] < right[0] ? -1 : 1;
+  return compareText(left[0], right[0]);
 }
 
 /** Writes the office search: one file with every office and agency, largest first. */
@@ -110,10 +110,7 @@ export function writePlaces(context: BuildContext) {
       place.offices,
     );
   }
-  records.sort((left, right) => {
-    if (left.id === right.id) return 0;
-    return left.id < right.id ? -1 : 1;
-  });
+  records.sort((left, right) => compareText(left.id, right.id));
   writeJson(context.options.outDir, "places.json", records);
 }
 

@@ -1,5 +1,9 @@
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
+  agencyRecordId,
+  isAgencyRecord,
+} from "@ph-money-trail/pipeline/model/ids";
+import {
   OFFICE_KINDS,
   type OfficeRecord,
   type OfficeYear,
@@ -45,11 +49,15 @@ function AgencyDetail({ office }: { office: OfficeRecord }) {
   if (agency == null || office.agencyLink == null) return null;
   return (
     <Detail label="Budget agency">
-      {office.id.startsWith("a-") ? (
+      {isAgencyRecord(office.id) ? (
         `${agency.name}, ${agency.departmentName}. Code ${agency.id}.`
       ) : (
         <TextLink
-          href={hrefOf({ view: "office", id: `a-${agency.id}`, year: null })}
+          href={hrefOf({
+            view: "office",
+            id: agencyRecordId(agency.id),
+            year: null,
+          })}
         >
           {agency.name}, {agency.departmentName}
         </TextLink>

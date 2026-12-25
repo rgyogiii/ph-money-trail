@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketOf } from "../ids";
+import { agencyRecordId, bucketOf, isAgencyRecord } from "../ids";
 
 describe("bucketOf", () => {
   it.each([
@@ -29,5 +29,22 @@ describe("bucketOf", () => {
 
   it("gives the same id the same bucket", () => {
     expect(bucketOf("o-1a2b3c4d5e", 128)).toBe(bucketOf("o-1a2b3c4d5e", 128));
+  });
+});
+
+describe("agencyRecordId", () => {
+  it("puts a- before the agency id", () => {
+    expect(agencyRecordId("18-001")).toBe("a-18-001");
+  });
+});
+
+describe("isAgencyRecord", () => {
+  it.each([
+    { recordId: "a-18-001", expected: true },
+    { recordId: "o-607e641c97", expected: false },
+    { recordId: "c-12c5e32e04", expected: false },
+    { recordId: "", expected: false },
+  ])("is $expected for '$recordId'", ({ recordId, expected }) => {
+    expect(isAgencyRecord(recordId)).toBe(expected);
   });
 });

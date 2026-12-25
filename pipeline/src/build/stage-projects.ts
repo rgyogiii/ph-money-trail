@@ -5,7 +5,8 @@ import { readDpwhRows } from "../load/projects";
 import { indexBudgetLines, linkBudgetLine } from "../match/budget-lines";
 import { isCentralOffice } from "../match/offices";
 import { type ProjectListRow, type ProjectOffice } from "../model/files";
-import { bucketOf } from "../model/ids";
+import { agencyRecordId, bucketOf } from "../model/ids";
+import { compareText } from "../model/order";
 import {
   type ContractorProjects,
   type Link,
@@ -41,8 +42,7 @@ interface Running {
 function byBudget(left: ProjectRecord, right: ProjectRecord): number {
   const difference = (right.budget ?? 0) - (left.budget ?? 0);
   if (difference !== 0) return difference;
-  if (left.id === right.id) return 0;
-  return left.id < right.id ? -1 : 1;
+  return compareText(left.id, right.id);
 }
 
 /** Newest year first, then the largest contract cost. */
@@ -62,11 +62,11 @@ function publicWorks(context: BuildContext): { id: string; name: string } {
       agency.departmentId === PUBLIC_WORKS_DEPARTMENT &&
       isCentralOffice(agency)
     ) {
-      return { id: `a-${agency.id}`, name: agencyName(agency) };
+      return { id: agencyRecordId(agency.id), name: agencyName(agency) };
     }
   }
   return {
-    id: `a-${PUBLIC_WORKS_DEPARTMENT}-001`,
+    id: agencyRecordId(`${PUBLIC_WORKS_DEPARTMENT}-001`),
     name: "Department of Public Works and Highways",
   };
 }
@@ -189,10 +189,9 @@ function writeOfficeLists(
       list,
     );
   }
-  const officeList = [...offices.values()].sort((left, right) => {
-    if (left.name === right.name) return 0;
-    return left.name < right.name ? -1 : 1;
-  });
+  const officeList = [...offices.values()].sort((left, right) =>
+    compareText(left.name, right.name),
+  );
   writeJson(context.options.outDir, "project-offices.json", officeList);
 }
 

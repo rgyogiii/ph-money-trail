@@ -1,4 +1,5 @@
 import { type FlagList } from "../model/files";
+import { compareText } from "../model/order";
 import {
   FLAG_RULE_IDS,
   type FlagRecord,
@@ -15,17 +16,12 @@ export const OFFICE_FLAG_LIMIT = 100;
 /** How many flags the record of a contractor holds. */
 export const CONTRACTOR_FLAG_LIMIT = 50;
 
-function compareIds(left: FlagRecord, right: FlagRecord): number {
-  if (left.id === right.id) return 0;
-  return left.id < right.id ? -1 : 1;
-}
-
 /** Strongest first, then newest. The list of one rule uses it, because a strength compares only inside a rule. */
 export function byStrength(left: FlagRecord, right: FlagRecord): number {
   if (left.strength !== right.strength) return right.strength - left.strength;
   const years = (right.year ?? 0) - (left.year ?? 0);
   if (years !== 0) return years;
-  return compareIds(left, right);
+  return compareText(left.id, right.id);
 }
 
 /** Newest first, then strongest. The record of an office or a contractor uses it, because it mixes rules. */
@@ -33,7 +29,7 @@ export function byYear(left: FlagRecord, right: FlagRecord): number {
   const years = (right.year ?? 0) - (left.year ?? 0);
   if (years !== 0) return years;
   if (left.strength !== right.strength) return right.strength - left.strength;
-  return compareIds(left, right);
+  return compareText(left.id, right.id);
 }
 
 /** Collects the flags of a build without holding all of them. */

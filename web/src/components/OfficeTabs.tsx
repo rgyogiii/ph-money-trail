@@ -1,6 +1,7 @@
 /** What an office page holds besides the trail: one tab for each part, so one part shows at a time. */
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { formatCount } from "@ph-money-trail/pipeline/model/format";
+import { isAgencyRecord } from "@ph-money-trail/pipeline/model/ids";
 import {
   type AwardSummary,
   type OfficeRecord,
@@ -39,7 +40,7 @@ function Awards({
 }) {
   const [all, setAll] = useState(false);
   // A budget agency sums its member offices, so only a PhilGEPS office has a file of its own awards.
-  const hasFile = officeId.startsWith("o-");
+  const hasFile = !isAgencyRecord(officeId);
   if (all) {
     return (
       <Section title={`The awards of ${year}`}>
@@ -101,7 +102,7 @@ function tabsOf(
       content: <OfficeMembers office={office} />,
     });
   }
-  if (office.id.startsWith("a-") && agency != null) {
+  if (isAgencyRecord(office.id) && agency != null) {
     tabs.push({
       id: "budget",
       title: "Budget lines",

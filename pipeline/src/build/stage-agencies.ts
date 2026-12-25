@@ -2,7 +2,7 @@ import { lowSpending, type YearAmounts } from "../flags/budget";
 import { type AuditMatch } from "../links/audit";
 import { type BudgetAgency, isCentralOffice } from "../match/offices";
 import { type NoAwardsRow } from "../model/files";
-import { bucketOf } from "../model/ids";
+import { agencyRecordId, bucketOf } from "../model/ids";
 import {
   type AuditAmounts,
   type AwardSummary,
@@ -184,7 +184,7 @@ function agencyRecord(
   agency: BudgetAgency,
   sources: AgencySources,
 ): OfficeRecord {
-  const id = `a-${agency.id}`;
+  const id = agencyRecordId(agency.id);
   const name = agencyName(agency);
   const audit = sources.audit.get(agency.id) ?? null;
   const awards = sources.awards.get(agency.id) ?? null;

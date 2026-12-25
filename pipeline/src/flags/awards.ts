@@ -1,3 +1,4 @@
+import { compareText } from "../model/order";
 import { type Award, type FlagRecord } from "../model/records";
 import { type OfficeRefInput } from "./budget";
 import { daysBetween, largestRecords } from "./records";
@@ -145,11 +146,9 @@ export const SPLIT_AWARDS = {
 
 /** Orders awards by award date, then by reference. */
 function compareByDate(left: Award, right: Award): number {
-  const leftDate = left.awardDate ?? "";
-  const rightDate = right.awardDate ?? "";
-  if (leftDate !== rightDate) return leftDate < rightDate ? -1 : 1;
-  if (left.ref === right.ref) return 0;
-  return left.ref < right.ref ? -1 : 1;
+  const dates = compareText(left.awardDate ?? "", right.awardDate ?? "");
+  if (dates !== 0) return dates;
+  return compareText(left.ref, right.ref);
 }
 
 /** The dated awards from ₱900,000 to ₱1 million, by a mode that is no public bidding (`OPEN_MODES`). */

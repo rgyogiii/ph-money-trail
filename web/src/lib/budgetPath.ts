@@ -1,5 +1,6 @@
 /** The path at the top of a page: the pages that lead from the whole budget down to it. */
 import { type OverviewFile } from "@ph-money-trail/pipeline/model/files";
+import { agencyRecordId } from "@ph-money-trail/pipeline/model/ids";
 import { type OfficeRecord } from "@ph-money-trail/pipeline/model/records";
 import { agencyParts, onlyOffice, overviewYears } from "./overview";
 import { hrefOf } from "./route";
@@ -42,7 +43,7 @@ export function linksToOffice(
   year: number,
 ): Array<PathLink> {
   if (office.agency == null) return [];
-  const agencyId = `a-${office.agency.id}`;
+  const agencyId = agencyRecordId(office.agency.id);
   const agency = file.agencies.find((item) => item.id === agencyId);
   const group = file.groups.find((item) => item.id === agency?.groupId);
   if (agency == null || group == null) return [];

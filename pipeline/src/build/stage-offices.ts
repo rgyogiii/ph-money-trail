@@ -5,7 +5,7 @@ import {
   splitAwards,
 } from "../flags/awards";
 import { SAME_NAME_METHOD } from "../match/offices";
-import { bucketOf, placeId } from "../model/ids";
+import { agencyRecordId, bucketOf, placeId } from "../model/ids";
 import {
   type Award,
   type AwardRow,
@@ -17,19 +17,11 @@ import { addCoverage, BUCKETS, type BuildContext } from "./context";
 import { type OfficeInfo } from "./directory";
 import { byYear, OFFICE_FLAG_LIMIT } from "./flag-book";
 import { streamAwardGroups } from "./store";
-import { summarizeAwards, toAwardRow } from "./summary";
+import { byAmount, summarizeAwards, toAwardRow } from "./summary";
 import { mergeYears } from "./years";
 
 /** How many of its largest awards the record of a PhilGEPS office carries for each year. */
 const OFFICE_LARGEST = 3;
-
-/** Orders the awards of a bundle: largest amount first, unknown amounts last, then by reference. */
-function byAmount(left: Award, right: Award): number {
-  const difference = (right.amount ?? -1) - (left.amount ?? -1);
-  if (difference !== 0) return difference;
-  if (left.ref === right.ref) return 0;
-  return left.ref < right.ref ? -1 : 1;
-}
 
 /** Splits the awards of an office by year. The awards with no year come under `null`. */
 function splitByYear(
@@ -120,9 +112,9 @@ function runAwardRules(
     ...shortNotice(office, awards),
     ...amountAtBudget(office, awards, contractorId),
   ];
-  let agencyRecordId: string | null = null;
-  if (info.agency != null) agencyRecordId = `a-${info.agency.id}`;
-  context.book.add(flags, agencyRecordId);
+  let agencyPage: string | null = null;
+  if (info.agency != null) agencyPage = agencyRecordId(info.agency.id);
+  context.book.add(flags, agencyPage);
   return flags.sort(byYear);
 }
 
