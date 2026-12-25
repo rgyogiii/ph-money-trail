@@ -19,9 +19,11 @@ import {
 import { hrefOf } from "../lib/route";
 import { budgetAnswer } from "../lib/sentences";
 import { countOf } from "../lib/words";
-import { BudgetParts } from "./BudgetParts";
+import { BudgetMapSection } from "./BudgetMapSection";
+import { TextLink } from "./links";
 import { YearPicker } from "./Picker";
 import { RecordHead } from "./RecordHead";
+import { WaysToStart } from "./WaysToStart";
 import { WhereToLook } from "./WhereToLook";
 
 /** The key figures of the whole budget of a year. */
@@ -53,7 +55,7 @@ function figuresOf(
   ];
 }
 
-/** The whole budget of one year at a glance: the key figures, where to look first, the map, and every part. */
+/** The whole budget of one year at a glance: the ways to start, the key figures, where to look first, and the map. */
 export function BudgetOverview({
   file,
   year,
@@ -67,6 +69,7 @@ export function BudgetOverview({
   const parts = useMemo(() => groupParts(file, year), [file, year]);
   const years = useMemo(() => overviewYears(file), [file]);
   const total = totalBudget(parts);
+  const everyPart = hrefOf({ view: "departments", year });
   return (
     <>
       <RecordHead
@@ -80,12 +83,19 @@ export function BudgetOverview({
             hrefOfYear={(next) => hrefOf({ view: "budget", year: next })}
           />
         }
+        links={<WaysToStart />}
       />
       <WhereToLook key={year} parts={parts} year={year} />
-      <BudgetParts
+      <BudgetMapSection
         parts={parts}
-        listTitle="Every department and fund"
-        tagFunds
+        fullList={{ href: everyPart }}
+        action={
+          <p className="text-sm">
+            <TextLink href={everyPart}>
+              See all departments and funds ({parts.length})
+            </TextLink>
+          </p>
+        }
       />
     </>
   );

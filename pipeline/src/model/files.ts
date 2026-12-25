@@ -241,7 +241,7 @@ export interface BuildMeta {
     /** Buckets of the project lists of the implementing offices. */
     projectLists: number;
   };
-  /** The office and year that the start screen shows as its example. */
+  /** The office and year of the real example on the guide page. The budget pages open with its year. */
   example: { officeId: string; year: number } | null;
   /** The office that implements the DPWH projects. The project rules name it in a flag. */
   projectOffice: { id: string; name: string };

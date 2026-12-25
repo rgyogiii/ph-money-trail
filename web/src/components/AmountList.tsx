@@ -19,7 +19,6 @@ export function AmountItem({
   bar,
   barNote = null,
   note = null,
-  tag = null,
 }: {
   name: string;
   href: string;
@@ -30,14 +29,12 @@ export function AmountItem({
   barNote?: string | null;
   /** A second line under the name. */
   note?: string | null;
-  /** A mark after the name. */
-  tag?: ReactNode;
 }) {
   return (
     <li className="relative flex flex-col rounded-xl p-3 text-sm focus-within:bg-panel hover:bg-panel">
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0 wrap-anywhere">
-          <NameLink href={href}>{name}</NameLink> {tag}
+          <NameLink href={href}>{name}</NameLink>
           {note != null && <p className="text-xs text-muted">{note}</p>}
         </div>
         <span className="shrink-0 font-semibold">{value}</span>

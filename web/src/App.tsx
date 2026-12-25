@@ -9,12 +9,14 @@ import { MIN_QUERY } from "./lib/search";
 import { CaseScreen, CasesScreen } from "./screens/CaseScreens";
 import { ContractorScreen } from "./screens/ContractorScreen";
 import { DepartmentScreen } from "./screens/DepartmentScreen";
+import { DepartmentsScreen } from "./screens/DepartmentsScreen";
 import { FindScreen } from "./screens/FindScreen";
 import { FlagsScreen } from "./screens/FlagScreens";
 import {
   ContractorGraphScreen,
   OfficeGraphScreen,
 } from "./screens/GraphScreen";
+import { GuideScreen } from "./screens/GuideScreen";
 import { NoAwardsScreen } from "./screens/NoAwardsScreen";
 import { OfficeScreen } from "./screens/OfficeScreen";
 import { PlaceScreen, PlacesScreen } from "./screens/PlaceScreens";
@@ -30,6 +32,8 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
       return <StartScreen meta={meta} query={route.query} year={null} />;
     case "budget":
       return <StartScreen meta={meta} query="" year={route.year} />;
+    case "departments":
+      return <DepartmentsScreen year={route.year} meta={meta} />;
     case "department":
       return <DepartmentScreen id={route.id} year={route.year} meta={meta} />;
     case "find":
@@ -69,6 +73,8 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
       return <CaseScreen id={route.id} meta={meta} />;
     case "sources":
       return <SourcesScreen meta={meta} />;
+    case "guide":
+      return <GuideScreen meta={meta} />;
     case "not-found":
       return <Missing what="page" />;
   }
@@ -77,7 +83,7 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
 /** Whether the screen of a route starts with the budget. A search shows its results in place of it. */
 function showsBudget(route: Route): boolean {
   if (route.view === "start") return route.query.trim().length < MIN_QUERY;
-  return route.view === "budget";
+  return route.view === "budget" || route.view === "departments";
 }
 
 /** Loads the facts about the build. A visit that starts at the budget asks for that file at the same time. */

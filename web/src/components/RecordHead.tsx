@@ -35,6 +35,7 @@ export function RecordHead({
   figures,
   sentences,
   action,
+  links = null,
 }: {
   /** The record the question is about, or `null`. */
   about?: string | null;
@@ -45,6 +46,8 @@ export function RecordHead({
   sentences: ReadonlyArray<string>;
   /** The year picker and the main action of the page. */
   action: ReactNode;
+  /** A row of links between the question and the figures. */
+  links?: ReactNode;
 }) {
   const columns = figures.length === 3 ? "sm:grid-cols-3" : "lg:grid-cols-4";
   return (
@@ -55,6 +58,7 @@ export function RecordHead({
         </header>
         {action}
       </div>
+      {links}
       <ul
         aria-label="Key figures"
         className={`grid grid-cols-2 gap-3 sm:gap-4 ${columns}`}

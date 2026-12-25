@@ -10,6 +10,7 @@ import {
 } from "@ph-money-trail/pipeline/model/shares";
 import { type MoneyTrend, type MoneyYear } from "./moneyTrend";
 import { type DepartmentComparison, type DepartmentPoint } from "./whereToLook";
+import { paidWords } from "./words";
 
 /**
  * What a chart draws. An import at the top of a file, even one of only a type, would load the chart library with every
@@ -168,7 +169,7 @@ export function dotOption({
         if (point == null) return "";
         return tooltipBox([
           point.name,
-          `${formatPercent(point.share)} paid out`,
+          paidWords(point.share),
           `${formatPesos(point.unpaid)} not paid out`,
         ]);
       },

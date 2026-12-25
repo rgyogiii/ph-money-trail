@@ -56,7 +56,6 @@ const MILLION = 1_000_000;
 
 const WHERE = "Where to look first";
 const MAP_HEADING = "The budget as a map";
-const ALL_GROUPS = "Every department and fund";
 const MOST_UNPAID = "The most money unpaid";
 const WORKS = "Department of Sample Works (DSW)";
 const HEALTH = "Department of Example Health";
@@ -393,11 +392,13 @@ async function navigationEnds() {
   });
 }
 
-/** Opens the start page with this budget and waits for the list of every department. */
+/** Opens the start page with this budget and waits for its ways to start and its key figures. */
 async function openStart(overview: OverviewFile = BUDGET) {
   vi.mocked(loadOverview).mockResolvedValue(overview);
   const view = visit("#/");
-  await screen.findByRole("list", { name: ALL_GROUPS });
+  await screen.findByRole("navigation", { name: "Ways to start" });
+  // The ways to start show also while the budget loads.
+  await screen.findByRole("list", { name: "Key figures" });
   return view;
 }
 

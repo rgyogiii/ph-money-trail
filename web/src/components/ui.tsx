@@ -95,22 +95,28 @@ export function Answer({
 export function Section({
   title,
   headingRef,
+  action = null,
   children,
 }: {
   title: string;
   /** For a part that moves the focus to its heading. */
   headingRef?: Ref<HTMLHeadingElement>;
+  /** A link at the right end of the heading's line. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="space-y-3">
-      <h2
-        ref={headingRef}
-        tabIndex={headingRef == null ? undefined : -1}
-        className="text-lg font-semibold"
-      >
-        {title}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2
+          ref={headingRef}
+          tabIndex={headingRef == null ? undefined : -1}
+          className="text-lg font-semibold"
+        >
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   );

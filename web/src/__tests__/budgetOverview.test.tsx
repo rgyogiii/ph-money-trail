@@ -40,6 +40,22 @@ const SEARCH_HEADING = "Where did the money of a government office go?";
 const DEPARTMENT_HEADING = "Where does its budget of 2024 go?";
 const FUND_SENTENCE =
   "These are funds and not offices: the budget law files them under the code of another department.";
+const DEPARTMENTS_HEADING =
+  "How much did each department and fund get in 2024?";
+const GUIDE_HEADING = "How do you follow the money?";
+const WAYS = "Ways to start";
+/** The links of the ways to start, in their order. */
+const WAY_LINKS = [
+  { name: "Offices", href: "#/offices" },
+  { name: "Places", href: "#/places" },
+  { name: "Contractors", href: "#/contractors" },
+  { name: "Projects", href: "#/projects" },
+  {
+    name: "New here? How to follow the money",
+    href: "#/how-to-follow-the-money",
+  },
+] as const;
+const LOADING = "Loading the records…";
 const BILLION = 1_000_000_000;
 /** The width of the window in jsdom. */
 const START_WIDTH = window.innerWidth;
@@ -356,6 +372,38 @@ function mainText(): string {
   return screen.getByRole("main").textContent ?? "";
 }
 
+function ways(): HTMLElement {
+  return screen.getByRole("navigation", { name: WAYS });
+}
+
+function findWays(): Promise<HTMLElement> {
+  return screen.findByRole("navigation", { name: WAYS });
+}
+
+/** Asserts that the ways to start hold exactly the five links, in their order. */
+function expectWays() {
+  const nav = within(ways());
+  const links = nav.getAllByRole("link");
+  expect(links).toHaveLength(WAY_LINKS.length);
+  for (let i = 0, len = WAY_LINKS.length; i < len; i++) {
+    const way = WAY_LINKS[i];
+    if (way == null) throw new Error("no way");
+    expect(links[i]).toBe(nav.getByRole("link", { name: way.name }));
+    expect(links[i]?.getAttribute("href")).toBe(way.href);
+  }
+}
+
+/** The link to the page of every department and fund, with the count of the parts. */
+function seeAllLink(count: number): HTMLElement {
+  return screen.getByRole("link", {
+    name: `See all departments and funds (${count})`,
+  });
+}
+
+function querySeeAll(): HTMLElement | null {
+  return screen.queryByRole("link", { name: /^See all departments and funds/ });
+}
+
 function yearPicker(): HTMLSelectElement {
   return screen.getByRole<HTMLSelectElement>("combobox", { name: "Year" });
 }
@@ -392,7 +440,7 @@ describe("the budget on the start page", () => {
     },
   ])("shows the newest budget year when $when", async ({ example }) => {
     vi.mocked(loadMeta).mockResolvedValue({ ...META, example });
-    await openList("#/", ALL_GROUPS);
+    await openList("#/", FIGURES);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       budgetHeading(2025),
@@ -400,16 +448,17 @@ describe("the budget on the start page", () => {
     expect(mainText()).toContain(
       "The budget law of 2025 gives ₱70 billion to 1 department or group of funds.",
     );
+    expect(seeAllLink(1).getAttribute("href")).toBe("#/departments/2025");
   });
 
-  it("counts in the sentence only the parts with a budget above 0", async () => {
+  it("counts a part with a budget of 0 in the link and not in the sentence", async () => {
     vi.mocked(loadOverview).mockResolvedValue(overviewOf([100, 0]));
-    await openList("#/", ALL_GROUPS);
+    await openList("#/", FIGURES);
 
     expect(mainText()).toContain(
       "The budget law of 2024 gives ₱100 billion to 1 department or group of funds.",
     );
-    expect(linksIn(ALL_GROUPS)).toHaveLength(2);
+    expect(seeAllLink(2)).toBeTruthy();
   });
 
   it("shows the year of the address", async () => {
@@ -502,20 +551,75 @@ describe("the budget on the start page", () => {
     expect(document.documentElement.scrollTop).toBe(600);
   });
 
-  it("puts the map and the full list before the four ways in and the example", async () => {
-    await openMap("#/");
-    await screen.findByTestId("example");
+  it.each(["#/", "#/budget/2024"])(
+    "offers five ways to start, in their order, at %s",
+    async (hash) => {
+      await openMap(hash);
 
+      expectWays();
+    },
+  );
+
+  it("puts the ways to start right below the title and the map after the answer", async () => {
+    await openMap("#/");
+
+    const title = screen.getByRole("heading", { level: 1 });
+    const answer = screen.getByTestId("answer");
     const map = screen.getByRole("heading", { level: 2, name: MAP_HEADING });
-    const all = screen.getByRole("heading", { level: 2, name: ALL_GROUPS });
-    const ways = screen.getByRole("heading", { name: "Four ways in" });
-    const example = screen.getByRole("heading", { name: "One real example" });
+    expect(isAfter(title, ways())).toBe(true);
+    expect(isAfter(ways(), list(FIGURES))).toBe(true);
+    expect(isAfter(list(FIGURES), answer)).toBe(true);
+    expect(isAfter(answer, map)).toBe(true);
     expect(screen.getByText(MAP_TEXT)).toBeTruthy();
-    expect(isAfter(map, list(MAP))).toBe(true);
-    expect(isAfter(list(MAP), all)).toBe(true);
-    expect(isAfter(all, list(ALL_GROUPS))).toBe(true);
-    expect(isAfter(list(ALL_GROUPS), ways)).toBe(true);
-    expect(isAfter(ways, example)).toBe(true);
+    expect(isAfter(map, seeAllLink(16))).toBe(true);
+    expect(isAfter(seeAllLink(16), list(MAP))).toBe(true);
+  });
+
+  it.each([
+    { hash: "#/", year: 2024, count: 16 },
+    { hash: "#/budget/2024", year: 2024, count: 16 },
+    { hash: "#/budget/2023", year: 2023, count: 2 },
+  ])(
+    "links from $hash to all $count departments and funds of $year",
+    async ({ hash, year, count }) => {
+      await openMap(hash);
+
+      expect(seeAllLink(count).getAttribute("href")).toBe(
+        `#/departments/${year}`,
+      );
+    },
+  );
+
+  it("has no full list, no four ways in and no example, and loads no office", async () => {
+    await openMap("#/");
+    await act(async () => {});
+
+    expect(screen.queryByRole("list", { name: ALL_GROUPS })).toBeNull();
+    for (const name of [ALL_GROUPS, "Four ways in", "One real example"]) {
+      expect(screen.queryByRole("heading", { name })).toBeNull();
+    }
+    expect(screen.queryByTestId("example")).toBeNull();
+    for (const name of ["Follow this money", /^Start with /]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
+    expect(loadOffice).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { hash: "#/offices", title: "Which office do you want to follow?" },
+    {
+      hash: "#/contractors",
+      title: "Which contractor do you want to look up?",
+    },
+    { hash: "#/department/07/2024", title: DEPARTMENT_HEADING },
+    { hash: "#/departments/2024", title: DEPARTMENTS_HEADING },
+    { hash: "#/how-to-follow-the-money", title: GUIDE_HEADING },
+  ])("shows no ways to start at $hash", async ({ hash, title }) => {
+    visit(hash);
+    await heading(title);
+    await act(async () => {});
+
+    expect(screen.queryByRole("navigation", { name: WAYS })).toBeNull();
   });
 
   it("asks which records match and shows no budget on a search", async () => {
@@ -530,21 +634,24 @@ describe("the budget on the start page", () => {
     }
     expect(screen.queryByRole("combobox", { name: "Year" })).toBeNull();
     expect(screen.queryByRole("heading", { name: MAP_HEADING })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: WAYS })).toBeNull();
+    expect(querySeeAll()).toBeNull();
   });
 
-  it("shows the four ways in while the overview loads", async () => {
+  it("shows the ways to start below the answer while the overview loads", async () => {
     vi.mocked(loadOverview).mockReturnValue(new Promise(() => {}));
     visit("#/");
-
-    expect(
-      await screen.findByRole("heading", { name: "Four ways in" }),
-    ).toBeTruthy();
+    await findWays();
     await act(async () => {});
+
+    expectWays();
+    expect(isAfter(screen.getByTestId("answer"), ways())).toBe(true);
     expect(screen.queryByRole("list", { name: MAP })).toBeNull();
     expect(screen.queryByRole("list", { name: FIGURES })).toBeNull();
+    expect(querySeeAll()).toBeNull();
   });
 
-  it("shows the error and keeps the four ways in when the overview does not load", async () => {
+  it("shows the error and keeps the ways to start when the overview does not load", async () => {
     vi.mocked(loadOverview).mockRejectedValue(
       new Error("The overview did not load."),
     );
@@ -552,8 +659,10 @@ describe("the budget on the start page", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("The overview did not load.");
-    expect(screen.getByRole("heading", { name: "Four ways in" })).toBeTruthy();
+    expectWays();
+    expect(isAfter(screen.getByTestId("answer"), ways())).toBe(true);
     expect(screen.queryByRole("list", { name: MAP })).toBeNull();
+    expect(querySeeAll()).toBeNull();
   });
 
   it.each([
@@ -579,17 +688,16 @@ describe("the budget on the start page", () => {
     async ({ overview }) => {
       vi.mocked(loadOverview).mockResolvedValue(overview);
       visit("#/");
-      await screen.findByTestId("example");
-      await act(async () => {});
+      await findWays();
 
       // The loading note goes away only after the overview has loaded.
-      expect(screen.queryByText("Loading the records…")).toBeNull();
+      await waitFor(() => expect(screen.queryByText(LOADING)).toBeNull());
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
         SEARCH_HEADING,
       );
-      expect(
-        screen.getByRole("heading", { name: "Four ways in" }),
-      ).toBeTruthy();
+      expectWays();
+      expect(isAfter(screen.getByTestId("answer"), ways())).toBe(true);
+      expect(querySeeAll()).toBeNull();
       expect(screen.queryByRole("list", { name: MAP })).toBeNull();
       expect(screen.queryByRole("list", { name: FIGURES })).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
@@ -659,39 +767,57 @@ describe("the map of the budget", () => {
       name: / more: /,
     });
     expect(rest == null).toBe(more == null);
-    if (more != null) expect(mapLink(more)).toBeTruthy();
+    if (more != null) {
+      expect(mapLink(more).getAttribute("href")).toBe("#/departments/2024");
+    }
   });
 
   it.each(["#/", "#/budget/2024"])(
-    "moves the focus to the full list from the box of the rest at %s",
+    "opens the page of every department from the box of the rest at %s",
     async (hash) => {
       await openMap(hash);
+      const rest = mapLink("5 more: ₱46 billion. Go to the full list");
+      expect(rest.getAttribute("href")).toBe("#/departments/2024");
 
-      fireEvent.click(mapLink("5 more: ₱46 billion. Go to the full list"));
+      // `true` tells that the default action, which follows the link, was not prevented.
+      expect(fireEvent.click(rest)).toBe(true);
       await navigationEnds();
 
-      expect(window.location.hash).toBe(hash);
-      expect(document.activeElement).toBe(
-        screen.getByRole("heading", { level: 2, name: ALL_GROUPS }),
-      );
+      expect(window.location.hash).toBe("#/departments/2024");
+      expect(await heading(DEPARTMENTS_HEADING)).toBeTruthy();
     },
   );
 
   it.each([
     {
-      page: "the start page in a year with one part",
+      page: "a year with one part",
       hash: "#/budget/2025",
-      listName: ALL_GROUPS,
-      rows: 1,
+      year: 2025,
+      count: 1,
       overview: OVERVIEW,
     },
     {
-      page: "the start page with one part below 2.5% of two",
+      page: "one part below 2.5% of two",
       hash: "#/",
-      listName: ALL_GROUPS,
-      rows: 2,
+      year: 2024,
+      count: 2,
       overview: overviewOf([100, 1]),
     },
+  ])(
+    "leaves out the map and its heading and keeps the link to all with $page",
+    async ({ hash, year, count, overview }) => {
+      vi.mocked(loadOverview).mockResolvedValue(overview);
+      await openList(hash, FIGURES);
+
+      expect(seeAllLink(count).getAttribute("href")).toBe(
+        `#/departments/${year}`,
+      );
+      expect(screen.queryByRole("list", { name: MAP })).toBeNull();
+      expect(screen.queryByRole("heading", { name: MAP_HEADING })).toBeNull();
+    },
+  );
+
+  it.each([
     {
       page: "the page of a department with one agency",
       hash: "#/department/08/2024",
@@ -740,9 +866,6 @@ describe("the map of the budget", () => {
     expect(
       mapLink("Department of Alpha Affairs: ₱60 billion, 125% paid out"),
     ).toBeTruthy();
-    expect(
-      row(ALL_GROUPS, "Department of Alpha Affairs").textContent,
-    ).toContain("125% paid out");
   });
 });
 
@@ -819,20 +942,20 @@ describe("the map of the budget by the width of the window", () => {
   it("leaves out the map at 375 pixels when only one part reaches 4%", async () => {
     setWidth(375);
     vi.mocked(loadOverview).mockResolvedValue(overviewOf([97, 3]));
-    await openList("#/", ALL_GROUPS);
+    await openList("#/", FIGURES);
 
     expect(screen.queryByRole("list", { name: MAP })).toBeNull();
     expect(screen.queryByRole("heading", { name: MAP_HEADING })).toBeNull();
-    expect(linksIn(ALL_GROUPS)).toHaveLength(2);
+    expect(seeAllLink(2).getAttribute("href")).toBe("#/departments/2024");
   });
 
   it.each([375, 800, 1024])(
-    "keeps every part in the list below the map at %d pixels",
+    "counts every part in the link beside the map at %d pixels",
     async (width) => {
       setWidth(width);
       await openMap("#/");
 
-      expect(linksIn(ALL_GROUPS)).toHaveLength(16);
+      expect(seeAllLink(16)).toBeTruthy();
     },
   );
 
@@ -841,74 +964,6 @@ describe("the map of the budget by the width of the window", () => {
     await openMap("#/");
 
     expect(list(MAP).closest('[class~="max-lg:hidden"]')).toBeNull();
-  });
-});
-
-describe("the list of every department and fund", () => {
-  it("has a row with a link for each part", async () => {
-    await openMap("#/");
-
-    expect(within(list(ALL_GROUPS)).getAllByRole("listitem")).toHaveLength(16);
-    expect(linksIn(ALL_GROUPS)).toHaveLength(16);
-  });
-
-  it.each([
-    {
-      name: "Department of Alpha Affairs",
-      href: "#/department/07/2024",
-      budget: "₱120 billion",
-      paid: "paid out: unknown",
-    },
-    {
-      name: "Department of Beta Affairs",
-      href: "#/office/a-08-001/2024",
-      budget: "₱90 billion",
-      paid: "53% paid out",
-    },
-    {
-      name: "Department of Unpriced Affairs",
-      href: "#/office/a-20-001/2024",
-      budget: "? Unknown",
-      paid: "50% paid out",
-    },
-    {
-      name: fillerName("18"),
-      href: "#/office/a-18-001/2024",
-      budget: "₱3 billion",
-      paid: "paid out: unknown",
-    },
-  ])(
-    "shows the budget and the paid share of $name",
-    async ({ name, href, budget, paid }) => {
-      await openMap("#/");
-
-      const item = row(ALL_GROUPS, name);
-      expect(item.textContent).toContain(budget);
-      expect(item.textContent).toContain(paid);
-      expect(within(item).queryByText("Fund")).toBeNull();
-      expect(
-        within(item).getByRole("link", { name }).getAttribute("href"),
-      ).toBe(href);
-    },
-  );
-
-  it.each([
-    {
-      name: "Special purpose funds",
-      href: "#/department/01-funds/2024",
-    },
-    {
-      name: "Automatic appropriations",
-      href: "#/department/04-funds/2024",
-    },
-  ])("tags $name as a fund", async ({ name, href }) => {
-    await openMap("#/");
-
-    const item = row(ALL_GROUPS, name);
-    expect(within(item).getByText("Fund")).toBeTruthy();
-    expect(within(item).getByRole("link", { name }).getAttribute("href")).toBe(
-      href,
-    );
   });
 });
 

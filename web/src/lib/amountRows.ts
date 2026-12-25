@@ -23,7 +23,7 @@ export type SortKey = "amount" | "count" | "name" | "region" | "year";
 type Compare = (left: AmountRow, right: AmountRow) => number;
 
 /** Orders two values with `compare`, and puts an unknown value last in every order. */
-function nullLast<T>(
+export function nullLast<T>(
   left: T | null,
   right: T | null,
   compare: (left: T, right: T) => number,

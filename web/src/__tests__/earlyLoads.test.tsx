@@ -233,8 +233,35 @@ describe("the budget file when the application starts", () => {
       expect(
         await screen.findByRole("heading", { name: BUDGET_HEADING }),
       ).toBeTruthy();
-      expect(await screen.findByTestId("example")).toBeTruthy();
+      expect(
+        await screen.findByRole("navigation", { name: "Ways to start" }),
+      ).toBeTruthy();
+      await flush();
       expect(requestsFor(asked, "overview.json")).toBe(1);
+      // The start page shows no example, so it reads no file of offices.
+      expect(requestsFor(asked, "offices/0.json")).toBe(0);
+    },
+  );
+
+  it.each(["#/departments", "#/departments/2024"])(
+    "is requested once, before meta.json answers, for the list of departments at %s",
+    async (hash) => {
+      const meta = held(META);
+      const asked = serve(files({ "meta.json": meta.reply }));
+
+      await renderAt(hash);
+
+      expect(requestsFor(asked, "meta.json")).toBe(1);
+      expect(requestsFor(asked, "overview.json")).toBe(1);
+
+      await act(async () => meta.release());
+
+      expect(
+        await screen.findByRole("list", { name: "Every department and fund" }),
+      ).toBeTruthy();
+      await flush();
+      expect(requestsFor(asked, "overview.json")).toBe(1);
+      expect(asked.filter((path) => path.startsWith("offices/"))).toEqual([]);
     },
   );
 

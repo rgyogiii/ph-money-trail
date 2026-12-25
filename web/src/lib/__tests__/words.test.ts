@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { awardsNote, countOf, formatDay } from "../words";
+import { awardsNote, countOf, formatDay, paidWords } from "../words";
 
 describe("formatDay", () => {
   afterEach(() => {
@@ -34,6 +34,18 @@ describe("formatDay", () => {
       expect(words.formatDay("2026-01-05")).toBe("January 5, 2026");
     },
   );
+});
+
+describe("paidWords", () => {
+  it.each([
+    { share: null, expected: "paid out: unknown" },
+    { share: 0.53, expected: "53% paid out" },
+    { share: 1.25, expected: "125% paid out" },
+    // A share of 0 is known.
+    { share: 0, expected: "0% paid out" },
+  ])("writes $expected for a share of $share", ({ share, expected }) => {
+    expect(paidWords(share)).toBe(expected);
+  });
 });
 
 describe("awardsNote", () => {

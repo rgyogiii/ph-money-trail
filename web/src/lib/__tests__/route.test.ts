@@ -61,6 +61,9 @@ const TABLE: Array<{ hash: string; route: Route }> = [
   { hash: "#/cases", route: { view: "cases" } },
   { hash: "#/case/abc-123", route: { view: "case", id: "abc-123" } },
   { hash: "#/sources", route: { view: "sources" } },
+  { hash: "#/departments", route: { view: "departments", year: null } },
+  { hash: "#/departments/2024", route: { view: "departments", year: 2024 } },
+  { hash: "#/how-to-follow-the-money", route: { view: "guide" } },
   { hash: "#/budget/2023", route: { view: "budget", year: 2023 } },
   {
     hash: "#/department/07/2024",
@@ -113,6 +116,9 @@ describe("parseRoute", () => {
     "#/contractor/c-1/from",
     "#/contractor/c-1/to/a-18-001",
     "#/contractor/c-1/from/a-18-001/2024/extra",
+    "#/departments/20x4",
+    "#/departments/2024/x",
+    "#/how-to-follow-the-money/x",
   ])("shows the not-found view for '%s'", (hash: string) => {
     expect(parseRoute(hash)).toEqual({ view: "not-found" });
   });
@@ -152,6 +158,9 @@ describe("hrefOf", () => {
     { route: { view: "find", kind: "contractor" }, href: "#/contractors" },
     { route: { view: "not-found" }, href: "#/" },
     { route: { view: "budget", year: 2023 }, href: "#/budget/2023" },
+    { route: { view: "departments", year: null }, href: "#/departments" },
+    { route: { view: "departments", year: 2024 }, href: "#/departments/2024" },
+    { route: { view: "guide" }, href: "#/how-to-follow-the-money" },
     {
       route: { view: "department", id: "07", year: 2024 },
       href: "#/department/07/2024",

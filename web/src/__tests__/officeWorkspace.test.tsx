@@ -398,7 +398,7 @@ describe("the search form in the header", () => {
 
   it("is the one search box of the start screen", async () => {
     renderAt("#/");
-    await screen.findByTestId("example");
+    await screen.findByRole("navigation", { name: "Ways to start" });
 
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getByRole("searchbox").closest("header")).not.toBeNull();

@@ -8,7 +8,7 @@ import {
 import { compareText } from "@ph-money-trail/pipeline/model/order";
 import { hrefOf } from "./route";
 
-/** One box of the budget map and one row of the list below it. */
+/** One box of the budget map, or one row of a list of departments or agencies. */
 export interface BudgetPart {
   id: string;
   name: string;
@@ -108,7 +108,7 @@ export function overviewYears(file: OverviewFile): Array<number> {
   return [...years].sort((left, right) => right - left);
 }
 
-/** The year that the start screen opens with: the year of its example, or else the newest year with a budget. */
+/** The year that a budget page opens with: the year of the real example, or else the newest year with a budget. */
 export function startYear(
   file: OverviewFile,
   exampleYear: number | null,
