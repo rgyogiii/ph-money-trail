@@ -1,10 +1,8 @@
 import { UNKNOWN_REASONS } from "@ph-money-trail/pipeline/model/evidence";
-import {
-  formatPesos,
-  formatPesosExact,
-} from "@ph-money-trail/pipeline/model/format";
+import { formatPesosExact } from "@ph-money-trail/pipeline/model/format";
 import { type AwardRow } from "@ph-money-trail/pipeline/model/records";
 import { useShowMore } from "../hooks";
+import { pesosOrUnknown } from "../lib/keyFigures";
 import { hrefOf, type RouteOrigin } from "../lib/route";
 import { countOf } from "../lib/words";
 import { UnknownNote } from "./facts";
@@ -59,9 +57,7 @@ function AwardItem({
         <span className="min-w-0 font-medium wrap-anywhere">
           {title ?? "? No title in the record"}
         </span>
-        <span className="shrink-0 font-medium">
-          {amount == null ? "? Unknown" : formatPesos(amount)}
-        </span>
+        <span className="shrink-0 font-medium">{pesosOrUnknown(amount)}</span>
       </div>
       <p className="text-muted wrap-anywhere">
         {contractorId != null && contractorName != null ? (

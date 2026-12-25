@@ -348,6 +348,24 @@ describe("splitAwards", () => {
     expect(flags[0]?.values.days).toBe(1);
   });
 
+  it("takes the contractor name from the first reference of the awards on one date", () => {
+    // References compare as text, so "S-10" sorts before "S-11" and "S-9".
+    const list = [
+      near("2024-03-01", { ref: "S-9", contractorName: "Luntian Bldrs." }),
+      near("2024-03-01", { ref: "S-11", contractorName: "LUNTIAN BUILDERS" }),
+      near("2024-03-01", {
+        ref: "S-10",
+        contractorName: "Luntian Builders Co",
+      }),
+    ];
+
+    const flags = splitAwards(office, list, contractorId);
+
+    expect(flags.map((found) => found.contractorName)).toEqual([
+      "Luntian Builders Co",
+    ]);
+  });
+
   it("includes both ends of the amount band", () => {
     const list = [
       near("2024-03-01", { amount: 900_000 }),

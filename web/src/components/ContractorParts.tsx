@@ -1,12 +1,12 @@
 /** The parts of a contractor's page below its answer. */
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
-import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import {
   type ContractorProjects,
   type ContractorRecord,
 } from "@ph-money-trail/pipeline/model/records";
 import { type ReactNode } from "react";
 import { ongoingText } from "../lib/contractorMap";
+import { pesosOrUnknown, sumOrUnknown } from "../lib/keyFigures";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
@@ -39,8 +39,7 @@ export function ContractorOffices({
           href: hrefOf({ view: "office", id: office.id, year: null }),
           name: office.name,
           note: `${countOf(office.count, "award")}${yearsNote(office.firstYear, office.lastYear)}`,
-          // A sum of 0 means that no award from the office has an amount.
-          value: office.total > 0 ? formatPesos(office.total) : "? Unknown",
+          value: sumOrUnknown(office.total),
         }))}
       />
       {contractor.officeCount > OFFICES_SHOWN && (
@@ -83,8 +82,7 @@ function ProjectGroup({
           note: [project.year, project.status]
             .filter((part) => part != null)
             .join(" · "),
-          value:
-            project.budget == null ? "? Unknown" : formatPesos(project.budget),
+          value: pesosOrUnknown(project.budget),
         }))}
       />
       {count > largest.length && (

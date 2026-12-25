@@ -1,9 +1,6 @@
 /** The panel beside the map of an office's trail. It shows the step or the contractor that the visitor picked. */
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
-import {
-  formatPercent,
-  formatPesos,
-} from "@ph-money-trail/pipeline/model/format";
+import { formatPercent } from "@ph-money-trail/pipeline/model/format";
 import {
   type ContractorShare,
   type OfficeRecord,
@@ -13,6 +10,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { loadContractor } from "../data/load";
 import { useResource } from "../hooks";
 import { caseFromContractor, caseFromStep } from "../lib/caseBuilders";
+import { sumOrUnknown } from "../lib/keyFigures";
 import { hrefOf, type RouteOrigin } from "../lib/route";
 import { contractorAnswer } from "../lib/sentences";
 import { type TrailStep } from "../lib/trail";
@@ -166,7 +164,7 @@ function ContractorRecordParts({ id, meta }: { id: string; meta: BuildMeta }) {
               key: office.id,
               href: hrefOf({ view: "office", id: office.id, year: null }),
               name: office.name,
-              value: office.total > 0 ? formatPesos(office.total) : "? Unknown",
+              value: sumOrUnknown(office.total),
             }))}
           />
         </div>
@@ -196,10 +194,7 @@ export function ContractorDetails({
     <>
       <PanelTitle about="Contractor" title={share.name} />
       <div>
-        {/* A sum of 0 means that no award has an amount. */}
-        <p className="text-3xl font-semibold">
-          {share.total > 0 ? formatPesos(share.total) : "? Unknown"}
-        </p>
+        <p className="text-3xl font-semibold">{sumOrUnknown(share.total)}</p>
         <p className="text-sm text-muted">
           From this office in {entry.year}, in {countOf(share.count, "award")}.
           {total > 0 &&
