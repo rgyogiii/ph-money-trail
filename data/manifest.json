@@ -1,10 +1,10 @@
 {
   "note": "The fingerprints of one run of `bun run build:data`. The results themselves are not in the repository.",
-  "snapshot": "5a6a4f2db3dd42ea4c38f5c2a2f2f063a842fdeaddbf7bf67d303b831a205ef7",
+  "snapshot": "ada2b97ad8dc344c651d3029b39a74228f618839e4f8ad4f3f38cd3cf0153140",
   "files": 2768,
-  "bytes": 1639907612,
+  "bytes": 1639912509,
   "meta": {
-    "built": "2026-12-24",
+    "built": "2026-12-25",
     "sources": {
       "philgeps": {
         "file": "philgeps-2000-2025-typed.parquet",
@@ -84,7 +84,7 @@
     "meta.json": {
       "files": 1,
       "bytes": 1031,
-      "fingerprint": "b54b4ce08df9a854a1506397504a79a2738ec892ebc09c1faa758845ef171034"
+      "fingerprint": "fce5394ae96e0840347fbc41b7663430e5d7a79f3f1813b761ed9c1293c71f6b"
     },
     "no-awards.json": {
       "files": 1,
@@ -98,8 +98,8 @@
     },
     "overview.json": {
       "files": 1,
-      "bytes": 170458,
-      "fingerprint": "fae95d04994f2a66071d53225252e491a601318f5429e584c6fb355328243934"
+      "bytes": 175986,
+      "fingerprint": "1c6dc9c4f1b8023f1a8b942ee5572923f4cacd72e09521c591f23d921825fac1"
     },
     "places.json": {
       "files": 1,
@@ -133,8 +133,8 @@
     },
     "search": {
       "files": 38,
-      "bytes": 22411777,
-      "fingerprint": "02d4ba999700be60aa015b06ed2f04fae5d2a40d9cf0f3757a6a775d7da58ec8"
+      "bytes": 22411146,
+      "fingerprint": "8d0dd97fc7c296be9fbed6e0cadd7cb50dc44bb5443dcc98038492af87f5acaa"
     }
   }
 }
