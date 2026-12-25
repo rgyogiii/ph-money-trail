@@ -18,6 +18,8 @@ const secretary: BudgetAgency = {
   name: "Office of the Secretary",
   departmentId: "07",
   departmentName: "Department of Example Affairs (DEA)",
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 
 const noDecisions = new Map<string, AgencyDecision>();

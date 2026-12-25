@@ -10,12 +10,16 @@ const museum: BudgetAgency = {
   name: "National Museum of the Philippines",
   departmentId: "07",
   departmentName: "Department of Education (DepEd)",
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 const educationOffice: BudgetAgency = {
   id: "07-001",
   name: "Office of the Secretary",
   departmentId: "07",
   departmentName: "Department of Education (DepEd)",
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 const agencies = new Map<string, BudgetAgency>([
   [museum.id, museum],
