@@ -106,6 +106,14 @@ async function entry<T>(path: string, id: string): Promise<T | null> {
   return record ?? null;
 }
 
+/**
+ * Starts a request before a page needs its file, so the wait is shorter. The page still loads the file itself.
+ * A failure stays silent here, because the page asks again and shows the error.
+ */
+export function loadEarly(load: () => Promise<unknown>): void {
+  load().catch(() => null);
+}
+
 /** The facts about the build: sources, counts and the example of the start screen. */
 export function loadMeta(): Promise<BuildMeta> {
   return need<BuildMeta>("meta.json");
