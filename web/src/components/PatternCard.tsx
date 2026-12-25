@@ -9,7 +9,7 @@ import { flagSource } from "../lib/cases";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
-import { TextLink } from "./links";
+import { InlineNameLink } from "./links";
 import { Tag } from "./ui";
 
 /**
@@ -57,7 +57,7 @@ export function PatternCard({
           </p>
           <p className="text-muted">How the rule works: {rule.definition}</p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
-            <TextLink
+            <InlineNameLink
               href={hrefOf({
                 view: "office",
                 id: flag.officeId,
@@ -65,13 +65,13 @@ export function PatternCard({
               })}
             >
               {flag.officeName}
-            </TextLink>
+            </InlineNameLink>
             {flag.contractorId != null && flag.contractorName != null && (
-              <TextLink
+              <InlineNameLink
                 href={hrefOf({ view: "contractor", id: flag.contractorId })}
               >
                 {flag.contractorName}
-              </TextLink>
+              </InlineNameLink>
             )}
           </p>
         </div>

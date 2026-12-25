@@ -17,24 +17,27 @@ const ICONS = {
   record: "m9 6 6 6-6 6",
 } as const;
 
-// The padding holds the room of the icon.
-const TEXT_LOOK = "pr-[1.2em] font-medium text-accent underline";
+const TEXT_LOOK = "font-medium text-accent underline";
 
-/**
- * The icon after the last word. It takes no part in the line, so it never wraps to a line of its own.
- * The height of one line puts the drawing in the middle of it.
- */
+/** The icon after the last word. It always stays on the line of that word. */
 function LinkIcon({ kind }: { kind: keyof typeof ICONS }) {
   return (
-    <svg
+    // U+2060 is a character with no width that allows no line break before it, so the span sticks to the last word.
+    // An icon with no such span would stand on the next line when the words fill their line.
+    <span
       aria-hidden="true"
-      viewBox="0 0 24 24"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="absolute ml-[0.2em] inline h-[1lh] w-[1em] fill-none stroke-current stroke-2"
+      className="relative pl-[1.2em] whitespace-nowrap before:content-['\2060']"
     >
-      <path d={ICONS[kind]} />
-    </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="absolute top-1/2 right-0 size-[1em] -translate-y-1/2 fill-none stroke-current stroke-2"
+      >
+        <path d={ICONS[kind]} />
+      </svg>
+    </span>
   );
 }
 
@@ -85,6 +88,19 @@ export function TextButton({
   );
 }
 
+/** The name of a record in a row or a card that also holds other links or buttons, so the link covers only the name. */
+export function InlineNameLink({
+  children,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return (
+    <a {...props} className="font-medium text-ink hover:text-accent">
+      {children}
+      <LinkIcon kind="record" />
+    </a>
+  );
+}
+
 /**
  * The name of a record in a list or a card. The link covers its row, so the row needs the class `relative`.
  * Its focus ring goes around the row and not around the name.
@@ -96,7 +112,7 @@ export function NameLink({
   return (
     <a
       {...props}
-      className="pr-[1.2em] font-medium outline-none after:absolute after:inset-0 after:rounded-xl hover:text-accent focus-visible:after:outline-2 focus-visible:after:outline-ink"
+      className="font-medium outline-none after:absolute after:inset-0 after:rounded-xl hover:text-accent focus-visible:after:outline-2 focus-visible:after:outline-ink"
     >
       {children}
       <LinkIcon kind="record" />

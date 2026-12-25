@@ -8,7 +8,7 @@ import { type Resource, useContractorRows, useResource } from "../hooks";
 import { hrefOf, parseRoute } from "../lib/route";
 import { findOffices, findRows } from "../lib/search";
 import { awardsNote, countOf } from "../lib/words";
-import { TextLink } from "./links";
+import { NameLink, TextLink } from "./links";
 import { ErrorNote } from "./ui";
 
 /** How many offices, and how many contractors, the list suggests. */
@@ -112,14 +112,12 @@ function Group({
             key={row.id}
             className="relative rounded-xl px-3 py-2 text-sm wrap-anywhere focus-within:bg-panel hover:bg-panel"
           >
-            <a
+            <NameLink
               href={row.href}
               onClick={() => closeOnSamePage(row.href, onStay)}
-              // The link covers the row, so its focus ring goes around the row and not around the name.
-              className="block font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-ink"
             >
               {row.name}
-            </a>
+            </NameLink>
             <span className="block text-muted">{row.note}</span>
           </li>
         ))}

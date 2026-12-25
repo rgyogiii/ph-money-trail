@@ -11,7 +11,7 @@ import {
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { Detail, DetailList } from "./facts";
-import { TextLink } from "./links";
+import { InlineNameLink } from "./links";
 import { LinkNote } from "./record";
 import { RecordList, Section, Tag } from "./ui";
 
@@ -53,7 +53,7 @@ function AgencyDetail({ office }: { office: OfficeRecord }) {
       {isAgencyRecord(office.id) ? (
         `${agency.name}, ${agency.departmentName}. Code ${agency.id}.`
       ) : (
-        <TextLink
+        <InlineNameLink
           href={hrefOf({
             view: "office",
             id: agencyRecordId(agency.id),
@@ -61,7 +61,7 @@ function AgencyDetail({ office }: { office: OfficeRecord }) {
           })}
         >
           {agency.name}, {agency.departmentName}
-        </TextLink>
+        </InlineNameLink>
       )}
       <LinkNote link={office.agencyLink} />
     </Detail>

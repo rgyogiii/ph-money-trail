@@ -6,7 +6,7 @@ import { pesosOrUnknown } from "../lib/keyFigures";
 import { hrefOf, type RouteOrigin } from "../lib/route";
 import { countOf } from "../lib/words";
 import { UnknownNote } from "./facts";
-import { TextLink } from "./links";
+import { InlineNameLink } from "./links";
 import { Button } from "./ui";
 
 /** How many awards a list shows first, and how many each "Show more" adds. */
@@ -62,9 +62,9 @@ function AwardItem({
       </div>
       <p className="text-muted wrap-anywhere">
         {contractorId != null && contractorName != null ? (
-          <TextLink href={contractorHref(contractorId, origin)}>
+          <InlineNameLink href={contractorHref(contractorId, origin)}>
             {contractorName}
-          </TextLink>
+          </InlineNameLink>
         ) : (
           (contractorName ?? "? No contractor in the record")
         )}
@@ -72,11 +72,11 @@ function AwardItem({
         {from != null && (
           <>
             {" · "}
-            <TextLink
+            <InlineNameLink
               href={hrefOf({ view: "office", id: from.id, year: null })}
             >
               {from.name}
-            </TextLink>
+            </InlineNameLink>
           </>
         )}
       </p>
