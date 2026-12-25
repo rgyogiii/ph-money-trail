@@ -91,7 +91,8 @@ export function usePageTitle(title: string): void {
 
 /**
  * The state of a list with a "Show more" button. The button can go away after a click, so `showMore` moves the focus
- * to the first control of the first new row. Give `list` to the element that holds the rows.
+ * to the first control of the first new row. Give `list` to the element that holds the rows. `reset` makes the list
+ * short again, for example for other search words.
  */
 export function useShowMore<T extends HTMLElement>(first: number) {
   const [limit, setLimit] = useState(first);
@@ -105,7 +106,11 @@ export function useShowMore<T extends HTMLElement>(first: number) {
       ?.focus();
   }
 
-  return { limit, list, showMore };
+  function reset() {
+    setLimit(first);
+  }
+
+  return { limit, list, showMore, reset };
 }
 
 function followHash(change: () => void): () => void {

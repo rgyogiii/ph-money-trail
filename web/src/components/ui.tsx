@@ -168,6 +168,7 @@ export function RecordList({
   rows,
   empty,
   inCard = false,
+  label,
   ref,
 }: {
   /** The rows, in their order. */
@@ -187,6 +188,8 @@ export function RecordList({
   empty: string;
   /** Whether the list stands inside a card already. */
   inCard?: boolean;
+  /** The name of the list for a screen reader, when no heading names it. */
+  label?: string;
   /** The element that holds the rows. */
   ref?: Ref<HTMLUListElement>;
 }) {
@@ -194,7 +197,7 @@ export function RecordList({
   // Inside a card the rows reach into its padding, so their words line up with the words around the list.
   const box = inCard ? "-mx-3" : "card p-2";
   return (
-    <ul ref={ref} className={box}>
+    <ul ref={ref} aria-label={label} className={box}>
       {rows.map((row) => (
         <li
           key={row.key}
