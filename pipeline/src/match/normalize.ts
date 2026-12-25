@@ -126,16 +126,51 @@ function bigrams(text: string): Map<string, number> {
   return counts;
 }
 
-/** The Dice coefficient of the bigrams of two texts: twice the shared count over the sum of both counts. */
-function dice(a: string, b: string): number {
-  if (a.length < 2 || b.length < 2) return 0;
-  const left = bigrams(a);
-  const right = bigrams(b);
+/** A contractor name with the keys and pieces that a comparison needs, so a name in many pairs is read once. */
+export interface PreparedName {
+  /** The group key of the name. */
+  group: string;
+  /** The comparison key of the name. */
+  comparison: string;
+  /** The two-character pieces of the comparison key without spaces, with their counts. */
+  pieces: ReadonlyMap<string, number>;
+  /** The count of all pieces. */
+  pieceCount: number;
+}
+
+/** Prepares a name for `preparedSimilarity`. */
+export function prepareName(name: string): PreparedName {
+  const comparison = comparisonKey(name);
+  const text = comparison.replace(/ /g, "");
+  return {
+    group: contractorGroupKey(name),
+    comparison,
+    pieces: bigrams(text),
+    pieceCount: Math.max(0, text.length - 1),
+  };
+}
+
+/** The Dice coefficient of the pieces of two names: twice the shared count over the sum of both counts. */
+function dice(left: PreparedName, right: PreparedName): number {
+  if (left.pieceCount === 0 || right.pieceCount === 0) return 0;
   let shared = 0;
-  for (const [pair, count] of left) {
-    shared += Math.min(count, right.get(pair) ?? 0);
+  for (const [pair, count] of left.pieces) {
+    shared += Math.min(count, right.pieces.get(pair) ?? 0);
   }
-  return (2 * shared) / (a.length - 1 + (b.length - 1));
+  return (2 * shared) / (left.pieceCount + right.pieceCount);
+}
+
+/** How alike two prepared names are, by the rules of `nameSimilarity`. */
+export function preparedSimilarity(
+  left: PreparedName,
+  right: PreparedName,
+): number {
+  if (left.group === "" || right.group === "") return 0;
+  if (left.group === right.group) return 1;
+  if (left.comparison !== "" && left.comparison === right.comparison) {
+    return SAME_COMPARISON_KEY;
+  }
+  return Math.min(DICE_CAP, dice(left, right));
 }
 
 /**
@@ -145,13 +180,5 @@ function dice(a: string, b: string): number {
  * nameSimilarity("NIGHT", "NACHT") // → 0.25
  */
 export function nameSimilarity(a: string, b: string): number {
-  const groupA = contractorGroupKey(a);
-  const groupB = contractorGroupKey(b);
-  if (groupA === "" || groupB === "") return 0;
-  if (groupA === groupB) return 1;
-  const compareA = comparisonKey(a);
-  const compareB = comparisonKey(b);
-  if (compareA !== "" && compareA === compareB) return SAME_COMPARISON_KEY;
-  const score = dice(compareA.replace(/ /g, ""), compareB.replace(/ /g, ""));
-  return Math.min(DICE_CAP, score);
+  return preparedSimilarity(prepareName(a), prepareName(b));
 }
