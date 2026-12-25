@@ -77,13 +77,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function isBudgetProgram(value: unknown): value is BudgetProgram {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.amount === "number"
+  );
+}
+
 /** Checks that a value has the shape of an `AgencyBudget`, so a damaged cache entry is ignored. */
 function isAgencyBudget(value: unknown): value is AgencyBudget {
   if (!isRecord(value)) return false;
   return (
     typeof value.total === "number" &&
     typeof value.programCount === "number" &&
-    Array.isArray(value.programs)
+    Array.isArray(value.programs) &&
+    value.programs.every(isBudgetProgram)
   );
 }
 

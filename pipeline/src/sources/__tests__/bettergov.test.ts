@@ -217,6 +217,30 @@ describe("agencyBudget cache", () => {
       entry: JSON.stringify({ fetched: "2026-03-02", data: OLD_DATA }),
     },
     { name: "is not valid JSON", entry: "{not json" },
+    ...[
+      { name: "holds a null programme", program: null },
+      { name: "holds a text as a programme", program: "Stored programme" },
+      { name: "holds a programme with no name", program: { amount: 5 } },
+      {
+        name: "holds a programme with a number as name",
+        program: { name: 5, amount: 5 },
+      },
+      {
+        name: "holds a programme with no amount",
+        program: { name: "Stored programme" },
+      },
+      {
+        name: "holds a programme with a text as amount",
+        program: { name: "Stored programme", amount: "5" },
+      },
+    ].map(({ name, program }) => ({
+      name,
+      // The good programme stands first, so a check of the first one alone is not enough.
+      entry: JSON.stringify({
+        fetched: "2026-03-10",
+        data: { ...OLD_DATA, programs: [...OLD_DATA.programs, program] },
+      }),
+    })),
   ])("requests again and overwrites an entry that $name", async ({ entry }) => {
     const fetchMock = goodFetch();
     const { stored, cache } = memoryCache({ [KEY]: entry });
