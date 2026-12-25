@@ -21,7 +21,7 @@ export interface PersonCheck {
 /**
  * Loads the private file `pipeline/private/withheld-contractors.csv`.
  * Git ignores the file, because anyone can match its record numbers with the names in the public source files.
- * A missing or cut-off file stops the build. Without the list, the names would show again and nothing would say so.
+ * A missing file, or one without the header line, stops the build. Otherwise the names would show again unnoticed.
  */
 export function loadWithheldCsv(path: string): string {
   if (!existsSync(path)) {
