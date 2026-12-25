@@ -38,7 +38,7 @@ function MapBox({
         onClick={onClick}
         aria-label={label}
         title={label}
-        className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card hover:border-accent hover:bg-panel"
+        className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card hover:border-accent hover:bg-panel"
       >
         {children}
       </a>

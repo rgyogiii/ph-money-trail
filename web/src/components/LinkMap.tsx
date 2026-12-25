@@ -167,7 +167,7 @@ export function LinkMap<Row extends LinkRow>({
         )}
       </div>
       <div className="grid grid-cols-[2rem_minmax(0,1fr)] text-sm sm:grid-cols-[minmax(0,10rem)_minmax(4rem,1fr)_minmax(0,3fr)]">
-        <p className="self-center rounded-xl bg-panel p-3 font-semibold wrap-anywhere max-sm:col-span-2">
+        <p className="self-center rounded-2xl bg-panel p-3 font-semibold wrap-anywhere max-sm:col-span-2">
           {name}
         </p>
         <div className="relative">
