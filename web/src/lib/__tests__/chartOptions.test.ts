@@ -250,6 +250,52 @@ describe("trendOption", () => {
     );
   });
 
+  /** 2020 has only an assigned amount, and 2021 has only a paid amount. */
+  const PARTIAL = trendOf(
+    { year: 2020, assigned: 158_000_000, paid: null },
+    { year: 2021, assigned: null, paid: 158_000_000 },
+  );
+
+  it("draws the known amount of a year and no gap without both", () => {
+    expect(dataOf(PARTIAL, 0)).toEqual([null, 158_000_000]);
+    expect(dataOf(PARTIAL, 1)).toEqual([null, null]);
+    expect(dataOf(PARTIAL, 2)).toEqual([158_000_000, null]);
+  });
+
+  it.each([
+    {
+      dataIndex: 0,
+      year: "2020",
+      assigned: "Assigned: ₱158 million",
+      paid: "Paid out: Unknown",
+    },
+    {
+      dataIndex: 1,
+      year: "2021",
+      assigned: "Assigned: Unknown",
+      paid: "Paid out: ₱158 million",
+    },
+  ])("tells the one known amount of $year", (sample) => {
+    const option = trendOption(PARTIAL, 2021);
+
+    const text = box(option, [{ dataIndex: sample.dataIndex }]).textContent;
+
+    expect(text).toContain(sample.year);
+    expect(text).toContain(sample.assigned);
+    expect(text).toContain(sample.paid);
+  });
+
+  it.each([
+    { line: "paid", series: 0 },
+    { line: "assigned", series: 1 },
+  ])("moves the label of the $line line clear of the other", ({ series }) => {
+    const option = trendOption(TREND, 2024);
+
+    expect(read(seriesOf(option, series), "labelLayout")).toEqual({
+      moveOverlap: "shiftY",
+    });
+  });
+
   it.each([
     { shown: 2024, labels: ["2022", "2023", "{shown|2024}"] },
     { shown: 2022, labels: ["{shown|2022}", "2023", "2024"] },

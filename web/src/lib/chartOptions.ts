@@ -208,18 +208,19 @@ function lineLook(color: string) {
     lineStyle: { width: 2, color },
     itemStyle: { color, borderColor: COLOURS.card, borderWidth: 2 },
     emphasis: { disabled: true },
+    // The two names at the end of the lines meet when a year is almost fully paid.
+    labelLayout: { moveOverlap: "shiftY" },
   } as const;
 }
 
-function trendTooltip(row: MoneyYear): HTMLElement {
-  const { year, assigned, paid } = row;
-  if (assigned == null || paid == null) {
+function trendTooltip({ year, assigned, paid }: MoneyYear): HTMLElement {
+  if (assigned == null && paid == null) {
     return tooltipBox([`${year}`, "Unknown"]);
   }
   return tooltipBox([
     `${year}`,
-    `Assigned: ${formatPesos(assigned)}`,
-    `Paid out: ${formatPesos(paid)}`,
+    `Assigned: ${assigned == null ? "Unknown" : formatPesos(assigned)}`,
+    `Paid out: ${paid == null ? "Unknown" : formatPesos(paid)}`,
   ]);
 }
 

@@ -19,6 +19,7 @@ import {
   type TooltipComponentOption,
 } from "echarts/components";
 import { type ComposeOption, init, use } from "echarts/core";
+import { LabelLayout } from "echarts/features";
 import { SVGRenderer } from "echarts/renderers";
 
 use([
@@ -28,6 +29,8 @@ use([
   GridComponent,
   MarkLineComponent,
   TooltipComponent,
+  // Without it, the library ignores `labelLayout` with no error, and labels print over each other.
+  LabelLayout,
   SVGRenderer,
 ]);
 
