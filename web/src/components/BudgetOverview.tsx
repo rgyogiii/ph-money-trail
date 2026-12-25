@@ -21,6 +21,7 @@ import { countOf } from "../lib/words";
 import { BudgetParts } from "./BudgetParts";
 import { YearPicker } from "./Picker";
 import { RecordHead } from "./RecordHead";
+import { WhereToLook } from "./WhereToLook";
 
 /** The key figures of the whole budget of a year. */
 function figuresOf(
@@ -48,7 +49,7 @@ function figuresOf(
   ];
 }
 
-/** The whole budget of one year at a glance: the key figures, the map, and every department and fund. */
+/** The whole budget of one year at a glance: the key figures, where to look first, the map, and every part. */
 export function BudgetOverview({
   file,
   year,
@@ -76,6 +77,7 @@ export function BudgetOverview({
           />
         }
       />
+      <WhereToLook key={year} parts={parts} year={year} />
       <BudgetParts
         parts={parts}
         listTitle="Every department and fund"
