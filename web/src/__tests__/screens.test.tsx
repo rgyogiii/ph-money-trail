@@ -334,7 +334,8 @@ function search(query: string) {
     name: "Name of an office or a contractor",
   });
   fireEvent.change(box, { target: { value: query } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  // jsdom does not submit a form on a key press, so the test sends the submit that Enter causes.
+  fireEvent.submit(box.closest("form") ?? box);
 }
 
 /** Selects one step of the trail map and returns the details panel. */
@@ -512,7 +513,7 @@ describe("the start screen", () => {
         name: "Name of an office or a contractor",
       }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
     for (const name of [
       /^Start with an office/,
       /^Start with a place/,
@@ -627,7 +628,7 @@ describe("the office budget trail", () => {
     expect(details.open).toBe(true);
 
     const source = within(details);
-    expect(source.getByText("Retrieved on 2026-12-01.")).toBeTruthy();
+    expect(source.getByText("Retrieved on December 1, 2026.")).toBeTruthy();
     expect(
       source.getByText(
         'Page 12 of the report, row "Department of Example Affairs".',

@@ -320,8 +320,11 @@ function box(): HTMLInputElement {
   });
 }
 
-function searchButton(): HTMLElement {
-  return screen.getByRole("button", { name: "Search" });
+/** Submits the form of the box. jsdom does not submit on a key press, so this sends the submit that Enter causes. */
+function submitSearch() {
+  const { form } = box();
+  if (form == null) throw new Error("the box is in no form");
+  fireEvent.submit(form);
 }
 
 /** Puts the focus in the box and types the words. */
@@ -677,7 +680,7 @@ describe("the link to all results", () => {
     expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
   });
 
-  it("points to the address that the button Search opens", async () => {
+  it("points to the address that a submit of the search opens", async () => {
     // Every row matches both words, so there are more than five matches.
     const offices = OFFICE_ROWS.map(
       ([id, name, kind, total, count]): OfficeSearchRow => [
@@ -693,7 +696,7 @@ describe("the link to all results", () => {
     const link = screen.getByRole("link", { name: /^See all/ });
     const href = link.getAttribute("href");
 
-    fireEvent.click(searchButton());
+    submitSearch();
     await navigationEnds();
 
     expect(href).toBe("#/search/sample%20office");
@@ -864,19 +867,6 @@ describe("the keyboard in the suggestions", () => {
     expect(await screen.findByRole("list", { name: OFFICE_LIST })).toBeTruthy();
   });
 
-  it.each(["ArrowDown", "ArrowUp"])(
-    "moves nothing on %s from the button Search",
-    async (key) => {
-      await suggest("sample");
-      act(() => searchButton().focus());
-
-      press(key);
-
-      expect(document.activeElement).toBe(searchButton());
-      expect(officeList()).not.toBeNull();
-    },
-  );
-
   it("keeps the focus in the box on ArrowUp there", async () => {
     await suggest("sample");
 
@@ -911,7 +901,6 @@ describe("closing the suggestions", () => {
       where: "a suggestion",
       target: () => linkIn(OFFICE_LIST, "Sample Harbor Agency"),
     },
-    { where: "the button Search", target: searchButton },
   ])("does not happen when the focus goes to $where", async ({ target }) => {
     await suggest("sample");
     const element = target();
@@ -925,7 +914,7 @@ describe("closing the suggestions", () => {
   it("happens on a search for new words", async () => {
     await suggest("sample");
 
-    fireEvent.click(searchButton());
+    submitSearch();
     await navigationEnds();
 
     expect(
@@ -941,7 +930,7 @@ describe("closing the suggestions", () => {
     type("sample");
     await screen.findByRole("list", { name: OFFICE_LIST });
 
-    fireEvent.click(searchButton());
+    submitSearch();
 
     expectClosed();
   });
@@ -1397,18 +1386,7 @@ describe("the header box at the address of a search", () => {
   });
 });
 
-describe.each([
-  { action: "the button Search", send: () => fireEvent.click(searchButton()) },
-  {
-    // jsdom does not submit a form on a key press, so the test sends the submit that Enter causes.
-    action: "Enter",
-    send: () => {
-      const { form } = box();
-      if (form == null) throw new Error("the box is in no form");
-      fireEvent.submit(form);
-    },
-  },
-])("a search from the header box with $action", ({ send }) => {
+describe("a search from the header box with Enter", () => {
   it.each([
     { page: "start page", hash: "#/", heading: BUDGET_HEADING },
     {
@@ -1424,7 +1402,7 @@ describe.each([
       expect(box().closest("header")).not.toBeNull();
       await typeAndWait("sample");
 
-      send();
+      submitSearch();
 
       expect(window.location.hash).toBe("#/search/sample");
       expectClosed();

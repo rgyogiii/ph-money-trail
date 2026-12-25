@@ -2,21 +2,64 @@ import { INDEPENDENCE_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
 import { hrefOf, type Route } from "../lib/route";
 import { REPO_URL, SITE_NAME } from "../site";
+import { OutLink, TextLink } from "./links";
 import { SearchBox } from "./SearchBox";
 import { ThemeSwitch } from "./ThemeSwitch";
-import { OutLink, TextLink } from "./ui";
 
+/** The links of the navigation. `views` names the page of a link and the pages below it. */
 const NAV = [
-  { title: "Patterns", href: hrefOf({ view: "flags", rule: null }) },
-  { title: "Case files", href: hrefOf({ view: "cases" }) },
-  { title: "Sources and credits", href: hrefOf({ view: "sources" }) },
-] as const;
+  {
+    title: "Patterns",
+    href: hrefOf({ view: "flags", rule: null }),
+    views: ["flags"],
+  },
+  {
+    title: "Case files",
+    href: hrefOf({ view: "cases" }),
+    views: ["cases", "case"],
+  },
+  {
+    title: "Sources and credits",
+    href: hrefOf({ view: "sources" }),
+    views: ["sources"],
+  },
+] as const satisfies ReadonlyArray<{
+  title: string;
+  href: string;
+  views: ReadonlyArray<Route["view"]>;
+}>;
+
+/** The fixed links below the name. The line under a link marks the open page, as it does under a tab of a record. */
+function Navigation({ route }: { route: Route }) {
+  return (
+    <nav aria-label="Main" className="flex flex-wrap gap-x-5">
+      {NAV.map(({ title, href, views }) => {
+        let current: "page" | "true" | undefined;
+        let look = "border-transparent text-muted hover:text-ink";
+        if (views.some((view) => view === route.view)) {
+          // A page below the link, such as one rule, is in its section but is not the page of the link.
+          current = hrefOf(route) === href ? "page" : "true";
+          look = "border-accent text-ink";
+        }
+        return (
+          <a
+            key={href}
+            href={href}
+            aria-current={current}
+            className={`border-b-2 py-2 text-sm font-medium ${look}`}
+          >
+            {title}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
 
 /** The end of every screen: what the amounts are, who published the data, and the code. */
 function Footer() {
   return (
     <footer className="space-y-2 border-t border-line py-6 text-sm text-muted">
-      <p>{INDEPENDENCE_NOTICE}</p>
       <p>
         Every amount comes from a public record. A missing value is shown as
         unknown, never as zero.
@@ -38,8 +81,8 @@ function Footer() {
 }
 
 /**
- * The frame of every screen. The header has the name and the three fixed links at the left, and the search and the
- * switch for the dark mode at the right. The footer has the credit.
+ * The frame of every screen. The first row of the header has the name, the search and the switch for the dark mode. The
+ * second row has the fixed links and the notice. The footer has the credit.
  */
 export function Frame({
   route,
@@ -52,38 +95,28 @@ export function Frame({
   const query = route.view === "start" ? route.query : "";
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-4 sm:px-6">
-      <header className="space-y-2 border-b border-line py-4">
-        {/* On a wide screen everything stands in one row. On a small one the links and the search go below the name. */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <header className="space-y-2 border-b border-line pt-4">
+        {/* On a phone the search takes a row of its own below the name and the switch. */}
+        <div className="flex flex-wrap items-center gap-3">
           <a
             href={hrefOf({ view: "start", query: "" })}
             className="text-lg font-semibold"
           >
             {SITE_NAME}
           </a>
-          <nav
-            aria-label="Main"
-            className="flex flex-wrap gap-x-4 gap-y-1 max-sm:order-1 max-sm:w-full"
-          >
-            {NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-sm font-medium text-muted underline hover:text-ink"
-              >
-                {item.title}
-              </a>
-            ))}
-          </nav>
-          <div className="max-lg:order-last max-lg:w-full lg:ml-auto lg:max-w-md lg:grow">
+          <div className="max-sm:order-last max-sm:w-full sm:ml-auto sm:max-w-md sm:grow">
             {/* The frame stays while the screens change, so the key gives each address a closed box with its own words. */}
             <SearchBox key={hrefOf(route)} query={query} />
           </div>
-          <div className="max-lg:ml-auto lg:-ml-3">
+          <div className="max-sm:ml-auto">
             <ThemeSwitch />
           </div>
         </div>
-        <p className="text-sm font-medium text-muted">{INDEPENDENCE_NOTICE}</p>
+        {/* The line of the open page lies on the line below the header. */}
+        <div className="-mb-px flex flex-wrap items-center justify-between gap-x-6">
+          <Navigation route={route} />
+          <p className="py-2 text-xs text-muted">{INDEPENDENCE_NOTICE}</p>
+        </div>
       </header>
       {/* A new page gives the focus to the main part. A ring around the whole page would tell nothing. */}
       <main tabIndex={-1} className="grow space-y-8 py-8 outline-none">

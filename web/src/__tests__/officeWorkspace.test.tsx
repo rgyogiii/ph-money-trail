@@ -374,7 +374,8 @@ describe("the search form in the header", () => {
     expect(box.closest("main")).toBeNull();
 
     fireEvent.change(box, { target: { value: "luntian" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    // jsdom does not submit a form on a key press, so the test sends the submit that Enter causes.
+    fireEvent.submit(box.closest("form") ?? box);
 
     expect(window.location.hash).toBe("#/search/luntian");
   });
@@ -391,7 +392,8 @@ describe("the search form in the header", () => {
     });
     expect(box.closest("header")).not.toBeNull();
     expect(box.closest("main")).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Search" })).toHaveLength(1);
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
   });
 
   it("is the one search box of the start screen", async () => {
@@ -400,7 +402,7 @@ describe("the search form in the header", () => {
 
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getByRole("searchbox").closest("header")).not.toBeNull();
-    expect(screen.getAllByRole("button", { name: "Search" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
   });
 });
 
@@ -514,7 +516,7 @@ describe("the details panel of a step", () => {
         .getByText("Source", { selector: "summary" })
         .closest("details");
       expect(details?.open).toBe(true);
-      expect(inside.getByText("Retrieved on 2026-12-01.")).toBeTruthy();
+      expect(inside.getByText("Retrieved on December 1, 2026.")).toBeTruthy();
       expect(inside.getByText(LOCATOR)).toBeTruthy();
       const link = inside.getByRole("link", { name: "Open the source" });
       expect(link.getAttribute("href")?.startsWith("https://")).toBe(true);

@@ -402,7 +402,8 @@ describe("the header of the contractor page", () => {
     expect(box.closest("main")).toBeNull();
 
     fireEvent.change(box, { target: { value: "luntian" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    // jsdom does not submit a form on a key press, so the test sends the submit that Enter causes.
+    fireEvent.submit(box.closest("form") ?? box);
 
     expect(window.location.hash).toBe("#/search/luntian");
   });
@@ -604,7 +605,7 @@ describe("the details panel of a contractor", () => {
       .getByText("Source", { selector: "summary" })
       .closest("details");
     expect(details?.open).toBe(true);
-    expect(inside.getByText("Retrieved on 2026-12-01.")).toBeTruthy();
+    expect(inside.getByText("Retrieved on December 1, 2026.")).toBeTruthy();
     const link = inside.getByRole("link", { name: "Open the source" });
     expect(link.getAttribute("href")?.startsWith("https://")).toBe(true);
     const graph = inside.getByRole("link", {

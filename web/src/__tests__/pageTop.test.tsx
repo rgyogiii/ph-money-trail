@@ -668,14 +668,6 @@ describe("the focus after a change of the page", () => {
 
   it.each([
     {
-      by: "the Search button",
-      send: () => {
-        const button = screen.getByRole("button", { name: "Search" });
-        focusOn(button);
-        fireEvent.click(button);
-      },
-    },
-    {
       by: "the text field",
       send: () => {
         const field = screen.getByRole("searchbox", { name: SEARCH_BOX });
