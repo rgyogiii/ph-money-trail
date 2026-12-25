@@ -22,11 +22,15 @@
     }
   }
 
-  /* `theme.css` enlarges the radii from `xl` up for squircles. The two small ones need the same 1.75 times. */
+  /* A squircle with a small radius looks like a plain round corner: the one of `theme.css` for a card, 1.75rem, looks
+     like a circle of 1rem. The curve shows from about 2.5rem, so a card and the boxes inside it take larger radii here.
+     The browser limits the radius of a control to half its height. */
   @supports (corner-shape: squircle) {
     :root {
       --radius-sm: 0.4375rem;
       --radius-lg: 0.875rem;
+      --radius-xl: 1.75rem;
+      --radius-2xl: 2.75rem;
     }
   }
 
@@ -96,7 +100,9 @@
 
   @container (width < 8rem) {
     & > a {
-      padding: 0.375rem 0.25rem;
+      /* The words stand close to the edge here, and the corner of a large box would touch them. */
+      border-radius: var(--radius-xl);
+      padding: 0.5rem 0.375rem;
       font-size: var(--text-xs);
       line-height: 1rem;
     }
@@ -174,7 +180,8 @@
   }
 }
 
-/* The one box of the application. A card has the radius `2xl`, and every control inside or outside it has `xl`. */
+/* The one box of the application. Every box has the radius `2xl`, also a box inside a card. A control and a row of a
+   list have `xl`. */
 @utility card {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-2xl);
