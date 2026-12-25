@@ -10,7 +10,7 @@ import {
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { Detail, DetailList, NotStated, SourceNote } from "./facts";
-import { TextLink } from "./links";
+import { InlineNameLink } from "./links";
 import { LinkNote } from "./record";
 import { Section } from "./ui";
 
@@ -24,9 +24,9 @@ function NamedContractor({ name, contractorId, link }: ProjectPartner) {
   if (contractorId != null) {
     return (
       <span className="block">
-        <TextLink href={hrefOf({ view: "contractor", id: contractorId })}>
+        <InlineNameLink href={hrefOf({ view: "contractor", id: contractorId })}>
           {name}
-        </TextLink>
+        </InlineNameLink>
         {link != null && <LinkNote link={link} />}
       </span>
     );
@@ -69,9 +69,11 @@ function OfficeDetail({ project }: { project: ProjectRecord }) {
   if (project.office == null) return <NotStated by="DPWH" />;
   return (
     <>
-      <TextLink href={hrefOf({ view: "project-office", name: project.office })}>
+      <InlineNameLink
+        href={hrefOf({ view: "project-office", name: project.office })}
+      >
         {project.office}
-      </TextLink>
+      </InlineNameLink>
       {project.region != null && `, ${project.region}`}
     </>
   );

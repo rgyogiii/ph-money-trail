@@ -1,6 +1,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NameLink, OutLink, TextButton, TextLink } from "../components/links";
+import {
+  InlineNameLink,
+  NameLink,
+  OutLink,
+  TextButton,
+  TextLink,
+} from "../components/links";
 import * as ui from "../components/ui";
 
 afterEach(() => {
@@ -10,8 +16,8 @@ afterEach(() => {
 /** Asserts that the last element of the link is a decorative icon. */
 function expectIconAtEnd(link: HTMLElement) {
   const last = link.lastElementChild;
-  expect(last?.tagName.toLowerCase()).toBe("svg");
   expect(last?.getAttribute("aria-hidden")).toBe("true");
+  expect(last?.querySelectorAll("svg")).toHaveLength(1);
 }
 
 /** The shape of the icon of a link: the `d` of each of its paths. */
@@ -82,6 +88,50 @@ describe("NameLink", () => {
     expect(link.getAttribute("href")).toBe("#/office/a-00-001");
     expectIconAtEnd(link);
     expect(link.classList.contains("underline")).toBe(false);
+  });
+});
+
+describe("InlineNameLink", () => {
+  it("ends with a decorative icon, keeps its name and has no underline", () => {
+    render(
+      <InlineNameLink href="#/office/a-00-001">Sample Office</InlineNameLink>,
+    );
+
+    const link = screen.getByRole("link", { name: "Sample Office" });
+    expect(link.getAttribute("href")).toBe("#/office/a-00-001");
+    expectIconAtEnd(link);
+    expect(link.classList.contains("underline")).toBe(false);
+  });
+
+  it("calls onClick when it is clicked", () => {
+    const onClick = vi.fn();
+    render(
+      <InlineNameLink href="#/office/a-00-001" onClick={onClick}>
+        Sample Office
+      </InlineNameLink>,
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Sample Office" }));
+
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("has the icon of a name link and not the icon of a link inside text", () => {
+    render(
+      <>
+        <InlineNameLink href="#/office/a-00-001">Inline</InlineNameLink>
+        <NameLink href="#/office/a-00-001">Row</NameLink>
+        <TextLink href="#/sources">Text</TextLink>
+      </>,
+    );
+
+    const inline = iconShape(screen.getByRole("link", { name: "Inline" }));
+    const row = iconShape(screen.getByRole("link", { name: "Row" }));
+    const text = iconShape(screen.getByRole("link", { name: "Text" }));
+
+    expect(inline).not.toBe("");
+    expect(inline).toBe(row);
+    expect(inline).not.toBe(text);
   });
 });
 
