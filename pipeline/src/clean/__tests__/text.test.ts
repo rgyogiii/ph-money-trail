@@ -26,9 +26,16 @@ describe("decodeEntities", () => {
     expect(decodeEntities("A &amp; B &AMP; C")).toBe("A & B & C");
   });
 
-  it("decodes a text one time only", () => {
-    expect(decodeEntities("A &amp;amp; B")).toBe("A &amp; B");
-  });
+  it.each([
+    { text: "A &amp;amp; B", decoded: "A & B" },
+    { text: "A &AMP;AMP; B", decoded: "A & B" },
+    { text: "A &AMP;NBSP;B", decoded: "A  B" },
+  ])(
+    "writes $text, whose entity was encoded twice, with the plain character",
+    ({ text, decoded }) => {
+      expect(decodeEntities(text)).toBe(decoded);
+    },
+  );
 
   it.each(["A & B TRADING", "R&D SUPPLY", ""])(
     "keeps %j, which has no entity",
