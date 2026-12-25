@@ -99,6 +99,7 @@ function contractor(changes: Partial<ContractorRecord> = {}): ContractorRecord {
     largest: [],
     possible: [],
     partners: [],
+    jointProjects: null,
     projects: null,
     flags: [],
     flagCount: 0,
@@ -140,6 +141,7 @@ function project(changes: Partial<ProjectRecord> = {}): ProjectRecord {
     fundSource: null,
     bidders: null,
     budgetLine: null,
+    partners: [],
     ...changes,
   };
 }
@@ -717,7 +719,45 @@ describe("graphAnswer", () => {
       kind: "office",
       shown: 0,
       year: 2024,
+      sentence: "The records link Luntian Builders to no contractor in 2024.",
+    },
+    {
+      label: "no link for an office in the year 2026",
+      kind: "office",
+      shown: 0,
+      year: 2026,
+      sentence: "The records link Luntian Builders to no contractor in 2026.",
+    },
+    {
+      label: "no link for an office with no year",
+      kind: "office",
+      shown: 0,
+      year: null,
       sentence: "The records link Luntian Builders to no other record.",
+    },
+    {
+      label: "the one office of a contractor",
+      kind: "contractor",
+      shown: 1,
+      year: null,
+      sentence:
+        "The graph shows the 1 office that gave Luntian Builders awards.",
+    },
+    {
+      label: "the one contractor of an office in a year",
+      kind: "office",
+      shown: 1,
+      year: 2024,
+      sentence:
+        "The graph shows the 1 contractor that received awards from Luntian Builders in 2024.",
+    },
+    {
+      label: "the one contractor of an office with no year",
+      kind: "office",
+      shown: 1,
+      year: null,
+      sentence:
+        "The graph shows the 1 contractor that received awards from Luntian Builders.",
     },
     {
       label: "the offices of a contractor",
@@ -942,5 +982,93 @@ describe("departmentAnswer", () => {
     },
   ])("describes $label", ({ total, count, isFund, sentences }) => {
     expect(departmentAnswer(2024, total, count, isFund)).toEqual(sentences);
+  });
+});
+
+describe("a name that ends with a period", () => {
+  const NAME_WITH_PERIOD = "Sample Supply Inc.";
+
+  it.each<{ label: string; changes: Partial<ProjectRecord>; sentence: string }>(
+    [
+      {
+        label: "the cost and the contractor",
+        changes: {},
+        sentence:
+          "This DPWH project has a contract cost of ₱9.5 million, and its contractor is Sample Supply Inc.",
+      },
+      {
+        label: "a contractor with no cost",
+        changes: { budget: null },
+        sentence:
+          "The contract cost of this DPWH project is unknown, and its contractor is Sample Supply Inc.",
+      },
+    ],
+  )("ends the sentence of $label with one period", ({ changes, sentence }) => {
+    const record = project({ ...changes, contractorName: NAME_WITH_PERIOD });
+
+    expect(projectAnswer(record)[0]).toBe(sentence);
+  });
+
+  it.each<{ label: string; shown: number; sentence: string }>([
+    {
+      label: "one contractor",
+      shown: 1,
+      sentence:
+        "The graph shows the 1 contractor that received awards from Sample Supply Inc.",
+    },
+    {
+      label: "three contractors",
+      shown: 3,
+      sentence:
+        "The graph shows the 3 contractors that received the largest sums from Sample Supply Inc.",
+    },
+  ])(
+    "ends the graph sentence of $label with one period",
+    ({ shown, sentence }) => {
+      expect(graphAnswer(NAME_WITH_PERIOD, "office", shown, null)).toBe(
+        sentence,
+      );
+    },
+  );
+});
+
+describe("contractorAnswer on projects with partners", () => {
+  const NONE_ALONE =
+    "The DPWH project data lists no project under this name alone, and";
+  const OWN =
+    "DPWH lists 7 projects with contract costs of ₱12 million under a name that matches it.";
+
+  it.each([
+    {
+      label: "only several projects with partners",
+      own: null,
+      joint: 91,
+      sentence: `${NONE_ALONE} 91 projects with partners.`,
+    },
+    {
+      label: "only one project with partners",
+      own: null,
+      joint: 1,
+      sentence: `${NONE_ALONE} 1 project with partners.`,
+    },
+    {
+      label: "own projects and several with partners",
+      own: projects(),
+      joint: 391,
+      sentence: `${OWN} It has 391 more projects with partners.`,
+    },
+    {
+      label: "own projects and one with partners",
+      own: projects(),
+      joint: 1,
+      sentence: `${OWN} It has 1 more project with partners.`,
+    },
+  ])("counts them for $label", ({ own, joint, sentence }) => {
+    const record = contractor({
+      projects: own,
+      jointProjects: projects({ count: joint }),
+    });
+
+    expect(contractorAnswer(record)[1]).toBe(sentence);
   });
 });

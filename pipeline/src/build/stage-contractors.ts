@@ -6,11 +6,11 @@ import { bucketOf } from "../model/ids";
 import {
   type Award,
   type ContractorOffice,
-  type ContractorProjects,
   type ContractorRecord,
   type PossibleMatch,
 } from "../model/records";
 import { BUCKETS, type BuildContext, type ContractorInfo } from "./context";
+import { type ProjectsByContractor } from "./stage-projects";
 import { streamAwardGroups } from "./store";
 import { toAwardRow } from "./summary";
 
@@ -218,7 +218,10 @@ function contractorRecord(
   context: BuildContext,
   info: ContractorInfo,
   awards: ReadonlyArray<Award>,
-  links: Pick<ContractorRecord, "possible" | "partners" | "projects">,
+  links: Pick<
+    ContractorRecord,
+    "possible" | "partners" | "projects" | "jointProjects"
+  >,
   contractorId: (key: string) => string,
 ): ContractorRecord {
   const { total, unknownAmount, years } = sumByYear(awards);
@@ -238,6 +241,7 @@ function contractorRecord(
     possible: links.possible,
     partners: links.partners,
     projects: links.projects,
+    jointProjects: links.jointProjects,
     flags: found.flags,
     flagCount: found.count,
   };
@@ -250,7 +254,7 @@ function contractorRecord(
 export async function writeContractors(
   context: BuildContext,
   partnerRows: ReadonlyArray<PartnerRow>,
-  projects: ReadonlyMap<string, ContractorProjects>,
+  projects: ProjectsByContractor,
   contractorId: (key: string) => string,
 ): Promise<Array<PossiblePair>> {
   const groups: Array<{ key: string; name: string }> = [];
@@ -268,7 +272,8 @@ export async function writeContractors(
     const links = {
       possible: possible.get(group.key) ?? [],
       partners: partners.get(group.key) ?? [],
-      projects: projects.get(info.id) ?? null,
+      projects: projects.alone.get(info.id) ?? null,
+      jointProjects: projects.joint.get(info.id) ?? null,
     };
     const record = contractorRecord(
       context,

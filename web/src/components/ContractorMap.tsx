@@ -1,6 +1,9 @@
 /** The map of a contractor's record: what it received, its years, and the offices that gave it the most. */
 import { isUnknown } from "@ph-money-trail/pipeline/model/evidence";
-import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import {
+  formatCount,
+  formatPesos,
+} from "@ph-money-trail/pipeline/model/format";
 import { type ContractorRecord } from "@ph-money-trail/pipeline/model/records";
 import {
   CONTRACTOR_STEPS,
@@ -15,10 +18,29 @@ import { BarList, togetherNote } from "./BarList";
 import { YearColumns } from "./charts";
 import { SelectButton } from "./ui";
 
-function amountText(part: ContractorPart): string {
-  if (part.amount == null) return "None listed";
-  if (isUnknown(part.amount)) return "? Unknown";
-  return formatPesos(part.amount.value);
+function amountText(
+  { jointProjects }: ContractorRecord,
+  { amount }: ContractorPart,
+): string {
+  if (amount == null) {
+    return jointProjects == null ? "None listed" : "With partners only";
+  }
+  if (isUnknown(amount)) return "? Unknown";
+  return formatPesos(amount.value);
+}
+
+/** Counts the DPWH projects: those under the contractor's name alone, then those with partners. */
+function projectCount({
+  projects,
+  jointProjects,
+}: ContractorRecord): string | null {
+  if (projects == null) {
+    if (jointProjects == null) return null;
+    return countOf(jointProjects.count, "project");
+  }
+  const own = countOf(projects.count, "project");
+  if (jointProjects == null) return own;
+  return `${own}, ${formatCount(jointProjects.count)} more with partners`;
 }
 
 /** The count behind the amount of a step, or `null` for the owners. */
@@ -27,10 +49,7 @@ function countText(
   part: ContractorPart,
 ): string | null {
   if (part.key === "awards") return countOf(contractor.count, "award");
-  if (part.key === "projects" && contractor.projects != null) {
-    return countOf(contractor.projects.count, "project");
-  }
-  return null;
+  return part.key === "projects" ? projectCount(contractor) : null;
 }
 
 /** The three steps that every contractor has: its awards, its DPWH projects and its owners. */
@@ -63,7 +82,7 @@ function Steps({
                   {part.title}
                 </span>
                 <span className="block font-semibold sm:text-lg">
-                  {amountText(part)}
+                  {amountText(contractor, part)}
                 </span>
               </span>
               {count != null && (
@@ -100,7 +119,7 @@ export function ContractorMap({
         <h2 className="text-lg font-semibold">Where its money came from</h2>
         <p className="text-sm text-muted">
           The awards are only those posted on PhilGEPS.
-          {contractor.projects != null &&
+          {(contractor.projects != null || contractor.jointProjects != null) &&
             " DPWH keeps its own list of projects, and a project can also be an award. Do not add the two amounts."}
         </p>
       </div>

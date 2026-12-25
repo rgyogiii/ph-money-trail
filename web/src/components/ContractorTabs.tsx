@@ -6,7 +6,7 @@ import { AwardList } from "./AwardList";
 import {
   ContractorAbout,
   ContractorOffices,
-  ContractorProjectList,
+  ContractorProjectLists,
 } from "./ContractorParts";
 import { PatternList } from "./record";
 import { type TabItem, Tabs } from "./Tabs";
@@ -14,7 +14,8 @@ import { Section } from "./ui";
 
 /** The tabs that the record has something for, in their order. "About this record" is always the last. */
 function tabsOf(contractor: ContractorRecord, meta: BuildMeta): Array<TabItem> {
-  const { largest, projects, flags, flagCount, officeCount } = contractor;
+  const { largest, projects, jointProjects, flags, flagCount, officeCount } =
+    contractor;
   const tabs: Array<TabItem> = [];
   if (largest.length > 0) {
     tabs.push({
@@ -33,11 +34,12 @@ function tabsOf(contractor: ContractorRecord, meta: BuildMeta): Array<TabItem> {
       ),
     });
   }
-  if (projects != null) {
+  const projectCount = (projects?.count ?? 0) + (jointProjects?.count ?? 0);
+  if (projectCount > 0) {
     tabs.push({
       id: "projects",
-      title: `Projects (${formatCount(projects.count)})`,
-      content: <ContractorProjectList contractor={contractor} meta={meta} />,
+      title: `Projects (${formatCount(projectCount)})`,
+      content: <ContractorProjectLists contractor={contractor} meta={meta} />,
     });
   }
   if (flags.length > 0) {

@@ -1,7 +1,11 @@
 /** The parts of a contractor's page below its answer. */
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
-import { type ContractorRecord } from "@ph-money-trail/pipeline/model/records";
+import {
+  type ContractorProjects,
+  type ContractorRecord,
+} from "@ph-money-trail/pipeline/model/records";
+import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
@@ -52,26 +56,26 @@ export function ContractorOffices({
   );
 }
 
-/** The DPWH projects under a name that matches the contractor, with the method and score of the match. */
-export function ContractorProjectList({
-  contractor,
+/** One group of a contractor's DPWH projects, with the method and score of the match of the name. */
+function ProjectGroup({
+  title,
+  projects,
   meta,
+  children,
 }: {
-  contractor: ContractorRecord;
+  title: string;
+  projects: ContractorProjects;
   meta: BuildMeta;
+  /** The words above the list. */
+  children: ReactNode;
 }) {
-  const projects = contractor.projects;
-  if (projects == null) return null;
-  const title = `DPWH projects under a matching name (${countOf(projects.count, "project")})`;
+  const { count, largest } = projects;
   return (
-    <Section title={title}>
-      <p className="text-sm">
-        DPWH marks {countOf(projects.ongoing, "project")} of them as on-going.
-        <LinkNote link={projects.link} />
-      </p>
+    <Section title={`${title} (${countOf(count, "project")})`}>
+      {children}
       <RecordList
         empty="No project."
-        rows={projects.largest.map((project) => ({
+        rows={largest.map((project) => ({
           key: project.id,
           href: hrefOf({ view: "project", id: project.id }),
           name: project.description,
@@ -82,12 +86,58 @@ export function ContractorProjectList({
             project.budget == null ? "? Unknown" : formatPesos(project.budget),
         }))}
       />
+      {count > largest.length && (
+        <p className="text-sm text-muted">
+          {`The list shows the ${largest.length} projects with the largest contract costs.`}
+        </p>
+      )}
       <SourceNote
         source="dpwh"
         date={meta.sources.dpwh?.retrieved ?? ""}
         link={projects.link}
       />
     </Section>
+  );
+}
+
+/** The DPWH projects under the contractor's name alone, then those that name it with partners. */
+export function ContractorProjectLists({
+  contractor,
+  meta,
+}: {
+  contractor: ContractorRecord;
+  meta: BuildMeta;
+}) {
+  const { projects, jointProjects } = contractor;
+  return (
+    <div className="space-y-8">
+      {projects != null && (
+        <ProjectGroup
+          title="DPWH projects under a matching name"
+          projects={projects}
+          meta={meta}
+        >
+          <p className="text-sm">
+            DPWH marks {countOf(projects.ongoing, "project")} of them as
+            on-going.
+            <LinkNote link={projects.link} />
+          </p>
+        </ProjectGroup>
+      )}
+      {jointProjects != null && (
+        <ProjectGroup
+          title="DPWH projects with partners"
+          projects={jointProjects}
+          meta={meta}
+        >
+          <p className="max-w-3xl text-sm">
+            DPWH lists these projects under this name together with other names.
+            Each contract cost is for the whole project, so these costs are not
+            in the sum above.
+          </p>
+        </ProjectGroup>
+      )}
+    </div>
   );
 }
 

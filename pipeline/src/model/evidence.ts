@@ -53,6 +53,10 @@ export function isUnknown<T>(value: Known<T>): value is Unknown {
   return "reason" in value;
 }
 
+/** What a page shows in place of a contractor name that reads like a person's name. */
+export const WITHHELD_NAME =
+  "Name withheld: it reads like the name of a person";
+
 /** The fixed reasons for the values that the public data never holds, each with where a person can get the value. */
 export const UNKNOWN_REASONS = {
   bidders: {

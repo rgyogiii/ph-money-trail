@@ -8,12 +8,13 @@ import { type ProjectListRow, type ProjectOffice } from "../model/files";
 import { bucketOf } from "../model/ids";
 import {
   type ContractorProjects,
+  type Link,
   type ProjectRecord,
   type ProjectYear,
 } from "../model/records";
 import { dpwhProject } from "../projects/dpwh";
 import { BUCKETS, type BuildContext, writeJson } from "./context";
-import { linkProjectContractor } from "./project-links";
+import { linkPartners, linkProjectContractor } from "./project-links";
 import { agencyName, PUBLIC_WORKS_DEPARTMENT } from "./stage-agencies";
 import { createTopList, type TopList } from "./top-list";
 
@@ -22,6 +23,14 @@ const LARGEST_PROJECTS = 20;
 
 /** The name of the list for projects whose implementing office DPWH does not state. */
 const NO_OFFICE = "Office not stated";
+
+/** The DPWH projects of the contractors, by contractor id. */
+export interface ProjectsByContractor {
+  /** The projects under the contractor's name alone. */
+  alone: ReadonlyMap<string, ContractorProjects>;
+  /** The projects that name the contractor with partners. */
+  joint: ReadonlyMap<string, ContractorProjects>;
+}
 
 /** The DPWH projects of one contractor while the build adds them up. */
 interface Running {
@@ -71,7 +80,15 @@ function linkNamedContractor(
   contractorIds: ReadonlyMap<string, string>,
 ): boolean {
   if (project.contractorName == null) return false;
-  if (readsLikePerson(project.contractorName)) {
+  // The partners come first: the words of one partner can hide that another one is a person.
+  linkPartners(project, contractorIds);
+  if (project.partners.some((partner) => partner.name === WITHHELD_NAME)) {
+    return false;
+  }
+  if (
+    project.partners.length === 0 &&
+    readsLikePerson(project.contractorName)
+  ) {
     project.contractorName = WITHHELD_NAME;
     return false;
   }
@@ -123,34 +140,39 @@ function addToOffice(
     ]);
 }
 
-/** Adds a project to the running totals of its contractor, when it is linked to one. */
+/** Adds a project to the running totals of a contractor, when the name is linked to one. */
 function addToContractor(
   running: Map<string, Running>,
   project: ProjectRecord,
+  contractorId: string | null,
+  link: Link | null,
 ) {
-  if (project.contractorId == null || project.contractorLink == null) return;
-  let entry = running.get(project.contractorId);
+  if (contractorId == null || link == null) return;
+  let entry = running.get(contractorId);
   if (entry == null) {
     entry = {
-      projects: {
-        count: 0,
-        total: 0,
-        ongoing: 0,
-        largest: [],
-        link: project.contractorLink,
-      },
+      projects: { count: 0, total: 0, ongoing: 0, largest: [], link },
       largest: createTopList(LARGEST_PROJECTS, byBudget),
     };
-    running.set(project.contractorId, entry);
+    running.set(contractorId, entry);
   }
   entry.projects.count += 1;
   entry.projects.total += project.budget ?? 0;
   if (project.status === "On-Going") entry.projects.ongoing += 1;
   // Two spellings can lead to one contractor. The record states the weaker of their links.
-  if (project.contractorLink.score < entry.projects.link.score) {
-    entry.projects.link = project.contractorLink;
-  }
+  if (link.score < entry.projects.link.score) entry.projects.link = link;
   entry.largest.add(project);
+}
+
+/** Adds a project of a joint venture to the running totals of each partner that is linked to a contractor. */
+function addToPartners(running: Map<string, Running>, project: ProjectRecord) {
+  // Two partners can lead to one contractor, and the project counts once for it.
+  const added = new Set<string | null>([project.contractorId]);
+  for (const { contractorId, link } of project.partners) {
+    if (added.has(contractorId)) continue;
+    added.add(contractorId);
+    addToContractor(running, project, contractorId, link);
+  }
 }
 
 /** Writes the project list of each implementing office, and the index of the offices in name order. */
@@ -190,12 +212,13 @@ function finishContractors(
  * Reads the DPWH projects, links each one to its contractor and its budget line, runs the two project rules and
  * writes the project bundles and the list of each implementing office. It returns the projects of each contractor.
  */
-export async function writeProjects(context: BuildContext): Promise<{
-  byContractor: Map<string, ContractorProjects>;
-  years: Array<ProjectYear>;
-  office: { id: string; name: string };
-  count: number;
-}> {
+export async function writeProjects(context: BuildContext): Promise<
+  ProjectsByContractor & {
+    years: Array<ProjectYear>;
+    office: { id: string; name: string };
+    count: number;
+  }
+> {
   const { connection, options } = context;
   const [rows, lineRows] = await Promise.all([
     readDpwhRows(connection, options.files.projects),
@@ -209,7 +232,8 @@ export async function writeProjects(context: BuildContext): Promise<{
   const named: Array<ProjectRecord> = [];
   const all: Array<ProjectRecord> = [];
   const years = new Map<number, ProjectYear>();
-  const running = new Map<string, Running>();
+  const alone = new Map<string, Running>();
+  const joint = new Map<string, Running>();
   const offices = new Map<string, ProjectOffice>();
   const lists = new Map<string, Array<ProjectListRow>>();
 
@@ -232,7 +256,9 @@ export async function writeProjects(context: BuildContext): Promise<{
       project,
     );
     addToOffice(offices, lists, project);
-    addToContractor(running, project);
+    const { contractorId, contractorLink } = project;
+    addToContractor(alone, project, contractorId, contractorLink);
+    addToPartners(joint, project);
   }
 
   const office = publicWorks(context);
@@ -241,7 +267,8 @@ export async function writeProjects(context: BuildContext): Promise<{
 
   writeOfficeLists(context, offices, lists);
   return {
-    byContractor: finishContractors(running),
+    alone: finishContractors(alone),
+    joint: finishContractors(joint),
     years: [...years.values()].sort((left, right) => right.year - left.year),
     office,
     count: all.length,

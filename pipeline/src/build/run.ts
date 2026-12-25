@@ -184,7 +184,7 @@ async function writeRecords(
   const possible = await writeContractors(
     context,
     partnerRows,
-    projects.byContractor,
+    projects,
     contractorId,
   );
   return { projects, agencies, possible };
@@ -257,7 +257,7 @@ export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
     const contractorId = createContractorIds();
     const contractors = buildContractorDirectory(spellings, contractorId);
     const agenciesById = indexAgencies(budget.agencies);
-    const audit = matchAuditRows(budget.agencies, auditRows);
+    const audit = matchAuditRows(budget.agencies, auditRows, budget.amounts);
 
     const context: BuildContext = {
       options,

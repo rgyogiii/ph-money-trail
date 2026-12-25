@@ -58,6 +58,7 @@ function contractor(changes: Partial<ContractorRecord> = {}): ContractorRecord {
     largest: [],
     possible: [],
     partners: [],
+    jointProjects: null,
     projects: PROJECTS,
     flags: [],
     flagCount: 0,
@@ -122,6 +123,39 @@ describe("partOf", () => {
       asked: "What did the DPWH projects of Luntian Builders cost?",
     });
   });
+
+  it.each([
+    {
+      count: 1,
+      ongoing: 0,
+      note: "1 project under a name that matches it. DPWH does not mark it as on-going.",
+    },
+    {
+      count: 1,
+      ongoing: 1,
+      note: "1 project under a name that matches it. DPWH marks it as on-going.",
+    },
+    {
+      count: 2,
+      ongoing: 0,
+      note: "2 projects under a name that matches it. DPWH marks none of them as on-going.",
+    },
+    {
+      count: 2,
+      ongoing: 1,
+      note: "2 projects under a name that matches it. DPWH marks 1 of them as on-going.",
+    },
+  ])(
+    "notes $ongoing on-going of $count projects",
+    ({ count, ongoing, note }) => {
+      const found = part(
+        contractor({ projects: { ...PROJECTS, count, ongoing } }),
+        PROJECTS_STEP,
+      );
+
+      expect(found.note).toBe(note);
+    },
+  );
 
   it("has no amount and no link when DPWH lists no project", () => {
     expect(part(contractor({ projects: null }), PROJECTS_STEP)).toMatchObject({

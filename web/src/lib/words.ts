@@ -17,6 +17,11 @@ export function countOf(
   return `${formatCount(count)} ${count === 1 ? singular : plural}`;
 }
 
+/** Ends a sentence. Many names end with a period, for example "INC.", and the sentence needs only one. */
+export function ended(text: string): string {
+  return text.endsWith(".") ? text : `${text}.`;
+}
+
 /**
  * States a count of awards and their sum. The build adds 0 for an award with no amount, so a sum of 0 is an unknown.
  * @example
