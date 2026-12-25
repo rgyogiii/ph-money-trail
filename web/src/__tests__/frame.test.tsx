@@ -142,7 +142,7 @@ function mode(): string | undefined {
 
 describe("the header", () => {
   it.each(PAGES)(
-    "holds the name, the navigation, the search and the theme switch in this order on $hash",
+    "holds the name, the search, the theme switch and the navigation in this order on $hash",
     async ({ hash }) => {
       await renderAt(hash);
       const header = within(pageHeader());
@@ -152,9 +152,9 @@ describe("the header", () => {
         name: "Name of an office or a contractor",
       });
 
-      expect(isAfter(name, nav)).toBe(true);
-      expect(isAfter(nav, search)).toBe(true);
+      expect(isAfter(name, search)).toBe(true);
       expect(isAfter(search, headerButton(TO_DARK))).toBe(true);
+      expect(isAfter(headerButton(TO_DARK), nav)).toBe(true);
     },
   );
 });

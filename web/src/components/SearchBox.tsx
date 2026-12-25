@@ -11,7 +11,6 @@ import { loadEarly, loadOfficeSearch } from "../data/load";
 import { hrefOf } from "../lib/route";
 import { MIN_QUERY } from "../lib/search";
 import { Suggestions } from "./Suggestions";
-import { Button } from "./ui";
 
 /** The id of the box with the suggestions, below the text field. */
 const PANEL_ID = "suggestions";
@@ -30,8 +29,6 @@ function moveFocus(event: KeyboardEvent, step: 1 | -1) {
     ...event.currentTarget.querySelectorAll<HTMLElement>("input, a"),
   ];
   const index = stops.findIndex((stop) => stop.matches(":focus"));
-  // The focus is on the button, where the arrow keys have no meaning.
-  if (index === -1) return;
   event.preventDefault();
   stops[Math.min(Math.max(index + step, 0), stops.length - 1)]?.focus();
 }
@@ -51,7 +48,7 @@ function leavesSearch(event: FocusEvent): boolean {
   return !event.currentTarget.contains(event.relatedTarget);
 }
 
-/** The text field of the search, with its hidden label. */
+/** The text field of the search, with its hidden label and its icon. */
 function SearchField({
   text,
   onType,
@@ -64,9 +61,19 @@ function SearchField({
       <label htmlFor="search" className="sr-only">
         Name of an office or a contractor
       </label>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        strokeLinecap="round"
+        className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 fill-none stroke-muted stroke-2"
+      >
+        <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l4.5 4.5" />
+      </svg>
       <input
         id="search"
         type="search"
+        // The Enter key opens the results, and a phone writes "Search" on that key.
+        enterKeyHint="search"
         value={text}
         onChange={(event) => onType(event.target.value)}
         // The list of offices is a large file, so it starts to load before the first letter.
@@ -75,7 +82,7 @@ function SearchField({
         placeholder="Office or contractor"
         // The browser's own list of earlier words would cover the suggestions.
         autoComplete="off"
-        className="min-w-0 grow rounded-xl border border-line bg-card px-3 py-2 text-ink"
+        className="w-full rounded-xl border border-line bg-card py-2 pr-3 pl-10 text-ink"
       />
     </>
   );
@@ -158,7 +165,7 @@ export function SearchBox({
         if (leavesSearch(event)) setOpen(false);
       }}
     >
-      <form onSubmit={submit} className="flex gap-2">
+      <form onSubmit={submit} className="relative">
         <SearchField
           text={text}
           onType={(next) => {
@@ -166,7 +173,6 @@ export function SearchBox({
             setOpen(true);
           }}
         />
-        <Button type="submit">Search</Button>
       </form>
       {showing && <Panel query={text} onClose={() => setOpen(false)} />}
     </search>

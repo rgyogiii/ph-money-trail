@@ -476,7 +476,8 @@ describe("the frame of a graph page", () => {
       within(list).getByRole("link", { name: "LUNTIAN BUILDERS" }),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    // jsdom does not submit a form on a key press, so the test sends the submit that Enter causes.
+    fireEvent.submit(box.closest("form") ?? box);
     const hash = window.location.hash;
     await navigationEnds();
 
