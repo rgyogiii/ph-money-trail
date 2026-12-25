@@ -121,7 +121,7 @@ Found by reading the files on 2026-12-24.
 15. **The report link.** "Report a problem with this record" opens a new issue in the public repository, with the record named in the title. The plan names no address for reports.
 16. **The graph.** It draws one record and up to 12 linked records, with a line as thick as the sum. Item 41 describes its layout.
 
-17. **A project and its budget line.** The two sources share no key. The build compares the title of a project with the titles of the budget lines of the public works department in the same year. A budget line whose title equals the whole project title gives a link with score 1. A budget line whose title equals the end of the project title, after a " - ", gives a link with score 0.9. If two budget lines of the year share that title, the build links none of them. The budget dataset covers 2020 to 2026, so an older project has no link. On the files of 2026-12-24 the rule links 58,243 of the 151,276 projects of 2020 to 2026: 7,562 of 2020, 8,996 of 2021, 9,046 of 2022, 9,583 of 2023, 11,197 of 2024, 11,752 of 2025 and 107 of 2026. A further 3,137 projects match a title that two or more lines share.
+17. **A project and its budget line.** The two sources share no key. The build compares the title of a project with the titles of the budget lines of the public works department in the same year. A budget line whose title equals the whole project title gives a link with score 1. A budget line whose title equals the end of the project title, after a " - ", gives a link with score 0.9. If two budget lines of the year share that title, the build links none of them. The budget dataset covers 2020 to 2026, so an older project has no link. On the files of 2026-12-25 the rule links 60,742 of the 151,276 projects of 2020 to 2026: 7,701 of 2020, 8,994 of 2021, 9,548 of 2022, 10,086 of 2023, 11,747 of 2024, 12,567 of 2025 and 99 of 2026. A further 357 projects match a title that two or more lines share.
 18. **The same result from the same files.** The first builds picked the place and the name of an office with the most frequent value of each column on its own. That paired the region of one row with the province of another, and a tie fell differently in each run. The build now picks the most frequent pair of region and province, and a tie goes to the value that sorts first. The total of an office was a sum of binary fractions, and its last digit changed with the order in which the database added the rows. The build now adds the amounts as decimals.
 19. **HTML entities.** 108,457 rows of the PhilGEPS file write "&" in a contractor name as `&AMP;`. The cleaning writes such an entity as its plain character, in the names and the titles, and the report counts the awards it changed.
 20. **Folder layout of the application.** The application has about 40 source files. They sit in `lib/` (logic with tests), `components/` (shared parts) and `screens/` (one file for each screen). A part that only one screen uses stays in that screen's file.
@@ -134,7 +134,7 @@ Five reviews read the first version before the merge. Each decision below fixes 
 
 23. **Words that are also family names.** `CO`, `SALES`, `VAN` and `CAR` no longer mark a name as a business, because each is also a family name. The build now withholds 88,091 awards, up from 78,308. A company whose only business word is one of the four loses its page. The rule leans towards withholding.
 24. **Pinned source files.** Each download address names a commit of its repository, and the build reads a file only when its SHA-256 sum equals the sum in `pipeline/src/cli/build-data.ts`. A new file from a source enters the build through a reviewed change of the commit and the sum.
-25. **Split awards.** The rule looks for 3 or more awards within 30 days. After a window that is too small, the next window starts at the next award. Before, it started after the window, and that missed a group that began inside it. The rule now finds 2,361 patterns, up from 2,317.
+25. **Split awards.** The rule looks for 3 or more awards within 30 days. After a window that is too small, the next window starts at the next award. Before, it started after the window, and that missed a group that began inside it. This change raised the count from 2,317 to 2,361. Decision 66 lowered it to 2,354.
 26. **Joint venture partners.** Two spellings of one partner count as one partner. The spelling with the most awards gives the name.
 27. **The place of an office from its spellings.** The region and the province come from one spelling, and the group and the type come from one spelling. A city comes from another spelling only when that spelling states the same region and province.
 28. **The export of a case file.** A text from the public files is escaped, so a name with a Markdown mark cannot add a link, an image or HTML to the export. The visitor's own words are written as typed.
@@ -180,6 +180,18 @@ The first office page read like a report: one column of about eight screens, wit
 61. **An office is compared with offices of its size.** The part of the five largest contractors falls as the awards of an office grow. In 2024 the median was 54% for offices with ₱1 billion or more in awards, and 74% for offices with ₱10 million to ₱100 million. The build therefore writes one median for each year and size (`topShares` in `overview.json`), and only for a size with at least 30 offices. It leaves out offices with five named contractors or fewer, because all of them are in the five. It also leaves out offices where more than 5% of the awards name no contractor: those awards are in the sum and in no contractor, so the share would look small for the wrong reason. The page uses the same rule (`topFiveShare`), and the card says how many awards name no contractor. It counts the offices of PhilGEPS and not the budget agencies. An agency with several offices adds up their awards, so its largest contractors always look small beside those of one office. The card of such an agency says so, and lists the five contractors in place of the chart.
 62. **ECharts.** The new charts use Apache ECharts. It loads as its own file, and only on a page that shows a chart. The SVG renderer passes the colour variables of the theme on to the page, so a chart follows the light and the dark mode without a new drawing. A tooltip writes names as text and never as HTML, because the names come from the data. The budget map, the trail and the bars inside lists stay as HTML: they are links and buttons, which the keyboard and a screen reader can use.
 
+## Decisions from the review of the whole application
+
+Reviews read every file of the build and of the application. Each decision below fixes a finding that the code or the data confirmed.
+
+63. **Earlier names of an agency.** The budget dataset holds the name of an agency for each year, and 28 agencies changed theirs. PhilGEPS and the audit report keep the name of the day. The build now also matches an earlier name, with a lower score (0.95 for an equal name, 0.85 for the start of a name). This links 64 more offices to an agency, moves 7 campuses of the science high school from the education department to their own agency, and matches 249 more audit rows. Agencies such as the audit commission and the elections commission had no audit amounts in any year before.
+64. **Two audit rows for one agency and year.** The first row of the report wins. A row with an earlier name never wins over a row with the current name, because the report can list a unit under a name that the whole agency had before.
+65. **Joint ventures in the DPWH data.** 11,625 projects name several contractors in one field. The build now splits the field and links each partner to its own page. The page of a contractor lists these projects apart from its own, because each contract cost is of the whole project. A partner whose name reads like a person's is withheld, and the name of the whole field then shows the same words in its place.
+66. **Two award rules.** PhilGEPS names national and international competitive bidding as modes of their own. In both, every supplier can bid, so the rule "split awards" now leaves them out like public bidding. The rule "amount at budget" now counts each award in its share, also one with an unknown amount or budget, because such an award can differ from the budget. Before, the share read too high.
+67. **Smaller files.** A page loads a whole bucket for one record. The build now writes 4,096 buckets of contractors, 2,048 of projects, 1,024 of offices and 256 of awards for each year. The results have 12,864 files, below the 20,000 of the static host.
+68. **The keyboard on a new page.** A link to another page moves the focus to the main part of the page, and the browser tab has the name of the record. "Show more" moves the focus to the first new row. A picker keeps the focus while the page behind it changes.
+69. **A case file that the browser does not store.** A full or closed storage kept a case file only until the tab closed, and the page said nothing. The page and the pin now show a warning that asks the visitor to export the file.
+
 ## Review decisions
 
 Claude made each decision below from the names and the totals. No person has checked them. Each row in the review files is marked `claude`.
@@ -188,7 +200,7 @@ Claude made each decision below from the names and the totals. No person has che
 - 19 matches set by hand: campuses, hospitals and district offices whose names do not start with the name of their agency.
 - 13 kinds of office set by hand: local governments that PhilGEPS lists as national agencies.
 
-The build writes four review files to `pipeline/out/review/`: the agency matches (6,744 rows in the first build), the offices with no match (3,188), the audit rows with no match (692) and the possible contractor pairs (3,990).
+The build writes four review files to `pipeline/out/review/`: the agency matches (6,829 rows in the build of 2026-12-25), the offices with no match (3,084), the audit rows with no match (443) and the possible contractor pairs (3,549).
 
 ## Measurements
 
@@ -197,17 +209,17 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 and 202
 | Measurement | Value |
 |---|---|
 | Download of the PhilGEPS file (1.22 GB) | 175 seconds |
-| `bun run build:data`, time | 230 to 734 seconds over twelve runs. The longer runs shared the machine with test runs. |
-| `bun run build:data`, size of the results | 2,768 files, 1.64 GB |
-| Largest result file | `awards/2024/39.json`, 2.9 MB |
-| Size by folder | awards 1.0 GB, contractors 362 MB, projects 166 MB, offices 118 MB, project lists 50 MB, search 22 MB |
+| `bun run build:data`, time | 230 to 734 seconds over fourteen runs. The longer runs shared the machine with test runs. |
+| `bun run build:data`, size of the results | 12,864 files, 1.67 GB |
+| Largest result file | `project-lists/13.json`, 2.1 MB |
+| Size by folder | on the disk: awards 963 MB, contractors 501 MB, projects 264 MB, offices 144 MB, project lists 48 MB, search 22 MB |
 | Search files | `search/offices.json` 2.1 MB; a contractor shard is at most 1.9 MB |
-| Load of an office page | The page of the largest office reads one bundle of 612 KB. On the local server its data arrived 0.6 seconds after the page started to load. |
+| Load of an office page | The page of the largest office reads one bundle of 232 KB. The first build had a bundle of 612 KB, and on the local server its data arrived 0.6 seconds after the page started to load. |
 | Awards read, kept | 4,903,849 read, 4,888,471 kept |
-| Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,278 contractors, 248,421 projects |
+| Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,277 contractors, 248,421 projects |
 | Awards with a withheld contractor name | 88,091 |
 | Awards with a decoded HTML entity | 71,742 |
-| Flags | 9,515: low spending 24, last-quarter rush 0 (switched off), contractor share 5,366, split awards 2,361, short notice 66, amount at budget 1,496, completed and not finished 67, many projects 135 |
+| Flags | 9,507: low spending 25, last-quarter rush 0 (switched off), contractor share 5,366, split awards 2,354, short notice 66, amount at budget 1,494, completed and not finished 67, many projects 135 |
 | Same result from the same files | Two builds of 2026-12-24 in a row gave 2,767 files with equal SHA-256 sums and the same snapshot. Only `build-report.json` differs: it holds the run time. |
 
 The results fit the static host of the plan: 20,000 files of at most 25 MiB each.
