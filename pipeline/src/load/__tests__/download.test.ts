@@ -87,14 +87,45 @@ describe("ensureFile", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("refuses a cached file with another sum and downloads nothing", async () => {
+  it("downloads again a cached file with another sum and replaces it", async () => {
     cache(OTHER);
+    serve(CONTENT);
+
+    await expect(ensureFile(DOWNLOAD, cacheDir)).resolves.toEqual({
+      path: target(),
+      sha256: DOWNLOAD.sha256,
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(DOWNLOAD.url);
+    expect(readFileSync(target(), "utf8")).toBe(CONTENT);
+    expect(existsSync(`${target()}.part`)).toBe(false);
+  });
+
+  it("keeps the old cached file when the new download has another sum", async () => {
+    const downloaded = "a third file of the source";
+    cache(OTHER);
+    serve(downloaded);
 
     const error = await failureOf(ensureFile(DOWNLOAD, cacheDir));
 
     expect(error).toBeInstanceOf(Error);
-    expect(error).toHaveProperty("message", mismatch(sumOf(OTHER)));
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(error).toHaveProperty("message", mismatch(sumOf(downloaded)));
+    expect(readFileSync(target(), "utf8")).toBe(OTHER);
+    expect(existsSync(`${target()}.part`)).toBe(false);
+  });
+
+  it("keeps the old cached file when the new download fails", async () => {
+    cache(OTHER);
+    serve("Server error", 500);
+
+    const error = await failureOf(ensureFile(DOWNLOAD, cacheDir));
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toHaveProperty(
+      "message",
+      `Download failed with status 500: ${DOWNLOAD.url}`,
+    );
+    expect(readFileSync(target(), "utf8")).toBe(OTHER);
+    expect(existsSync(`${target()}.part`)).toBe(false);
   });
 
   it("downloads a missing file into its sub-folder and gives its sum", async () => {

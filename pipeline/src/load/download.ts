@@ -37,7 +37,7 @@ function mismatch(download: Download, actual: string): Error {
 }
 
 /**
- * Gives the path of a source file and its sum, and downloads the file when the cache does not hold it.
+ * Gives the path of a source file and its sum. If the cache holds no file with the right sum, it downloads the file.
  * The build turns these files into statements about named offices and companies, so it reads a file only when
  * its sum is the one that the code names. A download goes to a `.part` file first, so a broken or changed file
  * never gets the name that the build reads.
@@ -49,8 +49,8 @@ export async function ensureFile(
   const path = join(cacheDir, download.file);
   if (existsSync(path)) {
     const cached = await sha256Of(path);
-    if (cached !== download.sha256) throw mismatch(download, cached);
-    return { path, sha256: cached };
+    if (cached === download.sha256) return { path, sha256: cached };
+    // The code can name a newer file than the cached one, so the download below replaces it.
   }
   mkdirSync(dirname(path), { recursive: true });
   const response = await fetch(download.url);
