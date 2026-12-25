@@ -140,9 +140,15 @@ function matchRow(
   return { agencyId: other, link: OTHER_DEPARTMENT, row };
 }
 
+/** The year of an agency that a row fills. */
+function slotOf({ agencyId, row }: AuditMatch): string {
+  return `${row.year}|${agencyId}`;
+}
+
 /**
  * Matches the rows of the audit report to the budget agencies by name.
  * The report numbers its agencies itself and carries no budget code, so the name is the only shared field.
+ * The first row of a year wins, but a row with an earlier name never wins over a row with a current name.
  */
 export function matchAuditRows(
   agencies: ReadonlyArray<BudgetAgency>,
@@ -150,20 +156,35 @@ export function matchAuditRows(
   amounts: BudgetAmounts = new Map(),
 ): { matched: Array<AuditMatch>; unmatched: Array<AuditRow> } {
   const index = indexAgencies(agencies);
-  const matched: Array<AuditMatch> = [];
-  const unmatched: Array<AuditRow> = [];
-  const taken = new Set<string>();
+  const found: Array<{ row: AuditRow; match: AuditMatch | null }> = [];
+  const current = new Set<string>();
   for (let i = 0, len = rows.length; i < len; i++) {
     const row = rows[i];
     if (row == null || row.level !== "agency") continue;
     const match = matchRow(index, row, amounts);
+    found.push({ row, match });
+    if (match != null && match.link !== EARLIER_NAME)
+      current.add(slotOf(match));
+  }
+
+  const matched: Array<AuditMatch> = [];
+  const unmatched: Array<AuditRow> = [];
+  const taken = new Set<string>();
+  for (let i = 0, len = found.length; i < len; i++) {
+    const entry = found[i];
+    if (entry == null) continue;
+    const { row, match } = entry;
     // One agency has one row for a year. A second row that leads to it is another unit of the report.
-    const slot = `${row.year}|${match?.agencyId}`;
-    if (match == null || taken.has(slot)) {
+    if (match == null || taken.has(slotOf(match))) {
       unmatched.push(row);
       continue;
     }
-    taken.add(slot);
+    // The report can list a unit under a name that the whole agency had before, above the row of the agency.
+    if (match.link === EARLIER_NAME && current.has(slotOf(match))) {
+      unmatched.push(row);
+      continue;
+    }
+    taken.add(slotOf(match));
     matched.push(match);
   }
   return { matched, unmatched };
