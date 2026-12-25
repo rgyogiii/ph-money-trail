@@ -15,6 +15,10 @@ import { Button } from "./ui";
 /** How many of the largest places the card lists. */
 const LISTED = 3;
 
+/** The build adds an office to a place only if its record has a province, so the sums are not the totals of all awards. */
+const COVERAGE =
+  "These figures cover only the offices whose province PhilGEPS states. The main offices of many departments, such as DPWH, state none, so their awards are not counted here.";
+
 function Figure({
   label,
   note = null,
@@ -75,6 +79,7 @@ export function PlacesGlance({
           {share}
         </Figure>
       </dl>
+      <p className="text-sm text-muted">{COVERAGE}</p>
       {sorted.length > 0 && (
         // The rows reach into the padding of the card, so their words line up with the words around the list.
         <ul aria-label="Largest places" className="-mx-3">
