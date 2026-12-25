@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WITHHELD_NAME } from "../../clean/persons";
+import { readsLikePerson, WITHHELD_NAME } from "../../clean/persons";
 import { contractorGroupKey } from "../../match/normalize";
 import { type ProjectRecord } from "../../model/records";
 import { linkPartners, linkProjectContractor } from "../project-links";
@@ -95,7 +95,7 @@ describe("linkPartners", () => {
   it("links each partner of a joint venture in the order of the name", () => {
     const venture = project("OTHER BUILDERS / SAMPLE BUILDERS");
 
-    linkPartners(venture, known);
+    linkPartners(venture, known, readsLikePerson);
 
     expect(venture.partners).toEqual([
       { name: "OTHER BUILDERS", contractorId: "c-2", link: SAME_NAME },
@@ -107,7 +107,7 @@ describe("linkPartners", () => {
   it("keeps a partner that matches no contractor, and links one without its bracketed text", () => {
     const venture = project("SAMPLE BUILDERS (CEBU) / UNKNOWN BUILDERS");
 
-    linkPartners(venture, known);
+    linkPartners(venture, known, readsLikePerson);
 
     expect(venture.partners).toEqual([
       {
@@ -149,19 +149,34 @@ describe("linkPartners", () => {
     ({ contractorName, shown, partners }) => {
       const venture = project(contractorName);
 
-      linkPartners(venture, known);
+      linkPartners(venture, known, readsLikePerson);
 
       expect(venture.partners).toEqual(partners);
       expect(venture.contractorName).toBe(shown);
     },
   );
 
+  it("withholds a partner with a business word when the passed check is true, and keeps its neighbour", () => {
+    const hidden = "SAMPLE RICE MILL - JUAN DELA CRUZ";
+    // The hidden partner is also a known contractor, so it must not link to it.
+    const withHidden = new Map([...known, [contractorGroupKey(hidden), "c-5"]]);
+    const venture = project(`${hidden} / SAMPLE BUILDERS`);
+
+    linkPartners(venture, withHidden, (name) => name === hidden);
+
+    expect(venture.partners).toEqual([
+      { name: WITHHELD_NAME, contractorId: null, link: null },
+      { name: "SAMPLE BUILDERS", contractorId: "c-1", link: SAME_NAME },
+    ]);
+    expect(venture.contractorName).toBe(`${WITHHELD_NAME} / SAMPLE BUILDERS`);
+  });
+
   it.each([null, "SAMPLE BUILDERS", "JUAN SAMPLE CRUZ", "A/B TRADING"])(
     "changes nothing for the contractor %j",
     (contractorName) => {
       const single = project(contractorName);
 
-      linkPartners(single, known);
+      linkPartners(single, known, readsLikePerson);
 
       expect(single).toEqual(project(contractorName));
     },

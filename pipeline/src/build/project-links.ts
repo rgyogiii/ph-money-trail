@@ -1,4 +1,4 @@
-import { readsLikePerson, WITHHELD_NAME } from "../clean/persons";
+import { WITHHELD_NAME } from "../clean/persons";
 import { contractorGroupKey } from "../match/normalize";
 import { type Link, type ProjectRecord } from "../model/records";
 import { joinPartners, partnerNames } from "../projects/dpwh";
@@ -38,16 +38,17 @@ export function linkProjectContractor(
 
 /**
  * Fills in the partners of a joint venture, each with its own link to a PhilGEPS contractor.
- * A partner whose name reads like a person's is withheld, also in the contractor name of the project.
+ * A partner for which `namesPerson` is true is withheld, also in the contractor name of the project.
  */
 export function linkPartners(
   project: ProjectRecord,
   contractors: ReadonlyMap<string, string>,
+  namesPerson: (name: string) => boolean,
 ) {
   const names = partnerNames(project.contractorName);
   if (names.length === 0) return;
   project.partners = names.map((name) => {
-    if (readsLikePerson(name)) {
+    if (namesPerson(name)) {
       return { name: WITHHELD_NAME, contractorId: null, link: null };
     }
     const found = linkProjectContractor(name, contractors);
