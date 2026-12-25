@@ -28,9 +28,9 @@ Each step is an amount with its source, or the word "Unknown" with the reason an
 - Eight rules look for patterns in the records, such as one contractor with most of an office's awards.
 - A case file collects the facts, the open questions and a person's own sourced notes. It stays in the browser and exports to Markdown with every source.
 
-## Numbers of the first build
+## Numbers of one build
 
-Measured on 2026-12-24, on one Mac, from the files of that day.
+Measured on 2026-12-25, on one Mac, from the files of that day.
 
 | Measurement | Value |
 |---|---|
@@ -38,12 +38,12 @@ Measured on 2026-12-24, on one Mac, from the files of that day.
 | Awards kept after the cleaning rules | 4,888,471 |
 | Offices on PhilGEPS with an award | 23,553 |
 | Budget agencies | 420 |
-| Contractors after grouping the spellings | 118,278 |
+| Contractors after grouping the spellings | 118,277 |
 | DPWH projects | 248,421 |
-| DPWH projects linked to a budget line | 58,243 |
-| Patterns that the rules found | 9,515 |
+| DPWH projects linked to a budget line | 60,742 |
+| Patterns that the rules found | 9,507 |
 | Time of one build | 4 to 12 minutes |
-| Result files | 2,768 files, 1.64 GB, the largest 2.9 MB |
+| Result files | 12,864 files, 1.67 GB, the largest 2.1 MB |
 
 The static host that the plan names allows 20,000 files of at most 25 MiB each. The results fit.
 
