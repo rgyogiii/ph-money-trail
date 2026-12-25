@@ -1271,6 +1271,106 @@ describe("the full list of places", () => {
     expect(firstName("Places")).toBe("Example Row 001");
     expect(sortPicker().selectedOptions[0]?.textContent).toBe("Name");
   });
+
+  /**
+   * Lets jsdom finish a navigation inside the test that started it. It follows a clicked link in a later task,
+   * so a link left in the queue changes the address of the next test.
+   */
+  async function navigationEnds() {
+    // jsdom queues with `setImmediate`, and immediates run in order. The second turn is for `hashchange`.
+    await act(async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+  }
+
+  /** Waits until the address has finished its change and the page has its heading. */
+  async function arriveAt({ heading }: Page) {
+    await navigationEnds();
+    await screen.findByRole("heading", { level: 1, name: heading });
+  }
+
+  /** Opens the page of 95 places and shows the full list. */
+  async function openFullList() {
+    manyPlaces(95);
+    await openPage(PLACES_PAGE);
+    fireEvent.click(showAllPlaces(95));
+  }
+
+  /** Follows the link of the first row of the full list to the page of that place. */
+  async function followFirstPlace() {
+    fireEvent.click(linkOfRow("Places", 0));
+    await arriveAt(PLACE_PAGE);
+  }
+
+  /** Changes the hash, which adds a new entry to the history as a link does. */
+  async function goToHash(page: Page) {
+    act(() => {
+      window.location.hash = page.hash;
+    });
+    await arriveAt(page);
+  }
+
+  it.each([
+    { by: "its link", leave: followFirstPlace },
+    {
+      by: "a change of the hash",
+      leave: () => goToHash({ ...PLACE_PAGE, hash: "#/place/p-095" }),
+    },
+  ])(
+    "is open again on Back from a place that the visitor opened by $by",
+    async ({ leave }) => {
+      await openFullList();
+      await leave();
+      expect(window.location.hash).toBe("#/place/p-095");
+
+      act(() => window.history.back());
+      await arriveAt(PLACES_PAGE);
+
+      expect(window.location.hash).toBe(PLACES_PAGE.hash);
+      expect(rowsOf("Places")).toHaveLength(95);
+      expect(queryShowAllPlaces()).toBeNull();
+    },
+  );
+
+  it("stays open through a reload", async () => {
+    await openFullList();
+
+    cleanup();
+    render(<App />);
+    await arriveAt(PLACES_PAGE);
+
+    expect(rowsOf("Places")).toHaveLength(95);
+    expect(queryShowAllPlaces()).toBeNull();
+  });
+
+  it("is closed on a new visit after another page", async () => {
+    await openFullList();
+    await followFirstPlace();
+
+    await goToHash(PLACES_PAGE);
+
+    expect(showAllPlaces(95)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Places" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "All 95 places" })).toBeNull();
+  });
+
+  it("opens with a click that keeps what the history state holds", async () => {
+    manyPlaces(95);
+    await openPage(PLACES_PAGE);
+    // The app has set its mark of the visit. The second value stands for any other one in the same state.
+    expect(window.history.state).not.toBeNull();
+    window.history.replaceState(
+      { ...window.history.state, example: "Sample value" },
+      "",
+    );
+    const before = { ...window.history.state };
+
+    fireEvent.click(showAllPlaces(95));
+
+    expect(rowsOf("Places")).toHaveLength(95);
+    expect(window.history.state).toMatchObject(before);
+  });
 });
 
 describe("the page of the places with no place", () => {

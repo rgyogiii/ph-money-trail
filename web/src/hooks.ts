@@ -113,6 +113,28 @@ export function useShowMore<T extends HTMLElement>(first: number) {
   return { limit, list, showMore, reset };
 }
 
+/**
+ * A part of a page that opens with a click and stays open for this visit. The history keeps the choice with the visit,
+ * so the part is open again on Back, on Forward and after a reload. A link to the page starts a new visit, and the
+ * part is closed there.
+ */
+export function useOpenForVisit(part: string): {
+  isOpen: boolean;
+  open(): void;
+} {
+  const [isOpen, setIsOpen] = useState(
+    () => window.history.state?.[part] === true,
+  );
+
+  function open() {
+    // The state also holds the mark of `useTopOfNewPage`, so the new value joins it and does not replace it.
+    window.history.replaceState({ ...window.history.state, [part]: true }, "");
+    setIsOpen(true);
+  }
+
+  return { isOpen, open };
+}
+
 function followHash(change: () => void): () => void {
   window.addEventListener("hashchange", change);
   return () => window.removeEventListener("hashchange", change);
