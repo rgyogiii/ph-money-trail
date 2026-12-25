@@ -11,14 +11,20 @@ const ENTITIES: Readonly<Record<string, string>> = {
 
 const ENTITY = /&(?:amp|nbsp|quot|lt|gt|apos|#39);/gi;
 
-/**
- * Writes the HTML entities of a text as plain characters, one time. An entity that is not in the list stays.
- * @example
- * decodeEntities("A &AMP; B TRADING") // → "A & B TRADING"
- */
-export function decodeEntities(text: string): string {
+function decodeOnce(text: string): string {
   return text.replace(
     ENTITY,
     (entity) => ENTITIES[entity.toLowerCase()] ?? entity,
   );
+}
+
+/**
+ * Writes the HTML entities of a text as plain characters. An entity that is not in the list stays.
+ * The exports encode some texts twice, so the text is decoded two times.
+ * @example
+ * decodeEntities("A &AMP; B TRADING") // → "A & B TRADING"
+ * decodeEntities("A &AMP;AMP; B TRADING") // → "A & B TRADING"
+ */
+export function decodeEntities(text: string): string {
+  return decodeOnce(decodeOnce(text));
 }
