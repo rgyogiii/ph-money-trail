@@ -26,7 +26,7 @@ export function FilterField({
         onChange={(event) => onChange(event.target.value)}
         placeholder={label}
         // iOS zooms into a field whose text is smaller than 16 pixels. From `sm` on it is as high as a dropdown.
-        className="w-full rounded-xl border border-line bg-card py-2 pr-3 pl-10 text-base text-ink sm:text-sm"
+        className="w-full rounded-xl border border-line bg-card py-2 pr-3 pl-10 text-base text-ellipsis text-ink placeholder:text-muted sm:text-sm"
       />
     </div>
   );

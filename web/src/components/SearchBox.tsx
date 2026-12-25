@@ -76,7 +76,7 @@ function SearchField({
         placeholder="Office or contractor"
         // The browser's own list of earlier words would cover the suggestions.
         autoComplete="off"
-        className="w-full rounded-xl border border-line bg-card py-2 pr-3 pl-10 text-ink"
+        className="w-full rounded-xl border border-line bg-card py-2 pr-3 pl-10 text-ink placeholder:text-muted"
       />
     </>
   );
