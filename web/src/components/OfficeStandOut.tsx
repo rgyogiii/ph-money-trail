@@ -9,16 +9,14 @@ import {
   type OfficeRecord,
   type OfficeYear,
 } from "@ph-money-trail/pipeline/model/records";
+import {
+  TOP_CONTRACTORS,
+  topFiveShare,
+} from "@ph-money-trail/pipeline/model/top-contractors";
 import { type ReactNode, useMemo } from "react";
 import { sumOrUnknown } from "../lib/keyFigures";
 import { moneyTrend } from "../lib/moneyTrend";
-import {
-  agencySpread,
-  sizeSpread,
-  sizeWords,
-  TOP_CONTRACTORS,
-  topFiveShare,
-} from "../lib/officeCompare";
+import { agencySpread, sizeSpread, sizeWords } from "../lib/officeCompare";
 import { hrefOf } from "../lib/route";
 import { addsUpOffices } from "../lib/sentences";
 import { countOf } from "../lib/words";
@@ -98,6 +96,13 @@ function LargestContractors({
   );
 }
 
+/** Says how many awards the share cannot place, with a space before it, or gives an empty text when each has a name. */
+function unnamedNote({ unnamed, count }: AwardSummary): string {
+  if (unnamed === 0) return "";
+  const verb = unnamed === 1 ? "names" : "name";
+  return ` ${formatCount(unnamed)} of its ${formatCount(count)} awards ${verb} no contractor, so the share can be higher.`;
+}
+
 /** Compares the part of the largest contractors with the offices of the same size. */
 function ContractorsCard({
   office,
@@ -116,7 +121,7 @@ function ContractorsCard({
     const spread = sizeSpread(file, year, awards.total);
     if (spread == null) return null;
     return {
-      text: `At a typical office of its size, the five largest hold ${formatPercent(spread.typical)}. Its size: ${sizeWords(spread.from)} in awards.`,
+      text: `At a typical office of its size, the five largest hold ${formatPercent(spread.typical)}. Its size: ${sizeWords(spread.from)} in awards.${unnamedNote(awards)}`,
       chart: (
         <SpreadChart
           spread={spread}
@@ -134,7 +139,7 @@ function ContractorsCard({
     return (
       <StandOutCard
         title={title}
-        text={`It adds up the awards of ${formatCount(office.memberCount)} offices, so it cannot be compared with single offices.`}
+        text={`It adds up the awards of ${formatCount(office.memberCount)} offices, so it cannot be compared with single offices.${unnamedNote(awards)}`}
       >
         <LargestContractors office={office} year={year} awards={awards} />
       </StandOutCard>

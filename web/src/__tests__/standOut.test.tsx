@@ -719,6 +719,55 @@ describe("the card of the trend", () => {
     expect(within(unknown).queryByRole("link")).toBeNull();
   });
 
+  it("shows the one known amount of a year, and links each year of the record", async () => {
+    const empty = { budgetLaw: null, awards: null };
+    await openOffice({
+      ...OFFICE,
+      years: [
+        YEAR_2024,
+        { ...empty, year: 2023, audit: audit(15 * BILLION, null) },
+        { ...empty, year: 2022, audit: audit(null, 7 * BILLION) },
+        { ...empty, year: 2021, audit: null },
+        { ...YEAR_2022, year: 2019 },
+      ],
+    });
+    const table = await openNumbers();
+
+    expect(within(table).getAllByRole("row")).toHaveLength(7);
+    for (const { year, cells, linked } of [
+      {
+        year: "2023",
+        cells: ["₱15 billion", "? Unknown", "? Unknown"],
+        linked: true,
+      },
+      {
+        year: "2022",
+        cells: ["? Unknown", "₱7 billion", "? Unknown"],
+        linked: true,
+      },
+      {
+        year: "2021",
+        cells: ["? Unknown", "? Unknown", "? Unknown"],
+        linked: true,
+      },
+      {
+        year: "2020",
+        cells: ["? Unknown", "? Unknown", "? Unknown"],
+        linked: false,
+      },
+    ]) {
+      const row = rowOfYear(table, year);
+      const texts = within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+      expect(texts).toEqual([year, ...cells]);
+      const link = within(row).queryByRole("link");
+      expect(link?.getAttribute("href") ?? null).toBe(
+        linked ? `#/office/${OFFICE_ID}/${year}` : null,
+      );
+    }
+  });
+
   it("opens the year of the point that the visitor picks", async () => {
     await openOffice();
 
@@ -821,6 +870,7 @@ describe("the card of the contractors", () => {
       ),
     );
     expect(await chartIn(TOP_CHART)).toBeTruthy();
+    expect(mainText()).not.toContain("so the share can be higher");
   });
 
   it("has no chart when its size has no row", async () => {
@@ -968,6 +1018,83 @@ describe("the card of the contractors", () => {
     },
   );
 
+  /** The office with these awards in 2024, of which some name no contractor. */
+  function officeWith(
+    count: number,
+    unnamed: number,
+    memberCount = 1,
+  ): OfficeRecord {
+    const summary: AwardSummary = { ...awards(6), count, unnamed };
+    return {
+      ...OFFICE,
+      memberCount,
+      years: [{ ...YEAR_2024, awards: summary }],
+    };
+  }
+
+  const TYPICAL =
+    "At a typical office of its size, the five largest hold 55%. Its size: ₱100 million to ₱1 billion in awards.";
+
+  it.each([
+    {
+      count: 50,
+      unnamed: 2,
+      sentence:
+        "2 of its 50 awards name no contractor, so the share can be higher.",
+    },
+    {
+      count: 20,
+      unnamed: 1,
+      sentence:
+        "1 of its 20 awards names no contractor, so the share can be higher.",
+    },
+    {
+      count: 50_000,
+      unnamed: 1200,
+      sentence:
+        "1,200 of its 50,000 awards name no contractor, so the share can be higher.",
+    },
+  ])(
+    "adds to the comparison: $sentence",
+    async ({ count, unnamed, sentence }) => {
+      await openOffice(officeWith(count, unnamed));
+      await chartIn(TOP_CHART);
+
+      expect(mainText()).toContain(`${TYPICAL} ${sentence}`);
+    },
+  );
+
+  it("adds the sentence about unnamed awards to an agency of several offices", async () => {
+    await openOffice(officeWith(50, 2, 392));
+
+    expect(
+      await screen.findByText(
+        `${addsUp("392")} 2 of its 50 awards name no contractor, so the share can be higher.`,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("adds no sentence when there are too few offices", async () => {
+    await openOffice(officeWith(50, 2), comparison(10, []));
+
+    expect(await screen.findByText(TOO_FEW_OFFICES)).toBeTruthy();
+    expect(mainText()).not.toContain("so the share can be higher");
+  });
+
+  it.each([
+    { label: "a single office", memberCount: 1 },
+    { label: "an agency of several offices", memberCount: 392 },
+  ])(
+    "is absent for $label with more than 5% unnamed awards",
+    async ({ memberCount }) => {
+      await openOffice(officeWith(50, 3, memberCount));
+
+      expect(await findCard(PAID_HEADING)).toBeTruthy();
+      expect(queryHeading(/five largest contractors/)).toBeNull();
+      expect(screen.queryByRole("list", { name: TOP_LIST })).toBeNull();
+    },
+  );
+
   it("is absent with 5 named contractors", async () => {
     await openOffice({
       ...OFFICE,
@@ -998,7 +1125,12 @@ describe("the cards while the overview does not give a comparison", () => {
       },
     },
   ])("say so when it $state, and the trend does not wait", async (sample) => {
-    vi.mocked(loadOffice).mockResolvedValue(OFFICE);
+    // Two of the awards name no contractor, which adds nothing to these words.
+    const unnamed = { ...awards(6), unnamed: 2 };
+    vi.mocked(loadOffice).mockResolvedValue({
+      ...OFFICE,
+      years: [{ ...YEAR_2024, awards: unnamed }, YEAR_2022],
+    });
     sample.set();
     visit(`#/office/${OFFICE_ID}/2024`);
     await screen.findByTestId("step-assigned");

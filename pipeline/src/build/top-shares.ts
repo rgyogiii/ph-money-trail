@@ -1,9 +1,7 @@
 import { officeSizeOf, type SizeSpread } from "../model/files";
 import { type AwardSummary } from "../model/records";
 import { spreadOf } from "../model/shares";
-
-/** How many of an office's largest contractors count together. */
-const TOP_CONTRACTORS = 5;
+import { topFiveShare } from "../model/top-contractors";
 
 /** The fewest offices that can show what is typical for a size. */
 const MIN_OFFICES = 30;
@@ -16,15 +14,9 @@ export interface TopShares {
   rows(): Array<SizeSpread>;
 }
 
-function shareOfTop({ top, total }: AwardSummary): number {
-  let sum = 0;
-  for (let i = 0; i < TOP_CONTRACTORS; i++) sum += top[i]?.total ?? 0;
-  return sum / total;
-}
-
 /**
  * Makes the collector. It keeps the sizes apart, because the typical share falls as the awards of an office grow.
- * An office with five contractors or fewer always gives 100% to its largest five, so it does not count.
+ * An office whose share would mislead does not count.
  */
 export function createTopShares(): TopShares {
   const years = new Map<number, Map<number, Array<number>>>();
@@ -47,8 +39,8 @@ export function createTopShares(): TopShares {
     add(summaries) {
       for (const [year, summary] of summaries) {
         const from = officeSizeOf(summary.total);
-        if (from == null || summary.contractors <= TOP_CONTRACTORS) continue;
-        sharesFor(year, from).push(shareOfTop(summary));
+        const share = topFiveShare(summary);
+        if (from != null && share != null) sharesFor(year, from).push(share);
       }
     },
     rows() {
