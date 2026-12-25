@@ -51,16 +51,27 @@ export interface FlagIndexRow {
 // One request for each file: a second reader of the same file waits for the first answer.
 const requests = new Map<string, Promise<unknown>>();
 
+/** Waits for a step of a request. The browser's own error names no action, so the page's words replace it. */
+async function orNoData<T>(step: Promise<T>): Promise<T> {
+  try {
+    return await step;
+  } catch {
+    throw new Error(NO_DATA);
+  }
+}
+
 async function fetchJson(path: string): Promise<unknown> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/${path}`);
+  const response = await orNoData(
+    fetch(`${import.meta.env.BASE_URL}data/${path}`),
+  );
   if (response.status === 404) return null;
   // Any other failure is not "no such record": the page shows the error, and the next visit asks again.
   if (!response.ok) throw new Error(NO_DATA);
   const type = response.headers.get("Content-Type") ?? "";
   // A static host can answer a missing file with the page of the application.
   if (type.includes("text/html")) return null;
-  const data: unknown = await response.json();
-  return data;
+  // The connection can end inside the body, which leaves JSON that does not parse.
+  return orNoData<unknown>(response.json());
 }
 
 /** Reads one result file. A file that does not exist gives `null`. */
