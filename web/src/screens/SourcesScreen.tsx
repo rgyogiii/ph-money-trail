@@ -3,80 +3,29 @@ import {
   type CoverageRow,
 } from "@ph-money-trail/pipeline/model/files";
 import { OFFICE_KINDS } from "@ph-money-trail/pipeline/model/records";
-import {
-  SOURCES,
-  type SourceInfo,
-} from "@ph-money-trail/pipeline/model/sources";
-import { Answer, ErrorNote, Loading, OutLink, Section } from "../components/ui";
+import { SOURCES } from "@ph-money-trail/pipeline/model/sources";
+import { OutLink } from "../components/links";
+import { SourceCard } from "../components/SourceCard";
+import { Answer, ErrorNote, Loading, Section } from "../components/ui";
 import { loadCleaning, loadCoverage } from "../data/load";
 import { useResource } from "../hooks";
+import { countOf, formatDay } from "../lib/words";
 import { REPO_URL } from "../site";
 
-/** The sources in the order of the trail: budget, audit, awards, projects, then the live service and the visitor. */
+/**
+ * The sources in the order of the trail: the budget and its audit, then the awards, the projects and the visitor. On a
+ * wide screen the first three fill one column and the rest fill the other, and the two end at about the same height.
+ */
 const ORDER = [
   SOURCES.gaa,
   SOURCES.coa,
+  SOURCES["budget-api"],
   SOURCES.philgeps,
   SOURCES.dpwh,
-  SOURCES["budget-api"],
   SOURCES.person,
 ] as const;
 
-const ACCESS: Readonly<Record<SourceInfo["access"], string>> = {
-  build: "The build reads a downloaded copy of the whole file.",
-  browser: "Your browser asks the service when you press a button.",
-  device: "It stays in the storage of your browser.",
-};
-
 const count = new Intl.NumberFormat("en-PH");
-
-function SourceCard({ info, meta }: { info: SourceInfo; meta: BuildMeta }) {
-  const snapshot = meta.sources[info.id] ?? null;
-  return (
-    <li className="card space-y-2 p-4 text-sm">
-      <h3 className="text-base font-semibold">{info.name}</h3>
-      <p>
-        <span className="font-medium">Origin:</span> {info.origin}.
-      </p>
-      <p>
-        <span className="font-medium">Published by:</span> {info.publisher}.
-      </p>
-      <p>
-        <span className="font-medium">Licence:</span> {info.licence}
-      </p>
-      {info.credit !== "" && (
-        <p>
-          <span className="font-medium">Credit:</span> {info.credit}
-        </p>
-      )}
-      <p>
-        <span className="font-medium">How the site reads it:</span>{" "}
-        {ACCESS[info.access]}
-      </p>
-      {snapshot != null && (
-        <p className="text-muted wrap-anywhere">
-          Copy of {snapshot.retrieved}: {snapshot.file},{" "}
-          {count.format(snapshot.bytes)} bytes, SHA-256 {snapshot.sha256}.
-        </p>
-      )}
-      {info.problems.length > 0 && (
-        <>
-          <h4 className="font-medium">Known problems</h4>
-          <ul className="list-disc space-y-1 pl-5">
-            {info.problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      {info.url !== "" && (
-        <p>
-          <OutLink href={info.url}>Open the source</OutLink>
-        </p>
-      )}
-    </li>
-  );
-}
 
 /** The number columns of the coverage table: the count of offices, then one column for each step of the trail. */
 const COVERAGE_COLUMNS = [
@@ -123,7 +72,7 @@ function Coverage() {
         </thead>
         <tbody>
           {coverage.data.map((row) => (
-            <tr key={row.kind} className="border-b border-line">
+            <tr key={row.kind} className="border-line not-last:border-b">
               <th scope="row" className="py-2 pr-3 font-medium">
                 {OFFICE_KINDS[row.kind]}
               </th>
@@ -152,8 +101,8 @@ function Cleaning() {
     <>
       <p className="max-w-3xl text-sm">
         The build read {count.format(read)} awards and kept {count.format(kept)}
-        . It withholds the contractor name of {count.format(withheld)} awards,
-        because the name reads like the name of a person.
+        . It withholds the contractor name of {countOf(withheld, "award")},
+        because the name reads like a person's name or holds one.
       </p>
       <ul className="card divide-y divide-line px-4 py-1 text-sm">
         {rules.map((rule) => (
@@ -163,7 +112,7 @@ function Cleaning() {
           >
             <span className="min-w-0">{rule.description}</span>
             <span className="shrink-0 font-medium">
-              {count.format(rule.awards)} awards
+              {countOf(rule.awards, "award")}
             </span>
           </li>
         ))}
@@ -180,7 +129,7 @@ export function SourcesScreen({ meta }: { meta: BuildMeta }) {
         question="Where do the records come from?"
         sentences={[
           "Every record comes from a public file of the Philippine government that the volunteers of BetterGov.ph collected, cleaned and published.",
-          `The site was built from these files on ${meta.built}.`,
+          `The site was built from these files on ${formatDay(meta.built)}.`,
         ]}
       />
 
@@ -198,7 +147,7 @@ export function SourcesScreen({ meta }: { meta: BuildMeta }) {
       </Section>
 
       <Section title="The sources">
-        <ul className="grid items-start gap-4 lg:grid-cols-2">
+        <ul className="-mb-4 gap-4 lg:columns-2">
           {ORDER.map((info) => (
             <SourceCard key={info.id} info={info} meta={meta} />
           ))}
@@ -216,7 +165,9 @@ export function SourcesScreen({ meta }: { meta: BuildMeta }) {
       <Section title="What the site does not do">
         <ul className="max-w-3xl list-disc space-y-1 pl-5 text-sm">
           <li>
-            It names no natural person, and it has no page about a person.
+            It has no page about a private person. It hides a contractor name
+            that reads like a person's name, but a business named after its
+            owner keeps its page. The rules can miss a name.
           </li>
           <li>
             No language model writes a sentence about a company. Each sentence
