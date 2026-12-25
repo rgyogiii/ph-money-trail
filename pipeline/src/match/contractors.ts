@@ -1,4 +1,8 @@
-import { comparisonKey, nameSimilarity } from "./normalize";
+import {
+  type PreparedName,
+  preparedSimilarity,
+  prepareName,
+} from "./normalize";
 
 /** The score that merges two spellings into one contractor. Only an equal group key reaches it. */
 export const MATCH_LIMIT = 1;
@@ -21,7 +25,7 @@ export interface PossiblePair {
 
 interface Candidate {
   key: string;
-  name: string;
+  name: PreparedName;
   words: Array<string>;
 }
 
@@ -43,7 +47,7 @@ function compareBlock(
     for (let j = i + 1; j < len; j++) {
       const right = block[j];
       if (right == null || left.key === right.key) continue;
-      const score = nameSimilarity(left.name, right.name);
+      const score = preparedSimilarity(left.name, right.name);
       if (score < POSSIBLE_LIMIT || score >= MATCH_LIMIT) continue;
       // The smaller key goes first, so one pair has one form whatever the order of the block.
       if (left.key < right.key)
@@ -65,7 +69,8 @@ export function findPossibleMatches(
   for (let i = 0, len = groups.length; i < len; i++) {
     const group = groups[i];
     if (group == null) continue;
-    const words = comparisonKey(group.name).split(" ");
+    const name = prepareName(group.name);
+    const words = name.comparison.split(" ");
     const first = words[0] ?? "";
     if (first === "") continue;
     let block = blocks.get(first);
@@ -73,7 +78,7 @@ export function findPossibleMatches(
       block = [];
       blocks.set(first, block);
     }
-    block.push({ key: group.key, name: group.name, words });
+    block.push({ key: group.key, name, words });
   }
 
   const pairs: Array<PossiblePair> = [];
