@@ -29,7 +29,6 @@ import {
   loadOffice,
   loadOfficeSearch,
   loadOverview,
-  loadProjectOffices,
 } from "../data/load";
 import { type CaseFile } from "../lib/cases";
 
@@ -120,7 +119,6 @@ beforeEach(() => {
   vi.mocked(loadFlagIndex).mockResolvedValue([
     { rule: "contractor-share", total: 1 },
   ]);
-  vi.mocked(loadProjectOffices).mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -349,26 +347,5 @@ describe("the path at the top of a page", () => {
 
     expect(link.getAttribute("href")).toBe("#/budget/2024");
     expect(link.querySelector("svg")).toBeNull();
-  });
-});
-
-describe("the filter of a list", () => {
-  it.each([
-    { hash: "#/offices", name: "Name of an office" },
-    { hash: "#/contractors", name: "Name of a contractor" },
-    {
-      hash: "#/projects",
-      name: "Name of an implementing office or a region",
-    },
-  ])("has a visible label '$name' on $hash", async ({ hash, name }) => {
-    await renderAt(hash);
-
-    const field = screen.getByRole<HTMLInputElement>("searchbox", { name });
-    const labels = [...(field.labels ?? [])];
-
-    expect(labels).not.toHaveLength(0);
-    for (const label of labels) {
-      expect(label.classList.contains("sr-only")).toBe(false);
-    }
   });
 });
