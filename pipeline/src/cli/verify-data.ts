@@ -74,7 +74,10 @@ function main() {
   const meta: unknown = JSON.parse(readFileSync(metaPath, "utf8"));
   const manifest = {
     note: "The fingerprints of one run of `bun run build:data`. The results themselves are not in the repository.",
-    snapshot: snapshotFingerprint(files),
+    // `meta.json` holds the day of the build, so on another day it would change the snapshot of equal results.
+    snapshot: snapshotFingerprint(
+      files.filter((file) => file.path !== "meta.json"),
+    ),
     files: files.length,
     bytes,
     meta,
