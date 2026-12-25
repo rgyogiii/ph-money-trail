@@ -191,7 +191,7 @@ Reviews read every file of the build and of the application. Each decision below
 67. **Smaller files.** A page loads a whole bucket for one record. The build now writes 4,096 buckets of contractors, 2,048 of projects, 1,024 of offices and 256 of awards for each year. The results have 12,864 files, below the 20,000 of the static host.
 68. **The keyboard on a new page.** A link to another page moves the focus to the main part of the page, and the browser tab has the name of the record. "Show more" moves the focus to the first new row. A picker keeps the focus while the page behind it changes.
 69. **A case file that the browser does not store.** A full or closed storage kept a case file only until the tab closed, and the page said nothing. The page and the pin now show a warning that asks the visitor to export the file.
-70. **Earlier requests.** A visit that starts at the budget asks for `overview.json` at the same time as `meta.json`. A click into the search box asks for the list of offices, which is 2.1 MB, before the first letter. A failure of an early request stays silent, because the page asks again when it needs the file and then shows the error.
+70. **Earlier requests.** A visit that starts at the budget asks for `overview.json` at the same time as `meta.json`. When the search box gets the focus, by a click or by the keyboard, the page asks for the list of offices, which is 2.0 MB, before the first letter. A failure of an early request stays silent, because the page asks again when it needs the file and then shows the error.
 
 ## Review decisions
 
@@ -214,7 +214,7 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 and 202
 | `bun run build:data`, size of the results | 12,864 files, 1.67 GB |
 | Largest result file | `project-lists/13.json`, 2.1 MB |
 | Size by folder | on the disk: awards 963 MB, contractors 501 MB, projects 264 MB, offices 144 MB, project lists 48 MB, search 22 MB |
-| Search files | `search/offices.json` 2.1 MB; a contractor shard is at most 1.9 MB |
+| Search files | `search/offices.json` 2.0 MB; a contractor shard is at most 1.9 MB |
 | Load of an office page | The page of the largest office reads one bundle of 232 KB. The first build had a bundle of 612 KB, and on the local server its data arrived 0.6 seconds after the page started to load. |
 | Awards read, kept | 4,903,849 read, 4,888,471 kept |
 | Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,277 contractors, 248,421 projects |
