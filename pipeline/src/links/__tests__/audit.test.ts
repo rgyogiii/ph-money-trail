@@ -333,6 +333,63 @@ describe("matchAuditRows with earlier names of the budget", () => {
       unmatched: [input],
     });
   });
+
+  const earlierNameRow = (changes: Partial<AuditRow> = {}) =>
+    row({
+      departmentName: "Other Executive Offices",
+      name: "Sample Computer Board",
+      ...changes,
+    });
+
+  it.each([
+    {
+      case: "of the same department, listed after",
+      departmentName: "Other Executive Offices",
+      link: SAME_DEPARTMENT,
+      currentFirst: false,
+    },
+    {
+      case: "of the same department, listed before",
+      departmentName: "Other Executive Offices",
+      link: SAME_DEPARTMENT,
+      currentFirst: true,
+    },
+    {
+      case: "of another department, listed after",
+      departmentName: "Department of Sample Planning",
+      link: OTHER_DEPARTMENT,
+      currentFirst: false,
+    },
+  ])(
+    "gives the year to a current-name row $case the earlier-name row",
+    ({ departmentName, link, currentFirst }) => {
+      const earlier = earlierNameRow();
+      const current = row({ departmentName, name: "Sample Digital Authority" });
+      const rows = currentFirst ? [current, earlier] : [earlier, current];
+
+      expect(matchAuditRows(agencies, rows)).toEqual({
+        matched: [{ agencyId: "26-030", link, row: current }],
+        unmatched: [earlier],
+      });
+    },
+  );
+
+  it("matches an earlier-name row of a year that has no current-name row", () => {
+    const earlier = earlierNameRow({ year: 2023 });
+    const current = row({
+      year: 2024,
+      departmentName: "Other Executive Offices",
+      name: "Sample Digital Authority",
+    });
+
+    expect(matchAuditRows(agencies, [earlier, current])).toEqual({
+      matched: [
+        { agencyId: "26-030", link: EARLIER_NAME, row: earlier },
+        { agencyId: "26-030", link: SAME_DEPARTMENT, row: current },
+      ],
+      unmatched: [],
+    });
+  });
 });
 
 describe("matchAuditRows with two agencies of one name in a department", () => {
