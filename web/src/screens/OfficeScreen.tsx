@@ -4,6 +4,7 @@ import {
   type OfficeYear,
 } from "@ph-money-trail/pipeline/model/records";
 import { caseContext, openCase } from "../caseActions";
+import { OfficeStandOut } from "../components/OfficeStandOut";
 import { OfficeWorkspace } from "../components/OfficeWorkspace";
 import { OfficePath } from "../components/Path";
 import { YearPicker } from "../components/Picker";
@@ -67,13 +68,14 @@ function OfficePage({
         sentences={officeAnswer(office, year)}
         action={<OfficeActions office={office} year={year} meta={meta} />}
       />
+      <OfficeStandOut office={office} entry={entry} />
       <OfficeWorkspace office={office} entry={entry} meta={meta} />
       <ReportLink kind="office" id={office.id} />
     </>
   );
 }
 
-/** The page of one office: the question, the key figures, the answer, then the map of the trail with its details. */
+/** The page of one office: the question, the key figures, the answer, what stands out, then the map of the trail. */
 export function OfficeScreen({
   id,
   year,
