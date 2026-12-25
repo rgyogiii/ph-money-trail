@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -7,6 +13,7 @@ import {
   checkResults,
   HOST_LIMITS,
   listResultFiles,
+  listResultSizes,
   type ResultFile,
   snapshotFingerprint,
 } from "../results";
@@ -49,6 +56,63 @@ describe("listResultFiles", () => {
 
   it("returns an empty list for a missing folder", () => {
     expect(listResultFiles(join(dir, "missing"))).toEqual([]);
+  });
+});
+
+describe("listResultSizes", () => {
+  let dir = "";
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "pmt-"));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function writeTree() {
+    mkdirSync(join(dir, "a", "deep"), { recursive: true });
+    writeFileSync(join(dir, "a", "deep", "c.json"), "abc");
+    writeFileSync(join(dir, "a.json"), "abcde");
+    writeFileSync(join(dir, "Z.json"), "");
+  }
+
+  it("lists every file of every folder with its size, sorted by path", () => {
+    writeTree();
+    expect(listResultSizes(dir)).toEqual([
+      { path: "Z.json", bytes: 0 },
+      { path: "a.json", bytes: 5 },
+      { path: "a/deep/c.json", bytes: 3 },
+    ]);
+  });
+
+  it("counts bytes and not characters", () => {
+    writeFileSync(join(dir, "n.json"), "\u00f1");
+    expect(listResultSizes(dir)).toEqual([{ path: "n.json", bytes: 2 }]);
+  });
+
+  it("gives the paths and sizes of listResultFiles", () => {
+    writeTree();
+    const expected = listResultFiles(dir).map(({ path, bytes }) => ({
+      path,
+      bytes,
+    }));
+    expect(listResultSizes(dir)).toEqual(expected);
+  });
+
+  it("lists a file that it has no permission to read", () => {
+    const path = join(dir, "locked.json");
+    writeFileSync(path, "abc");
+    chmodSync(path, 0o000);
+    expect(listResultSizes(dir)).toEqual([{ path: "locked.json", bytes: 3 }]);
+  });
+
+  it("returns an empty list for an empty folder", () => {
+    expect(listResultSizes(dir)).toEqual([]);
+  });
+
+  it("returns an empty list for a missing folder", () => {
+    expect(listResultSizes(join(dir, "missing"))).toEqual([]);
   });
 });
 

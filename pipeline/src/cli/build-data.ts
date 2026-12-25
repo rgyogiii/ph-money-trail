@@ -3,7 +3,7 @@ import { writeJson } from "../build/context";
 import { runBuild } from "../build/run";
 import { type Download, ensureFile } from "../load/download";
 import { type SourceSnapshot } from "../model/files";
-import { listResultFiles } from "../verify/results";
+import { listResultSizes } from "../verify/results";
 import { PATHS } from "./paths";
 
 const HUB = "https://huggingface.co/datasets/bettergovph";
@@ -92,7 +92,7 @@ async function main() {
     log,
   });
 
-  const files = listResultFiles(PATHS.out);
+  const files = listResultSizes(PATHS.out);
   let bytes = 0;
   let largest = { path: "", bytes: 0 };
   for (let i = 0, len = files.length; i < len; i++) {

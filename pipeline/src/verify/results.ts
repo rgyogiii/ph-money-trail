@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { compareText } from "../model/order";
 
 /** The limits of the static host: 20,000 files, 25 MiB for each file. */
 export const HOST_LIMITS = {
@@ -18,10 +19,10 @@ export interface ResultFile {
   sha256: string;
 }
 
-/** Lists every file below a folder with its size and its sum, by path in ascending order. */
-export function listResultFiles(dir: string): Array<ResultFile> {
-  const files: Array<ResultFile> = [];
-  if (!existsSync(dir)) return files;
+/** Lists the path of every file below a folder, in ascending order. */
+function listPaths(dir: string): Array<string> {
+  const paths: Array<string> = [];
+  if (!existsSync(dir)) return paths;
   const pending: Array<string> = [""];
   while (pending.length > 0) {
     const folder = pending.pop() ?? "";
@@ -32,21 +33,32 @@ export function listResultFiles(dir: string): Array<ResultFile> {
       let path = entry.name;
       if (folder !== "") path = `${folder}/${entry.name}`;
       if (entry.isDirectory()) pending.push(path);
-      else if (entry.isFile()) {
-        const bytes = readFileSync(join(dir, path));
-        files.push({
-          path,
-          bytes: bytes.length,
-          sha256: createHash("sha256").update(bytes).digest("hex"),
-        });
-      }
+      else if (entry.isFile()) paths.push(path);
     }
   }
-  files.sort((left, right) => {
-    if (left.path === right.path) return 0;
-    return left.path < right.path ? -1 : 1;
+  return paths.sort(compareText);
+}
+
+/** Lists every file below a folder with its size and its sum, by path in ascending order. */
+export function listResultFiles(dir: string): Array<ResultFile> {
+  return listPaths(dir).map((path) => {
+    const bytes = readFileSync(join(dir, path));
+    return {
+      path,
+      bytes: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    };
   });
-  return files;
+}
+
+/** Lists every file below a folder with its size, by path in ascending order. It does not read the files. */
+export function listResultSizes(
+  dir: string,
+): Array<Pick<ResultFile, "path" | "bytes">> {
+  return listPaths(dir).map((path) => ({
+    path,
+    bytes: statSync(join(dir, path)).size,
+  }));
 }
 
 /**
