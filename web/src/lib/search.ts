@@ -86,6 +86,7 @@ const SMALL_WORDS: ReadonlySet<string> = new Set([
   "IN",
   "TO",
   "A",
+  "NG",
 ]);
 
 /** The fewest letters that count as initials. Two letters start the names of too many offices. */
@@ -103,6 +104,8 @@ const LONG_NAMES: ReadonlyMap<string, string> = new Map([
   ["COMELEC", "COMMISSION ON ELECTIONS"],
   ["PAGCOR", "PHILIPPINE AMUSEMENT AND GAMING"],
   ["PHIVOLCS", "PHILIPPINE INSTITUTE OF VOLCANOLOGY"],
+  ["NAPOCOR", "NATIONAL POWER CORPORATION"],
+  ["PAGIBIG", "HOME DEVELOPMENT MUTUAL FUND"],
 ]);
 
 /** The name of an office in the forms that a query is compared with. */
@@ -214,6 +217,27 @@ export function findOffices(
   });
 }
 
+/** Tells whether a typed word can stand for a very common word: `TRAD` can be the start of `TRADING`. */
+function startsCommon(word: string, stop: ReadonlyArray<string>): boolean {
+  return stop.some((common) => common.startsWith(word));
+}
+
+/**
+ * Tells whether every word of a query can stand for a very common word. The build files a name under its common
+ * words only when it has no other word, so the search then finds a part of the names that match.
+ * @example
+ * isTooCommon("trading", ["TRADING"]) // → true
+ * isTooCommon("luntian trading", ["TRADING"]) // → false
+ */
+export function isTooCommon(
+  query: string,
+  stop: ReadonlyArray<string>,
+): boolean {
+  if (query.trim().length < MIN_QUERY) return false;
+  const words = searchWords(query);
+  return words.length > 0 && words.every((word) => startsCommon(word, stop));
+}
+
 /**
  * Names the file of the contractor search to load for a query.
  * The build files a contractor under each of its words except the very common ones, so the word that picks the
@@ -229,18 +253,6 @@ export function pickShard(
   const words = searchWords(query);
   const first = words[0];
   if (first == null) return null;
-  for (let i = 0, len = words.length; i < len; i++) {
-    const word = words[i];
-    if (word == null) continue;
-    let common = false;
-    for (let j = 0, count = stop.length; j < count; j++) {
-      if (stop[j]?.startsWith(word) === true) {
-        common = true;
-        break;
-      }
-    }
-    if (!common) return shardOf(word);
-  }
-  // Every word is common: the build files a name of only common words under its first word.
-  return shardOf(first);
+  // If every word is common, the first one picks the file: the build files a name of only common words under it.
+  return shardOf(words.find((word) => !startsCommon(word, stop)) ?? first);
 }

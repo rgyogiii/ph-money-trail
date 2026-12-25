@@ -9,8 +9,9 @@ import {
 import { useMemo, useState } from "react";
 import { AmountList } from "../components/AmountList";
 import { SourceNote } from "../components/facts";
+import { Missing } from "../components/Missing";
 import { Picker } from "../components/Picker";
-import { Answer, ErrorNote, Loading, Missing } from "../components/ui";
+import { Answer, ErrorNote, Loading } from "../components/ui";
 import { loadMeta, loadPlaceOffices, loadPlaces } from "../data/load";
 import { useResource } from "../hooks";
 import { type AmountRow, knownSum } from "../lib/amountRows";

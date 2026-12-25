@@ -5,10 +5,11 @@ import {
 } from "@ph-money-trail/pipeline/model/files";
 import { useMemo } from "react";
 import { BudgetParts } from "../components/BudgetParts";
+import { Missing } from "../components/Missing";
 import { Path } from "../components/Path";
 import { YearPicker } from "../components/Picker";
 import { RecordHead } from "../components/RecordHead";
-import { ErrorNote, Loading, Missing } from "../components/ui";
+import { ErrorNote, Loading } from "../components/ui";
 import { loadOverview } from "../data/load";
 import { useResource } from "../hooks";
 import { budgetLink } from "../lib/budgetPath";

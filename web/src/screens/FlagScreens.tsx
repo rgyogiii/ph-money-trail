@@ -19,7 +19,7 @@ import {
   TextLink,
 } from "../components/ui";
 import { loadFlagIndex, loadFlags } from "../data/load";
-import { useResource } from "../hooks";
+import { useResource, useShowMore } from "../hooks";
 import { caseFromFlag } from "../lib/caseBuilders";
 import { hrefOf } from "../lib/route";
 import { flagsAnswer, flagsOfYearAnswer } from "../lib/sentences";
@@ -29,6 +29,9 @@ import { countOf } from "../lib/words";
 const FIRST_FLAGS = 20;
 
 const ALL_YEARS = "all";
+
+/** The patterns while the list of a rule loads. A constant keeps one object for every render. */
+const NO_FLAGS: ReadonlyArray<FlagRecord> = [];
 
 /** The rules that are switched on, as the options of the rule filter. */
 const RULE_OPTIONS = FLAG_RULE_IDS.filter((id) => FLAG_RULES[id].enabled).map(
@@ -138,48 +141,33 @@ function FlagFilters({
   );
 }
 
-/** The patterns of one rule, strongest first, with a filter by year. */
-function RuleFlags({ rule, meta }: { rule: FlagRuleId; meta: BuildMeta }) {
-  const [year, setYear] = useState<string>(ALL_YEARS);
-  const [limit, setLimit] = useState(FIRST_FLAGS);
-  const list = useResource(`flags:${rule}`, () => loadFlags(rule));
-  const retrieved = useMemo(() => retrievedOf(meta), [meta]);
-  const info = FLAG_RULES[rule];
+/** Says how many patterns the list has. `total` counts all of them, and the file holds only the strongest of many. */
+function answerOf(
+  total: number,
+  held: number,
+  chosen: number,
+  year: string,
+): string {
+  if (year === ALL_YEARS) return flagsAnswer(total, Math.min(held, total));
+  // A count by year is a count of the patterns that the file holds.
+  if (total > held) return flagsOfYearAnswer(chosen, held, total, year);
+  return flagsAnswer(chosen, chosen);
+}
 
-  if (list.status === "loading") return <Loading />;
-  if (list.status === "error") return <ErrorNote message={list.message} />;
-  const chosen = list.data.flags.filter(
-    (flag) => year === ALL_YEARS || String(flag.year) === year,
-  );
-  const held = list.data.flags.length;
-  let answer = flagsAnswer(list.data.total, Math.min(held, list.data.total));
-  if (year !== ALL_YEARS) {
-    answer = flagsAnswer(chosen.length, chosen.length);
-    // The file holds only the strongest patterns of a long list, so a count by year is a count of those.
-    if (list.data.total > held) {
-      answer = flagsOfYearAnswer(chosen.length, held, list.data.total, year);
-    }
-  }
-  const shown = chosen.slice(0, limit);
+/** The cards of the patterns, the first ones at first. */
+function FlagCards({
+  flags,
+  meta,
+}: {
+  flags: ReadonlyArray<FlagRecord>;
+  meta: BuildMeta;
+}) {
+  const { limit, list, showMore } = useShowMore<HTMLDivElement>(FIRST_FLAGS);
+  const retrieved = useMemo(() => retrievedOf(meta), [meta]);
   return (
     <>
-      <Answer
-        about={info.title}
-        question="Which patterns did this rule find?"
-        sentences={[answer, PATTERN_NOTICE]}
-      />
-      <p className="max-w-3xl text-sm">How the rule works: {info.definition}</p>
-      <FlagFilters
-        rule={rule}
-        year={year}
-        flags={list.data.flags}
-        onYear={(value) => {
-          setYear(value);
-          setLimit(FIRST_FLAGS);
-        }}
-      />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {shown.map((flag) => (
+      <div ref={list} className="grid items-start gap-4 lg:grid-cols-2">
+        {flags.slice(0, limit).map((flag) => (
           <PatternCard
             key={flag.id}
             flag={flag}
@@ -194,8 +182,49 @@ function RuleFlags({ rule, meta }: { rule: FlagRuleId; meta: BuildMeta }) {
           />
         ))}
       </div>
-      {chosen.length > shown.length && (
-        <Button onClick={() => setLimit(limit + 50)}>Show more patterns</Button>
+      {flags.length > limit && (
+        <Button onClick={() => showMore(limit + 50)}>Show more patterns</Button>
+      )}
+    </>
+  );
+}
+
+/** The patterns of one rule, strongest first, with a filter by year. The filters stay while another rule loads. */
+function RuleFlags({ rule, meta }: { rule: FlagRuleId; meta: BuildMeta }) {
+  const [picked, setPicked] = useState({ rule, year: ALL_YEARS });
+  // A picked year counts only for its rule, so another rule starts with every year.
+  const year = picked.rule === rule ? picked.year : ALL_YEARS;
+  const list = useResource(`flags:${rule}`, () => loadFlags(rule));
+  const info = FLAG_RULES[rule];
+
+  const held = list.status === "ready" ? list.data.flags : NO_FLAGS;
+  const chosen = held.filter(
+    (flag) => year === ALL_YEARS || String(flag.year) === year,
+  );
+  const sentences: Array<string> = [PATTERN_NOTICE];
+  if (list.status === "ready") {
+    sentences.unshift(
+      answerOf(list.data.total, held.length, chosen.length, year),
+    );
+  }
+  return (
+    <>
+      <Answer
+        about={info.title}
+        question="Which patterns did this rule find?"
+        sentences={sentences}
+      />
+      <p className="max-w-3xl text-sm">How the rule works: {info.definition}</p>
+      <FlagFilters
+        rule={rule}
+        year={year}
+        flags={held}
+        onYear={(value) => setPicked({ rule, year: value })}
+      />
+      {list.status === "loading" && <Loading />}
+      {list.status === "error" && <ErrorNote message={list.message} />}
+      {list.status === "ready" && (
+        <FlagCards key={`${rule}:${year}`} flags={chosen} meta={meta} />
       )}
     </>
   );
@@ -213,5 +242,5 @@ export function FlagsScreen({
 }) {
   // A rule that is switched off has no page of patterns: the list of rules says that it is off.
   if (rule == null || !FLAG_RULES[rule].enabled) return <RuleList />;
-  return <RuleFlags key={rule} rule={rule} meta={meta} />;
+  return <RuleFlags rule={rule} meta={meta} />;
 }

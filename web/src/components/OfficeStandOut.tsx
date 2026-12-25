@@ -6,6 +6,7 @@ import {
 } from "@ph-money-trail/pipeline/model/format";
 import {
   type AwardSummary,
+  BUDGET_YEARS,
   type OfficeRecord,
   type OfficeYear,
 } from "@ph-money-trail/pipeline/model/records";
@@ -57,10 +58,14 @@ function PaidShareCard({
       ),
     };
   }
+  let tooFew = "There are too few agencies to compare it with.";
+  if (year < BUDGET_YEARS.first || year > BUDGET_YEARS.last) {
+    tooFew = `The comparison covers ${BUDGET_YEARS.first} to ${BUDGET_YEARS.last}, so it does not hold ${year}.`;
+  }
   return (
     <CompareCard
       title={`It paid out ${formatPercent(share)} of its assigned money in ${year}`}
-      tooFew="There are too few agencies to compare it with."
+      tooFew={tooFew}
       compare={compare}
     />
   );

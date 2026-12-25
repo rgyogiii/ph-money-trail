@@ -1,6 +1,7 @@
 /** The two halves of the top of a screen. A record page puts its key figures between them. */
+import { usePageTitle } from "../hooks";
 
-/** The one question that a screen answers, which is its title. */
+/** The one question that a screen answers, which is its title. The browser tab has the name of the record. */
 export function Question({
   question,
   about = null,
@@ -9,6 +10,7 @@ export function Question({
   /** The record the question is about, when the screen is about one. */
   about?: string | null;
 }) {
+  usePageTitle(about ?? question);
   return (
     <>
       {about != null && (

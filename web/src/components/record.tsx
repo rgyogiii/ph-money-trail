@@ -4,8 +4,9 @@ import {
   type FlagRecord,
   type Link,
 } from "@ph-money-trail/pipeline/model/records";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { caseContext, openCase, retrievedOf } from "../caseActions";
+import { useShowMore } from "../hooks";
 import { caseFromFlag } from "../lib/caseBuilders";
 import { countOf } from "../lib/words";
 import { reportUrl } from "../site";
@@ -27,10 +28,10 @@ export function PatternList({
   total: number;
   meta: BuildMeta;
 }) {
-  const [all, setAll] = useState(false);
+  const { limit, list, showMore } = useShowMore<HTMLDivElement>(FIRST_PATTERNS);
   const retrieved = useMemo(() => retrievedOf(meta), [meta]);
   if (flags.length === 0) return null;
-  const shown = all ? flags : flags.slice(0, FIRST_PATTERNS);
+  const shown = flags.slice(0, limit);
   return (
     <Section title={`Patterns (${countOf(total, "pattern")})`}>
       <p className="text-sm text-muted">
@@ -38,7 +39,7 @@ export function PatternList({
         {total > flags.length &&
           ` This page holds the ${flags.length} newest of them.`}
       </p>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div ref={list} className="grid items-start gap-4 lg:grid-cols-2">
         {shown.map((flag) => (
           <PatternCard
             key={flag.id}
@@ -54,8 +55,8 @@ export function PatternList({
           />
         ))}
       </div>
-      {!all && flags.length > shown.length && (
-        <Button onClick={() => setAll(true)}>
+      {flags.length > shown.length && (
+        <Button onClick={() => showMore(flags.length)}>
           Show all {flags.length} patterns
         </Button>
       )}

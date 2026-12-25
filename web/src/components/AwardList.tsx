@@ -4,7 +4,7 @@ import {
   formatPesosExact,
 } from "@ph-money-trail/pipeline/model/format";
 import { type AwardRow } from "@ph-money-trail/pipeline/model/records";
-import { useState } from "react";
+import { useShowMore } from "../hooks";
 import { hrefOf, type RouteOrigin } from "../lib/route";
 import { countOf } from "../lib/words";
 import { UnknownNote } from "./facts";
@@ -100,14 +100,14 @@ export function AwardList({
   /** For the awards on an office page: that office and its year, so a contractor page can lead back to it. */
   origin?: RouteOrigin | null;
 }) {
-  const [limit, setLimit] = useState<number>(STEPS.first);
+  const { limit, list, showMore } = useShowMore<HTMLUListElement>(STEPS.first);
   if (rows.length === 0) {
     return <p className="text-sm text-muted">No award to show.</p>;
   }
   const shown = rows.slice(0, limit);
   return (
     <div className="space-y-3">
-      <ul className="card divide-y divide-line px-4 py-1">
+      <ul ref={list} className="card divide-y divide-line px-4 py-1">
         {shown.map((row, index) => (
           <AwardItem
             key={row[0]}
@@ -118,7 +118,7 @@ export function AwardList({
         ))}
       </ul>
       {rows.length > shown.length && (
-        <Button onClick={() => setLimit(limit + STEPS.more)}>
+        <Button onClick={() => showMore(limit + STEPS.more)}>
           Show more of the {countOf(rows.length, "award")}
         </Button>
       )}

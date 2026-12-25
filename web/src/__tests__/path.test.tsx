@@ -245,6 +245,7 @@ const CONTRACTOR: ContractorRecord = {
   largest: [],
   possible: [],
   partners: [],
+  jointProjects: null,
   projects: null,
   flags: [],
   flagCount: 0,

@@ -4,13 +4,14 @@ import {
   type OfficeYear,
 } from "@ph-money-trail/pipeline/model/records";
 import { caseContext, openCase } from "../caseActions";
+import { Missing } from "../components/Missing";
 import { OfficeStandOut } from "../components/OfficeStandOut";
 import { OfficeWorkspace } from "../components/OfficeWorkspace";
 import { OfficePath } from "../components/Path";
 import { YearPicker } from "../components/Picker";
 import { RecordHead } from "../components/RecordHead";
 import { ReportLink } from "../components/record";
-import { Button, ErrorNote, Loading, Missing } from "../components/ui";
+import { Button, ErrorNote, Loading } from "../components/ui";
 import { loadOffice } from "../data/load";
 import { useResource } from "../hooks";
 import { caseFromOffice } from "../lib/caseBuilders";
@@ -69,7 +70,8 @@ function OfficePage({
         action={<OfficeActions office={office} year={year} meta={meta} />}
       />
       <OfficeStandOut office={office} entry={entry} />
-      <OfficeWorkspace office={office} entry={entry} meta={meta} />
+      {/* Each year starts at the first step and the first tab. The year picker above stays, with its focus. */}
+      <OfficeWorkspace key={year} office={office} entry={entry} meta={meta} />
       <ReportLink kind="office" id={office.id} />
     </>
   );
@@ -94,12 +96,5 @@ export function OfficeScreen({
   // A year from the address must be one that the record lists, or the page and the year picker would disagree.
   const entry = office.data.years.find((item) => item.year === shown);
   if (entry == null) return <Missing what="year of this office" />;
-  return (
-    <OfficePage
-      key={`${id}:${entry.year}`}
-      office={office.data}
-      entry={entry}
-      meta={meta}
-    />
-  );
+  return <OfficePage office={office.data} entry={entry} meta={meta} />;
 }

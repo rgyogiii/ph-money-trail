@@ -3,7 +3,13 @@ import {
   type OfficeSearchRow,
 } from "@ph-money-trail/pipeline/model/files";
 import { describe, expect, it } from "vitest";
-import { findOffices, findRows, MIN_QUERY, pickShard } from "../search";
+import {
+  findOffices,
+  findRows,
+  isTooCommon,
+  MIN_QUERY,
+  pickShard,
+} from "../search";
 
 const AFFAIRS: OfficeSearchRow = [
   "o-1",
@@ -102,6 +108,40 @@ describe("pickShard", () => {
       expect(pickShard(query, STOP)).toBeNull();
     },
   );
+});
+
+describe("isTooCommon", () => {
+  it.each([
+    "trading",
+    "trad",
+    "  Trading  ",
+    "trading construction",
+    "and const",
+  ])(
+    "is true when every word of '%s' starts a very common word",
+    (query: string) => {
+      expect(isTooCommon(query, STOP)).toBe(true);
+    },
+  );
+
+  it.each(["luntian trading", "trading luntian", "tradings", "rading"])(
+    "is false when a word of '%s' starts no very common word",
+    (query: string) => {
+      expect(isTooCommon(query, STOP)).toBe(false);
+    },
+  );
+
+  // "a" starts the common word "AND", but the query is too short to search.
+  it.each(["", "a", "  a  ", "!!", "--"])(
+    "is false for the query '%s' with no search",
+    (query: string) => {
+      expect(isTooCommon(query, STOP)).toBe(false);
+    },
+  );
+
+  it("is false when no word is very common", () => {
+    expect(isTooCommon("trading", [])).toBe(false);
+  });
 });
 
 describe("findRows on the same rows again", () => {
@@ -231,7 +271,20 @@ describe("findOffices with a short name", () => {
     });
   });
 
-  it.each(["OF", "AND", "THE", "ON", "FOR", "IN", "TO", "A"])(
+  it.each([
+    { query: "bsp", name: "Bangko Sentral ng Pilipinas" },
+    { query: "napocor", name: "National Power Corporation" },
+    {
+      query: "pagibig",
+      name: "Home Development Mutual Fund - Example Branch",
+    },
+  ])("finds '$name' for '$query'", ({ query, name }) => {
+    const row = office("o-19", name);
+
+    expect(findOffices([row], query, 10)).toEqual({ rows: [row], total: 1 });
+  });
+
+  it.each(["OF", "AND", "THE", "ON", "FOR", "IN", "TO", "A", "NG"])(
     "leaves the small word %s out of the initials",
     (word) => {
       const row = office("o-20", `Luntian ${word} Harbor Agency`);

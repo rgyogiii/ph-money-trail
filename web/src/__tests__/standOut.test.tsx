@@ -1191,3 +1191,34 @@ describe("the charts of an office page", () => {
     expect(level(2, TRAIL)).toBeTruthy();
   });
 });
+
+describe("the paid share of a year that the comparison does not cover", () => {
+  /** The office with one audited year, which paid out 90%. */
+  function officeOf(year: number): OfficeRecord {
+    return {
+      ...OFFICE,
+      years: [{ ...YEAR_2022, year }],
+    };
+  }
+
+  function outside(year: number): string {
+    return `The comparison covers 2020 to 2026, so it does not hold ${year}.`;
+  }
+
+  it.each([2018, 2019, 2027])("says so for %i", async (year) => {
+    await openOffice(officeOf(year), comparison(), year);
+
+    expect(
+      await findCard(`It paid out 90% of its assigned money in ${year}`),
+    ).toBeTruthy();
+    expect(await screen.findByText(outside(year))).toBeTruthy();
+    expect(screen.queryByText(TOO_FEW_AGENCIES)).toBeNull();
+  });
+
+  it.each([2020, 2026])("counts the agencies of %i", async (year) => {
+    await openOffice(officeOf(year), comparison(), year);
+
+    expect(await screen.findByText(TOO_FEW_AGENCIES)).toBeTruthy();
+    expect(screen.queryByText(outside(year))).toBeNull();
+  });
+});

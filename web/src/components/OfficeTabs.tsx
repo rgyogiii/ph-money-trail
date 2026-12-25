@@ -49,8 +49,12 @@ function Awards({
   }
   return (
     <Section title={`The largest awards of ${year}`}>
-      {awards.largest.length > 0 && (
+      {awards.largest.length > 0 ? (
         <AwardList rows={awards.largest} origin={{ id: officeId, year }} />
+      ) : (
+        <p className="text-sm text-muted">
+          No award of this year has a known amount.
+        </p>
       )}
       {hasFile && awards.count > awards.largest.length && (
         <Button onClick={() => setAll(true)}>

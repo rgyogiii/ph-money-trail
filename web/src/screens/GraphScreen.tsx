@@ -4,13 +4,8 @@ import {
   type OfficeRecord,
 } from "@ph-money-trail/pipeline/model/records";
 import { ContractorGraph, OfficeGraph } from "../components/GraphWorkspace";
-import {
-  Answer,
-  ButtonLink,
-  ErrorNote,
-  Loading,
-  Missing,
-} from "../components/ui";
+import { Missing } from "../components/Missing";
+import { Answer, ButtonLink, ErrorNote, Loading } from "../components/ui";
 import { loadContractor, loadOffice } from "../data/load";
 import { useResource } from "../hooks";
 import { graphYear, MAX_LINKS } from "../lib/linkMap";

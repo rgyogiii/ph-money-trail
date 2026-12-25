@@ -1,6 +1,7 @@
 import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { Frame } from "./components/Frame";
-import { ErrorNote, Loading, Missing } from "./components/ui";
+import { Missing } from "./components/Missing";
+import { ErrorNote, Loading } from "./components/ui";
 import { loadMeta } from "./data/load";
 import { useResource, useRoute, useTopOfNewPage } from "./hooks";
 import { type Route } from "./lib/route";
