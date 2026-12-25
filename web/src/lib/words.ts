@@ -1,5 +1,6 @@
 import {
   formatCount,
+  formatPercent,
   formatPesos,
 } from "@ph-money-trail/pipeline/model/format";
 
@@ -36,6 +37,16 @@ export function formatDay(iso: string): string {
 /** Ends a sentence.Many names end with a period, for example "INC.", and the sentence needs only one. */
 export function ended(text: string): string {
   return text.endsWith(".") ? text : `${text}.`;
+}
+
+/**
+ * States which share of the assigned money was paid out. The words stand beside a bar of that share.
+ * @example
+ * paidWords(0.53) // → "53% paid out"
+ */
+export function paidWords(share: number | null): string {
+  if (share == null) return "paid out: unknown";
+  return `${formatPercent(share)} paid out`;
 }
 
 /**

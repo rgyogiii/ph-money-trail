@@ -46,6 +46,9 @@ const CONTRACTOR_LIST = "Suggested contractors";
 const STEP_LIST = "The five steps of the example";
 const LOADING = "Loading the records…";
 const NO_MATCH = "No office or contractor has these words in its name.";
+const WAYS = "Ways to start";
+/** The link to all results. The start page also has a link "See all departments and funds (N)". */
+const SEE_ALL_RESULTS = /^See all (\d|results)/;
 
 function snapshot(file: string): SourceSnapshot {
   return { file, retrieved: "2026-12-01", sha256: "abc123", bytes: 10 };
@@ -309,9 +312,12 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+/** Opens the start page and waits for its ways to start and for its budget. */
 async function openStart() {
   renderAt("#/");
-  await screen.findByTestId("example");
+  await screen.findByRole("navigation", { name: WAYS });
+  // The ways to start show also while the budget loads.
+  await screen.findByRole("list", { name: "Key figures" });
 }
 
 function box(): HTMLInputElement {
@@ -461,17 +467,19 @@ describe("the suggestions under the search box", () => {
     },
   );
 
-  it("keeps the four ways in on the page", async () => {
+  it("keeps the ways to start on the page", async () => {
     await suggest("sample");
 
     expect(officeList()).not.toBeNull();
+    const ways = within(screen.getByRole("navigation", { name: WAYS }));
     for (const name of [
-      /^Start with an office/,
-      /^Start with a place/,
-      /^Start with a contractor/,
-      /^Start with a project/,
+      "Offices",
+      "Places",
+      "Contractors",
+      "Projects",
+      "New here? How to follow the money",
     ]) {
-      expect(screen.getByRole("link", { name })).toBeTruthy();
+      expect(ways.getByRole("link", { name })).toBeTruthy();
     }
   });
 
@@ -561,7 +569,7 @@ describe("the suggestions under the search box", () => {
 
       expectClosed();
       expect(screen.getByRole("status").textContent).toBe(LOADING);
-      expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+      expect(screen.queryByRole("link", { name: SEE_ALL_RESULTS })).toBeNull();
 
       await act(async () => finish());
       await settled();
@@ -593,7 +601,7 @@ describe("the suggestions under the search box", () => {
 
     expectClosed();
     expect(screen.getByRole("status").textContent).toBe(LOADING);
-    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: SEE_ALL_RESULTS })).toBeNull();
 
     await act(async () =>
       file.resolve([["c-8", "TOWN BUILDERS", 1_000_000, 1]]),
@@ -677,7 +685,7 @@ describe("the link to all results", () => {
     await suggest("sample");
 
     expect(officeList()).not.toBeNull();
-    expect(screen.queryByRole("link", { name: /^See all/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: SEE_ALL_RESULTS })).toBeNull();
   });
 
   it("points to the address that a submit of the search opens", async () => {
@@ -693,7 +701,7 @@ describe("the link to all results", () => {
     );
     useRows(offices, CONTRACTOR_ROWS.slice(0, 1));
     await suggest("  sample office ");
-    const link = screen.getByRole("link", { name: /^See all/ });
+    const link = screen.getByRole("link", { name: SEE_ALL_RESULTS });
     const href = link.getAttribute("href");
 
     submitSearch();
@@ -1031,7 +1039,7 @@ describe("closing the suggestions", () => {
     await suggest("sample");
 
     const allowed = fireEvent.mouseDown(
-      screen.getByRole("link", { name: /^See all/ }),
+      screen.getByRole("link", { name: SEE_ALL_RESULTS }),
     );
 
     expect(allowed).toBe(false);
@@ -1163,6 +1171,16 @@ const OTHER_PAGES = [
     page: "page of an unknown address",
     hash: "#/no-such-address",
     heading: "No page has this address",
+  },
+  {
+    page: "page of every department and fund",
+    hash: "#/departments/2024",
+    heading: "How much did each department and fund get in 2024?",
+  },
+  {
+    page: "guide",
+    hash: "#/how-to-follow-the-money",
+    heading: "How do you follow the money?",
   },
 ];
 
@@ -1459,20 +1477,20 @@ describe("the search box in the header", () => {
     {
       page: "start page",
       hash: "#/",
-      ready: "example",
+      ready: () => screen.findByRole("navigation", { name: WAYS }),
       placeholder: "Office or contractor",
     },
     {
       page: "office page",
       hash: AGENCY_PAGE,
-      ready: "step-assigned",
+      ready: () => screen.findByTestId("step-assigned"),
       placeholder: "Office or contractor",
     },
   ])(
     "has the placeholder '$placeholder' on the $page",
     async ({ hash, ready, placeholder }) => {
       renderAt(hash);
-      await screen.findByTestId(ready);
+      await ready();
 
       // `box()` finds it by its name, which is the same on both pages.
       expect(box().getAttribute("placeholder")).toBe(placeholder);
@@ -1613,102 +1631,17 @@ describe("one list that does not load", () => {
   );
 });
 
-describe("the map of the example", () => {
-  async function stepItems(): Promise<Array<HTMLElement>> {
-    await openStart();
-    const list = screen.getByRole("list", { name: STEP_LIST });
-    return within(list).getAllByRole("listitem");
-  }
-
-  it("lists the five steps in order, each with its amount", async () => {
-    const items = await stepItems();
-    const expected = [
-      ["Assigned", "₱12.4 billion"],
-      ["Released", "₱11 billion"],
-      ["Spent", "₱10.1 billion"],
-      ["Who got it", "₱3.2 billion"],
-      ["What it built", "? Unknown"],
-    ] as const;
-
-    expect(items).toHaveLength(expected.length);
-    for (let i = 0, len = expected.length; i < len; i++) {
-      const [title, amount] = expected[i] ?? ["", ""];
-      expect(items[i]?.textContent).toContain(title);
-      expect(items[i]?.textContent).toContain(amount);
-    }
-  });
-
-  it("states the share of the assigned amount for Released and Spent only", async () => {
-    const items = await stepItems();
-
-    expect(items[1]?.textContent).toContain("88% of assigned");
-    expect(items[2]?.textContent).toContain("81% of assigned");
-    for (const index of [0, 3, 4]) {
-      expect(items[index]?.textContent).not.toContain("of assigned");
-    }
-  });
-
-  it("states no share when the assigned amount is unknown", async () => {
-    vi.mocked(loadOffice).mockResolvedValue({
-      ...AGENCY_OFFICE,
-      years: AGENCY_OFFICE.years.map((entry) =>
-        entry.audit == null
-          ? entry
-          : { ...entry, audit: { ...entry.audit, assigned: null } },
-      ),
-    });
-    const items = await stepItems();
-
-    expect(items[0]?.textContent).toContain("? Unknown");
-    expect(items[1]?.textContent).toContain("₱11 billion");
-    expect(items[2]?.textContent).toContain("₱10.1 billion");
-    for (const item of items) {
-      expect(item.textContent).not.toContain("of assigned");
-    }
-  });
-
-  it("shows each step with no value as unknown", async () => {
-    vi.mocked(loadMeta).mockResolvedValue({
-      ...META,
-      example: { officeId: WATER_OFFICE.id, year: 2023 },
-    });
-    const items = await stepItems();
-
-    expect(items).toHaveLength(5);
-    for (const index of [0, 1, 2, 4]) {
-      expect(items[index]?.textContent).toContain("? Unknown");
-    }
-    expect(items[3]?.textContent).toContain("₱1.5 million");
-    expect(items[3]?.textContent).not.toContain("? Unknown");
-  });
-
-  it("stands between the sentence and the link, under the heading", async () => {
-    await openStart();
-
-    const heading = screen.getByRole("heading", { name: "One real example" });
-    const sentence = screen.getByTestId("example");
-    const list = screen.getByRole("list", { name: STEP_LIST });
-    const link = screen.getByRole("link", { name: "Follow this money" });
-
-    expect(list.tagName).toBe("OL");
-    expect(isAfter(heading, sentence)).toBe(true);
-    expect(isAfter(sentence, list)).toBe(true);
-    expect(isAfter(list, link)).toBe(true);
-  });
-
-  it("holds no button, no link and no test id of a step", async () => {
-    const items = await stepItems();
-
-    for (const item of items) {
-      expect(within(item).queryAllByRole("button")).toHaveLength(0);
-      expect(within(item).queryAllByRole("link")).toHaveLength(0);
-    }
-    expect(document.querySelectorAll('[data-testid^="step-"]')).toHaveLength(0);
-  });
-
-  it("is not on the page while search results show", async () => {
-    renderAt("#/search/sample");
-    await screen.findByRole("heading", { name: "Offices (7 results)" });
+describe("the example", () => {
+  it.each([
+    { page: "start page", hash: "#/", ready: BUDGET_HEADING },
+    {
+      page: "results of a search",
+      hash: "#/search/sample",
+      ready: "Offices (7 results)",
+    },
+  ])("is not on the $page", async ({ hash, ready }) => {
+    renderAt(hash);
+    await screen.findByRole("heading", { name: ready });
     await act(async () => {});
 
     expect(screen.queryByRole("list", { name: STEP_LIST })).toBeNull();
@@ -1756,7 +1689,7 @@ describe("the title of the results of a search", () => {
     async ({ set }) => {
       set();
       renderAt("#/");
-      await screen.findByRole("heading", { name: "Four ways in" });
+      await screen.findByRole("navigation", { name: WAYS });
       await act(async () => {});
 
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(

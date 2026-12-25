@@ -130,7 +130,7 @@ function groupMembers(context: BuildContext): Map<string, Array<OfficeRef>> {
   return members;
 }
 
-/** The agency and year that the start screen may show as its example. */
+/** An agency and year that the guide page may show as its example. */
 interface ExampleCandidate {
   officeId: string;
   year: number;
@@ -225,7 +225,7 @@ function agencyRecord(
 
 /**
  * Writes the record of each budget agency: the budget law, the audit amounts, and the awards of its offices.
- * It returns the records, the agencies with no award, and the example for the start screen.
+ * It returns the records, the agencies with no award, and the example for the guide page.
  */
 export async function writeAgencies(
   context: BuildContext,

@@ -18,6 +18,8 @@ export type Route =
   | { view: "start"; query: string }
   /** The start screen with the budget of one year. */
   | { view: "budget"; year: number }
+  /** Every department and group of funds. `null` shows the same year as the start screen. */
+  | { view: "departments"; year: number | null }
   /** A department, or a group of funds. `null` shows the same year as the start screen. */
   | { view: "department"; id: string; year: number | null }
   /** The search for one kind of record. */
@@ -46,6 +48,8 @@ export type Route =
   | { view: "cases" }
   | { view: "case"; id: string }
   | { view: "sources" }
+  /** How to follow the money, with one real example. */
+  | { view: "guide" }
   | { view: "not-found" };
 
 const NOT_FOUND: Route = { view: "not-found" };
@@ -62,6 +66,8 @@ const ONE_WORD: ReadonlyMap<string, Route> = new Map<string, Route>([
   ["patterns", { view: "flags", rule: null }],
   ["cases", { view: "cases" }],
   ["sources", { view: "sources" }],
+  ["departments", { view: "departments", year: null }],
+  ["how-to-follow-the-money", { view: "guide" }],
 ]);
 
 const RULES: ReadonlySet<string> = new Set(FLAG_RULE_IDS);
@@ -132,10 +138,11 @@ export function parseRoute(hash: string): Route {
     }
     case "contractor":
       return contractorRoute(segments);
-    case "budget": {
+    case "budget":
+    case "departments": {
       const year = yearOf(second);
       if (count !== 2 || year == null) return NOT_FOUND;
-      return { view: "budget", year };
+      return { view: first, year };
     }
     case "department": {
       const year = yearOf(third);
@@ -188,6 +195,8 @@ export function hrefOf(route: Route): string {
       return withYear(`#/office/${encodeURIComponent(route.id)}`, route.year);
     case "budget":
       return `#/budget/${route.year}`;
+    case "departments":
+      return withYear("#/departments", route.year);
     case "department":
       return withYear(
         `#/department/${encodeURIComponent(route.id)}`,
@@ -224,6 +233,8 @@ export function hrefOf(route: Route): string {
       return `#/case/${encodeURIComponent(route.id)}`;
     case "sources":
       return "#/sources";
+    case "guide":
+      return "#/how-to-follow-the-money";
     case "not-found":
       return "#/";
   }

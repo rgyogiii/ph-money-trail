@@ -394,6 +394,10 @@ const ONE_BOX_PAGES = [
   { hash: "#/cases", heading: "Which case files do you have?" },
   { hash: "#/sources", heading: "Where do the records come from?" },
   { hash: "#/no-such-address", heading: "No page has this address" },
+  {
+    hash: "#/how-to-follow-the-money",
+    heading: "How do you follow the money?",
+  },
 ];
 
 /** The pages that also filter their own list, with the name of that box. */
@@ -412,6 +416,11 @@ const FILTER_PAGES = [
     hash: "#/projects",
     heading: "Which office of the public works department built what?",
     filter: "Name of an implementing office or a region",
+  },
+  {
+    hash: "#/departments/2024",
+    heading: "How much did each department and fund get in 2024?",
+    filter: "Name of a department or a fund",
   },
 ];
 
@@ -475,33 +484,43 @@ describe("the search box in the header of every page", () => {
   );
 });
 
+/** The links of the ways to start on the start screen. */
+const WAY_NAMES = [
+  "Offices",
+  "Places",
+  "Contractors",
+  "Projects",
+  "New here? How to follow the money",
+];
+
+function findWays(): Promise<HTMLElement> {
+  return screen.findByRole("navigation", { name: "Ways to start" });
+}
+
 describe("the start screen", () => {
-  it("has no search box in the main part, and keeps its heading, four links and example", async () => {
+  it("has no search box in the main part, and keeps its heading and five links", async () => {
     renderAt("#/");
-    await screen.findByTestId("example");
+    // The nav moves when the budget loads, so take it after the figures show.
+    await screen.findByRole("list", { name: "Key figures" });
+    const ways = await findWays();
     const main = screen.getByRole("main");
 
     expect(within(main).queryByRole("searchbox")).toBeNull();
     expect(
-      within(main).getByRole("heading", {
+      await within(main).findByRole("heading", {
         level: 1,
         name: "Where does the national budget of 2024 go?",
       }),
     ).toBeTruthy();
-    for (const name of [
-      /^Start with an office/,
-      /^Start with a place/,
-      /^Start with a contractor/,
-      /^Start with a project/,
-    ]) {
+    expect(main.contains(ways)).toBe(true);
+    for (const name of WAY_NAMES) {
       expect(within(main).getByRole("link", { name })).toBeTruthy();
     }
-    expect(within(main).getByTestId("example").textContent).toBe(EXAMPLE);
   });
 
-  it("asks one question and offers a search box and four ways in", async () => {
+  it("asks one question and offers a search box and five ways to start", async () => {
     const { container } = renderAt("#/");
-    await screen.findByTestId("example");
+    await screen.findByRole("list", { name: "Key figures" });
 
     const headings = container.querySelectorAll("h1");
     expect(headings).toHaveLength(1);
@@ -514,23 +533,10 @@ describe("the start screen", () => {
       }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
-    for (const name of [
-      /^Start with an office/,
-      /^Start with a place/,
-      /^Start with a contractor/,
-      /^Start with a project/,
-    ]) {
-      expect(screen.getByRole("link", { name })).toBeTruthy();
+    const ways = within(await findWays());
+    for (const name of WAY_NAMES) {
+      expect(ways.getByRole("link", { name })).toBeTruthy();
     }
-  });
-
-  it("shows one real example with a link to follow its money", async () => {
-    renderAt("#/");
-    const example = await screen.findByTestId("example");
-
-    expect(example.textContent).toBe(EXAMPLE);
-    const link = screen.getByRole("link", { name: "Follow this money" });
-    expect(link.getAttribute("href")?.endsWith(AGENCY_PAGE)).toBe(true);
   });
 });
 
@@ -821,7 +827,7 @@ describe("the project page", () => {
 /** Goes from the start to a new case file of the flag in three actions. */
 async function openCaseFromFlag() {
   renderAt("#/");
-  await screen.findByTestId("example");
+  await findWays();
 
   // Action 1: the header link.
   const header = screen.getByRole("navigation", { name: "Main" });

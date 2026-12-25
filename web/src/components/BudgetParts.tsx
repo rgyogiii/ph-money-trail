@@ -1,62 +1,29 @@
-/** The parts of a budget at a glance: a map of the largest ones, then a list of every one. */
-import { formatPercent } from "@ph-money-trail/pipeline/model/format";
-import { useMemo, useRef } from "react";
-import { useMapShape } from "../hooks";
-import { layOutMap } from "../lib/budgetMap";
+/** The parts of a department's budget at a glance: a map of the largest ones, then a list of every one. */
+import { useRef } from "react";
 import { pesosOrUnknown } from "../lib/keyFigures";
 import { type BudgetPart } from "../lib/overview";
+import { paidWords } from "../lib/words";
 import { AmountItem } from "./AmountList";
-import { BudgetMap } from "./BudgetMap";
+import { BudgetMapSection } from "./BudgetMapSection";
 import { PaidBar } from "./bars";
-import { Section, Tag } from "./ui";
-
-function PartRow({ part, tagFund }: { part: BudgetPart; tagFund: boolean }) {
-  const { name, budget, spent, href } = part;
-  return (
-    <AmountItem
-      name={name}
-      href={href}
-      tag={tagFund && part.isFund && <Tag>Fund</Tag>}
-      value={pesosOrUnknown(budget)}
-      bar={<PaidBar share={spent} />}
-      barNote={
-        spent == null ? "paid out: unknown" : `${formatPercent(spent)} paid out`
-      }
-    />
-  );
-}
 
 /** The map of a budget and the list of its parts. */
 export function BudgetParts({
   parts,
   listTitle,
-  tagFunds = false,
 }: {
   /** The parts, largest budget first. */
   parts: ReadonlyArray<BudgetPart>;
   /** The title of the full list. */
   listTitle: string;
-  /** Whether the list marks the funds. A list that holds only funds needs no marks. */
-  tagFunds?: boolean;
 }) {
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const shape = useMapShape();
-  const layout = useMemo(() => layOutMap(parts, shape), [parts, shape]);
   return (
     <>
-      {layout != null && (
-        <Section title="The budget as a map">
-          <p className="text-sm text-muted">
-            A larger box is a larger budget. The bar in a box shows how much of
-            its assigned money was paid out. Click a box to go deeper.
-          </p>
-          <BudgetMap
-            layout={layout}
-            shape={shape}
-            onMore={() => listHeading.current?.focus()}
-          />
-        </Section>
-      )}
+      <BudgetMapSection
+        parts={parts}
+        fullList={{ show: () => listHeading.current?.focus() }}
+      />
       <section className="space-y-3">
         <h2
           ref={listHeading}
@@ -73,8 +40,15 @@ export function BudgetParts({
           aria-label={listTitle}
           className="card grid gap-x-4 p-2 lg:grid-cols-2"
         >
-          {parts.map((part) => (
-            <PartRow key={part.id} part={part} tagFund={tagFunds} />
+          {parts.map(({ id, name, href, budget, spent }) => (
+            <AmountItem
+              key={id}
+              name={name}
+              href={href}
+              value={pesosOrUnknown(budget)}
+              bar={<PaidBar share={spent} />}
+              barNote={paidWords(spent)}
+            />
           ))}
         </ul>
       </section>

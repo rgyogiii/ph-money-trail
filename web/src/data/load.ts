@@ -114,7 +114,7 @@ export function loadEarly(load: () => Promise<unknown>): void {
   load().catch(() => null);
 }
 
-/** The facts about the build: sources, counts and the example of the start screen. */
+/** The facts about the build: sources, counts and the real example. */
 export function loadMeta(): Promise<BuildMeta> {
   return need<BuildMeta>("meta.json");
 }

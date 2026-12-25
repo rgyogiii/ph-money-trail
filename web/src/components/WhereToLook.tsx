@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { dotOption } from "../lib/chartOptions";
 import { type BudgetPart } from "../lib/overview";
 import { type DepartmentComparison, whereToLook } from "../lib/whereToLook";
+import { paidWords } from "../lib/words";
 import { AmountItem } from "./AmountList";
 import { PaidBar } from "./bars";
 import { Chart } from "./Chart";
@@ -66,7 +67,7 @@ function MostUnpaid({ comparison }: { comparison: DepartmentComparison }) {
             href={point.href}
             value={formatPesos(point.unpaid)}
             bar={<PaidBar share={point.share} />}
-            barNote={`${formatPercent(point.share)} paid out`}
+            barNote={paidWords(point.share)}
           />
         ))}
       </ul>
