@@ -699,14 +699,48 @@ describe("the key figures of a contractor", () => {
   it.each<{
     when: string;
     projects: ContractorRecord["projects"];
+    jointProjects?: ContractorRecord["jointProjects"];
     value: string;
     note: string | null;
   }>([
     {
       when: "DPWH lists none",
       projects: null,
+      jointProjects: null,
       value: "None listed",
       note: null,
+    },
+    {
+      when: "DPWH lists projects with partners only",
+      projects: null,
+      jointProjects: {
+        count: 91,
+        total: 4_000_000_000,
+        ongoing: 7,
+        largest: [],
+        link: { method: "Same name after normalizing", score: 1 },
+      },
+      value: "91",
+      note: "with partners only",
+    },
+    {
+      when: "DPWH lists projects of its own and with partners",
+      projects: {
+        count: 645,
+        total: 28_900_000_000,
+        ongoing: 12,
+        largest: [],
+        link: { method: "Same name after normalizing", score: 1 },
+      },
+      jointProjects: {
+        count: 391,
+        total: 4_000_000_000,
+        ongoing: 7,
+        largest: [],
+        link: { method: "Same name after normalizing", score: 1 },
+      },
+      value: "645",
+      note: "₱28.9 billion in contract costs",
     },
     {
       when: "no project has a contract cost",
@@ -722,8 +756,8 @@ describe("the key figures of a contractor", () => {
     },
   ])(
     "shows the DPWH projects as '$value' when $when",
-    async ({ projects, value, note }) => {
-      await openContractor({ projects });
+    async ({ projects, jointProjects = null, value, note }) => {
+      await openContractor({ projects, jointProjects });
 
       expectFigure(figureItems()[2], figureOf(DPWH, value, note));
     },

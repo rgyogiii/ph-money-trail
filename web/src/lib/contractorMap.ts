@@ -162,7 +162,7 @@ function awardsPart(source: Source): ContractorPart {
 }
 
 /** Says how many of the projects DPWH marks as on-going. */
-function ongoingText({ count, ongoing }: ContractorProjects): string {
+export function ongoingText({ count, ongoing }: ContractorProjects): string {
   if (count === 1) {
     return ongoing === 0
       ? "DPWH does not mark it as on-going."

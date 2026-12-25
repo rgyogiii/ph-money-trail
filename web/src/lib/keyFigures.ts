@@ -129,23 +129,35 @@ export function officeFigures(
   ];
 }
 
+function contractorProjectsFigure({
+  projects,
+  jointProjects,
+}: ContractorRecord): KeyFigure {
+  const label = "DPWH projects";
+  if (projects != null) {
+    let note = "contract costs unknown";
+    if (projects.total > 0) {
+      note = `${formatPesos(projects.total)} in contract costs`;
+    }
+    return { label, value: formatCount(projects.count), note };
+  }
+  if (jointProjects != null) {
+    const value = formatCount(jointProjects.count);
+    return { label, value, note: "with partners only" };
+  }
+  return { label, value: "None listed", note: null };
+}
+
 /** The key figures of a contractor across every office. */
 export function contractorFigures(
   contractor: ContractorRecord,
 ): Array<KeyFigure> {
-  const { total, count, officeCount, projects, flagCount } = contractor;
+  const { total, count, officeCount, flagCount } = contractor;
   // The offices of a record are largest first.
   const largest = contractor.offices[0];
   let officeNote: string | null = null;
   if (total > 0 && largest != null) {
     officeNote = `the largest gave ${formatPercent(largest.total / total)} of the value`;
-  }
-  let projectNote: string | null = null;
-  if (projects != null) {
-    projectNote =
-      projects.total > 0
-        ? `${formatPesos(projects.total)} in contract costs`
-        : "contract costs unknown";
   }
   return [
     {
@@ -158,11 +170,7 @@ export function contractorFigures(
       value: formatCount(officeCount),
       note: officeNote,
     },
-    {
-      label: "DPWH projects",
-      value: projects == null ? "None listed" : formatCount(projects.count),
-      note: projectNote,
-    },
+    contractorProjectsFigure(contractor),
     patternsFigure(flagCount, "in every year"),
   ];
 }
