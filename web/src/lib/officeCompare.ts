@@ -6,18 +6,13 @@ import {
   type SizeSpread,
 } from "@ph-money-trail/pipeline/model/files";
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
-import { type AwardSummary } from "@ph-money-trail/pipeline/model/records";
 import {
   type ShareSpread,
   spreadOf,
 } from "@ph-money-trail/pipeline/model/shares";
-import { topShareOf } from "./trailMap";
 
 /** The fewest agencies that make a comparison. */
 const MIN_AGENCIES = 10;
-
-/** How many of the largest contractors count together. The build uses the same count for `topShares`. */
-export const TOP_CONTRACTORS = 5;
 
 /** An agency among all agencies of a year. */
 export interface AgencyComparison {
@@ -55,17 +50,6 @@ export function agencySpread(
   let larger = 0;
   for (const share of shares) if (share > own) larger += 1;
   return { spread, larger };
-}
-
-/**
- * The share of an office's awards that its five largest contractors hold.
- * With five contractors or fewer it is always 100%, and a small sum rests on a few awards, so both give `null`.
- */
-export function topFiveShare(awards: AwardSummary | null): number | null {
-  if (awards == null || awards.contractors <= TOP_CONTRACTORS) return null;
-  const { top, total } = awards;
-  if (total < OFFICE_SIZES[0]) return null;
-  return topShareOf({ top: top.slice(0, TOP_CONTRACTORS), total });
 }
 
 /** What is typical for offices whose awards of the year are as large as this sum, or `null` when too few exist. */

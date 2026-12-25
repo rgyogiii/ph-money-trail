@@ -121,12 +121,22 @@ describe("the shares of the five largest contractors", () => {
   it.each([
     { label: "5 contractors", awards: summary(50 * MILLION, 0.5, 5) },
     { label: "a small total", awards: summary(9 * MILLION) },
+    {
+      label: "more than 5% unnamed awards",
+      awards: { ...summary(50 * MILLION), count: 100, unnamed: 6 },
+    },
   ])("leaves an office with $label out of the 30", ({ awards }) => {
     const shares = createTopShares();
     addOffices(shares, 29, [[2024, summary(50 * MILLION)]]);
     addOffices(shares, 1, [[2024, awards]]);
 
     expect(shares.rows()).toEqual([]);
+  });
+
+  it("counts offices with exactly 5% unnamed awards", () => {
+    const awards = { ...summary(50 * MILLION), count: 100, unnamed: 5 };
+
+    expect(rowsOf(30, awards)).toHaveLength(1);
   });
 
   it("files each year of an office by its total of that year", () => {
