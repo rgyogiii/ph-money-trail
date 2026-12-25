@@ -34,6 +34,12 @@
     }
   }
 
+  /* The outline of `theme.css` reaches 6px outside its element, and the label of a field stands 4px above it. A field has
+     a border, so its outline lies on that border and stays clear of the label. */
+  :is(input, select, textarea):focus-visible {
+    outline-offset: -1px;
+  }
+
   @media print {
     :root:root {
       --color-card: white;
