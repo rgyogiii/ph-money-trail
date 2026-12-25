@@ -54,14 +54,25 @@ function factLine(fact: CaseFact): string {
   return `- ${plain(fact.text)} (${source})`;
 }
 
-function sourceLine(id: SourceId, meta: BuildMeta): string {
+/**
+ * Writes the line of one source. `days` holds the retrieval day of each of its facts. The build knows only the
+ * fingerprint of the file it read last, so a fact of another day gets no fingerprint.
+ */
+function sourceLine(
+  id: SourceId,
+  days: ReadonlySet<string>,
+  meta: BuildMeta,
+): string {
   const info = SOURCES[id];
-  let line = `- ${info.name}: ${info.origin}. Published by ${info.publisher}. Licence: ${info.licence}. ${info.url}`;
+  const line = `- ${info.name}: ${info.origin}. Published by ${info.publisher}. Licence: ${info.licence}. ${info.url}`;
   const snapshot = meta.sources[id];
-  if (snapshot != null) {
-    line += ` File ${snapshot.file}, retrieved ${snapshot.retrieved}, SHA-256 ${snapshot.sha256}.`;
+  if (snapshot == null) return line;
+  if (!days.has(snapshot.retrieved)) {
+    return `${line} The facts come from an older copy of the data, so this export has no fingerprint of its file.`;
   }
-  return line;
+  const file = `${line} File ${snapshot.file}, retrieved ${snapshot.retrieved}, SHA-256 ${snapshot.sha256}.`;
+  if (days.size === 1) return file;
+  return `${file} Facts with another date come from an older copy of the data.`;
 }
 
 /**
@@ -85,13 +96,16 @@ export function exportCase(
     lines.push("", `## ${title}`, "", ...items);
   }
 
-  const used: Array<SourceId> = [];
+  // The retrieval days of the facts of each source, in the order of the facts.
+  const used = new Map<SourceId, Set<string>>();
   const facts: Array<string> = [];
   for (let i = 0, len = file.facts.length; i < len; i++) {
     const fact = file.facts[i];
     if (fact == null) continue;
     facts.push(factLine(fact));
-    if (!used.includes(fact.source)) used.push(fact.source);
+    const days = used.get(fact.source);
+    if (days == null) used.set(fact.source, new Set([fact.retrieved]));
+    else days.add(fact.retrieved);
   }
   section("What the records say", facts);
 
@@ -101,15 +115,17 @@ export function exportCase(
   }
   section("Why this may be normal", cautions);
 
-  const questions: Array<string> = [];
+  const open: Array<string> = [];
+  const answered: Array<string> = [];
   for (let i = 0, len = file.questions.length; i < len; i++) {
     const question = file.questions[i];
     if (question == null) continue;
-    let line = `- ${plain(question.text)} ${plain(question.reason)} Where to get it: ${plain(question.whereToGet)}`;
-    if (question.answer != null) line += ` Your answer: ${question.answer}`;
-    questions.push(line);
+    const line = `- ${plain(question.text)} ${plain(question.reason)} Where to get it: ${plain(question.whereToGet)}`;
+    if (question.answer == null) open.push(line);
+    else answered.push(`${line} Your answer: ${question.answer}`);
   }
-  section("Open questions", questions);
+  section("Open questions", open);
+  section("Questions you answered", answered);
 
   const additions: Array<string> = [];
   for (let i = 0, len = file.additions.length; i < len; i++) {
@@ -124,10 +140,7 @@ export function exportCase(
   if (file.notes.trim() !== "") section("Notes", [file.notes]);
 
   const sources: Array<string> = [];
-  for (let i = 0, len = used.length; i < len; i++) {
-    const id = used[i];
-    if (id != null) sources.push(sourceLine(id, meta));
-  }
+  for (const [id, days] of used) sources.push(sourceLine(id, days, meta));
   if (additions.length > 0) sources.push(PERSON_LINE);
   // The heading stays even with no line under it, so a reader sees that the export named its sources.
   lines.push("", "## Sources");
