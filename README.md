@@ -17,7 +17,7 @@ Read these before you use a number from this project.
 - **The records never state three things:** the count of bidders of an award, the amount paid for a DPWH project, and the owners of a company.
 - **The build links records by name.** An office on PhilGEPS is matched to a budget agency by its name, and a contractor's spellings are grouped by name. A DPWH project is matched to a budget line by its title. Each link shows its method and its score. A name can match the wrong record.
 - **No person has checked the name matches.** The file `pipeline/review/agency-names.csv` records each decision and who made it. Every decision so far is marked `claude`.
-- **Some contractor names are withheld.** A contractor name that reads like the name of a person is replaced by "Name withheld: it reads like the name of a person". The site names no natural person. The rule can withhold a company's name, and it can miss a person's name.
+- **Some contractor names are withheld.** A contractor name that reads like the name of a person is replaced by "Name withheld: it reads like the name of a person". The build also withholds 49 contractors whose name joins a business and a person. The list of these contractors is private. The rule can withhold a company's name. The rule and the list can miss a person's name, and the title of an award can hold one.
 - **The data has a date.** The site shows the day of each download. It does not follow later corrections of a source.
 
 ## What it shows
@@ -44,7 +44,7 @@ It holds code, rule definitions and documents. It holds no data.
 - `pipeline/` reads the source files, cleans them, matches the names, runs the rules and writes the result files.
 - `web/` is the application: React, with the result files as static JSON. It has no server.
 - `pipeline/src/flags/` holds the eight rules as plain code with tests. `definitions.ts` holds the words of each rule.
-- `pipeline/review/` holds the hand-checked decisions about office names.
+- `pipeline/review/` holds the hand-checked decisions about office names and kinds of office.
 - `data/manifest.json` holds the fingerprints of one build. It is the only output of the build in the repository.
 - `docs/decisions.md` records what was checked before the build and each decision. `docs/case-study.md` tells how the project was built.
 
@@ -57,6 +57,8 @@ You need [bun](https://bun.sh) 1.3 or newer.
 ```bash
 bun install
 ```
+
+The build needs the private list `pipeline/private/withheld-contractors.csv`, which is not in the repository. To build without the list, create the file with only the line `contractor_id,decided_by,note`. The results then show the contractors that the list withholds, and their fingerprints differ from `data/manifest.json`.
 
 Build the data. The first run downloads four files (1.4 GB) from Hugging Face, each at a pinned commit, and checks the SHA-256 sum of each file. A run takes 4 to 12 minutes and writes about 1.6 GB to `pipeline/out/`.
 
