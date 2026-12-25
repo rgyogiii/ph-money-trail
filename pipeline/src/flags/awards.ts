@@ -5,6 +5,13 @@ import { daysBetween, largestRecords } from "./records";
 /** The procurement mode that the notice rules look at. */
 const PUBLIC_BIDDING = "Public Bidding";
 
+/** The modes in which every supplier can bid. National and international competitive bidding are public biddings too. */
+const OPEN_MODES: ReadonlySet<string | null> = new Set([
+  PUBLIC_BIDDING,
+  "National Competitive Bidding",
+  "International Competitive Bidding",
+]);
+
 /** Turns the key of a contractor group into the contractor's record id. */
 type ContractorId = (key: string) => string;
 
@@ -145,7 +152,7 @@ function compareByDate(left: Award, right: Award): number {
   return left.ref < right.ref ? -1 : 1;
 }
 
-/** The dated awards just under the threshold, by a mode other than public bidding. */
+/** The dated awards from ₱900,000 to ₱1 million, by a mode that is no public bidding (`OPEN_MODES`). */
 function awardsNearThreshold(awards: ReadonlyArray<Award>): Array<Award> {
   const floor = SPLIT_AWARDS.threshold * SPLIT_AWARDS.band;
   const near: Array<Award> = [];
@@ -154,7 +161,7 @@ function awardsNearThreshold(awards: ReadonlyArray<Award>): Array<Award> {
     if (award == null || award.awardDate == null || award.amount == null) {
       continue;
     }
-    if (award.contractorKey == null || award.mode === PUBLIC_BIDDING) continue;
+    if (award.contractorKey == null || OPEN_MODES.has(award.mode)) continue;
     if (award.amount < floor || award.amount > SPLIT_AWARDS.threshold) continue;
     near.push(award);
   }
@@ -162,8 +169,8 @@ function awardsNearThreshold(awards: ReadonlyArray<Award>): Array<Award> {
 }
 
 /**
- * Finds groups of 3 or more awards from an office to one contractor within 30 days, each just under ₱1 million,
- * by a mode other than public bidding.
+ * Finds groups of 3 or more awards from an office to one contractor within 30 days, each from ₱900,000 to
+ * ₱1 million, by a mode that is no public bidding (`OPEN_MODES`).
  */
 export function splitAwards(
   office: OfficeRefInput,
@@ -293,10 +300,10 @@ function equalToBudgetFlags(
     const equal: Array<Award> = [];
     for (let i = 0, len = group.awards.length; i < len; i++) {
       const award = group.awards[i];
-      if (award != null && award.amount === award.approvedBudget) {
-        equal.push(award);
-      }
+      if (award?.amount == null) continue;
+      if (award.amount === award.approvedBudget) equal.push(award);
     }
+    // An award with an unknown amount or budget counts in the share, because it can differ from the budget.
     if (equal.length < AMOUNT_AT_BUDGET.minAwards) continue;
     if (equal.length / group.awards.length < AMOUNT_AT_BUDGET.share) continue;
     const id = contractorId(key);
@@ -327,10 +334,7 @@ export function amountAtBudget(
   contractorId: ContractorId,
 ): Array<FlagRecord> {
   const flags: Array<FlagRecord> = [];
-  const years = groupByYear(
-    awards,
-    (award) => award.amount != null && award.approvedBudget != null,
-  );
+  const years = groupByYear(awards, () => true);
   for (let i = 0, len = years.length; i < len; i++) {
     const entry = years[i];
     if (entry == null) continue;
@@ -342,13 +346,13 @@ export function amountAtBudget(
     for (let j = 0, count = list.length; j < count; j++) {
       const award = list[j];
       if (award == null) continue;
+      if (award.mode === PUBLIC_BIDDING) bidding.push(award);
       if (award.amount == null || award.approvedBudget == null) continue;
       const excess = award.amount - award.approvedBudget;
       if (excess > 0) {
         above.push(award);
         if (excess > largestExcess) largestExcess = excess;
       }
-      if (award.mode === PUBLIC_BIDDING) bidding.push(award);
     }
     if (above.length > 0) {
       flags.push({

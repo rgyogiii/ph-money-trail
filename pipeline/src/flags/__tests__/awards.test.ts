@@ -362,6 +362,14 @@ describe("splitAwards", () => {
     { name: "an amount of ₱899,999.99", fields: { amount: 899_999.99 } },
     { name: "an amount of ₱1,000,000.01", fields: { amount: 1_000_000.01 } },
     { name: "the mode Public Bidding", fields: { mode: "Public Bidding" } },
+    {
+      name: "the mode National Competitive Bidding",
+      fields: { mode: "National Competitive Bidding" },
+    },
+    {
+      name: "the mode International Competitive Bidding",
+      fields: { mode: "International Competitive Bidding" },
+    },
     { name: "an unknown amount", fields: { amount: null } },
     { name: "an unknown award date", fields: { awardDate: null, year: null } },
     { name: "an unknown contractor", fields: { contractorKey: null } },
@@ -770,6 +778,71 @@ describe("amountAtBudget", () => {
 
     expect(flags[0]?.values.of).toBe(5);
   });
+
+  it.each<{ name: string; fields: Partial<Award> }>([
+    { name: "no amount", fields: { amount: null } },
+    { name: "no approved budget", fields: { approvedBudget: null } },
+  ])(
+    "makes no equal flag for 5 equal awards of 7 when 2 have $name",
+    ({ fields }) => {
+      const list = [...many(5, () => equal()), ...many(2, () => under(fields))];
+
+      expect(amountAtBudget(office, list, contractorId)).toEqual([]);
+    },
+  );
+
+  it.each<{ name: string; fields: Partial<Award> }>([
+    { name: "no amount", fields: { amount: null } },
+    { name: "no approved budget", fields: { approvedBudget: null } },
+    {
+      name: "neither amount nor approved budget",
+      fields: { amount: null, approvedBudget: null },
+    },
+  ])(
+    "counts an award with $name in the public bidding awards",
+    ({ fields }) => {
+      const equalOnes = many(5, () => equal());
+
+      const flags = amountAtBudget(
+        office,
+        [...equalOnes, under(fields)],
+        contractorId,
+      );
+
+      expect(flags).toHaveLength(1);
+      expect(flags[0]?.values).toEqual({ kind: "equal", count: 5, of: 6 });
+      expect(sortedRecords(flags[0])).toEqual(refs(equalOnes));
+    },
+  );
+
+  it("does not count two unknown amounts as equal", () => {
+    const list = [
+      ...many(4, () => equal()),
+      equal({ amount: null, approvedBudget: null }),
+    ];
+
+    expect(amountAtBudget(office, list, contractorId)).toEqual([]);
+  });
+
+  it.each<{ name: string; fields: Partial<Award> }>([
+    { name: "another mode", fields: { mode: SVP } },
+    { name: "another year", fields: { year: 2023 } },
+    { name: "another contractor", fields: { contractorKey: "mabini" } },
+  ])(
+    "leaves an award of $name with no amount out of the share",
+    ({ fields }) => {
+      const list = [
+        ...many(5, () => equal()),
+        ...many(2, () => under({ amount: null, ...fields })),
+      ];
+
+      const flags = amountAtBudget(office, list, contractorId);
+
+      expect(flags.map((found) => found.values)).toEqual([
+        { kind: "equal", count: 5, of: 5 },
+      ]);
+    },
+  );
 
   it.each<{ name: string; fields: Partial<Award> }>([
     { name: "contractors", fields: { contractorKey: "mabini" } },

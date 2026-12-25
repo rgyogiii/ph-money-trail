@@ -62,7 +62,7 @@ export const FLAG_RULES: Readonly<Record<FlagRuleId, FlagRuleInfo>> = {
     id: "split-awards",
     title: "Several awards just under ₱1 million",
     definition:
-      "An office gave one contractor 3 or more awards within 30 days, each from ₱900,000 to ₱1,000,000, by a mode other than public bidding. ₱1 million is a common limit for small value procurement, and the limit differs by kind of office and by year.",
+      "An office gave one contractor 3 or more awards within 30 days, each from ₱900,000 to ₱1,000,000, by a mode other than public bidding. National and international competitive bidding count as public bidding. ₱1 million is a common limit for small value procurement, and the limit differs by kind of office and by year.",
     innocent: [
       "An office can buy the same goods for several units or schools, each with its own budget.",
       "The limit for small value procurement differs by kind of office and has changed over the years, so ₱1 million may not be the limit that applied.",
@@ -145,7 +145,7 @@ export function describeFlag(flag: FlagRecord): string {
     case "contractor-share":
       return `${contractor} received ${formatPercent(numberOf(flag, "share"))} of the value of the awards that ${office} posted in ${year}: ${formatPesos(numberOf(flag, "contractorTotal"))} of ${formatPesos(numberOf(flag, "officeTotal"))}.`;
     case "split-awards":
-      return `${office} gave ${contractor} ${formatCount(numberOf(flag, "count"))} awards within ${formatCount(numberOf(flag, "days"))} days, each just under ₱1 million, for ${formatPesos(numberOf(flag, "total"))} in all.`;
+      return `${office} gave ${contractor} ${formatCount(numberOf(flag, "count"))} awards within ${formatCount(numberOf(flag, "days"))} days, each from ₱900,000 to ₱1 million, for ${formatPesos(numberOf(flag, "total"))} in all.`;
     case "short-notice":
       return `${office} gave ${formatCount(numberOf(flag, "count"))} of its ${formatCount(numberOf(flag, "of"))} public bidding awards in ${year} after a notice of fewer than 7 days.`;
     case "amount-at-budget": {
