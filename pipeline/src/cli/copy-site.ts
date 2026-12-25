@@ -1,6 +1,12 @@
 import { cpSync, existsSync, rmSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, relative } from "node:path";
 import { PATHS } from "./paths";
+
+/** The results for the person who runs the build. No page reads them: the review files and the report of the build. */
+const NOT_FOR_SITE: ReadonlySet<string> = new Set([
+  "review",
+  "build-report.json",
+]);
 
 /**
  * Copies the results into the built site, as `data/`.
@@ -20,7 +26,10 @@ function main() {
     process.exit(1);
   }
   rmSync(PATHS.site, { recursive: true, force: true });
-  cpSync(PATHS.out, PATHS.site, { recursive: true });
+  cpSync(PATHS.out, PATHS.site, {
+    recursive: true,
+    filter: (source) => !NOT_FOR_SITE.has(relative(PATHS.out, source)),
+  });
   console.log(`[copy:site] Copied the results to ${PATHS.site}`);
 }
 
