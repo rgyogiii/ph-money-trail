@@ -58,7 +58,7 @@ export const SOURCES: Readonly<Record<SourceId, SourceInfo>> = {
     credit: "General Appropriations Act dataset, published by BetterGov.ph",
     access: "build",
     problems: [
-      "The file holds its amounts in thousand pesos, and its card says pesos. The build multiplies each amount by 1,000.",
+      "The file holds its amounts in thousand pesos, but its description says pesos. The build multiplies each amount by 1,000.",
       "It covers 2020 to 2026.",
       "A budget line has a programme code, and the spending reports have none, so the spending of one line is unknown.",
     ],
@@ -94,7 +94,7 @@ export const SOURCES: Readonly<Record<SourceId, SourceInfo>> = {
     problems: [
       "It is a copy from January 2026. The DPWH portal has the current state.",
       "The paid amount is 0 for every contract, so the paid amount of a project is unknown.",
-      "The dataset's card says its collection varied the browser signature of its requests to the DPWH portal.",
+      "The dataset's description says that its collector changed the browser signature of its requests to the DPWH portal.",
       "The contractor is a name with a number in brackets, with no link to PhilGEPS.",
     ],
   },
