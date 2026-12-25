@@ -1031,6 +1031,59 @@ describe("a case file that another tab changes", () => {
   });
 });
 
+describe("an answer that another tab stores", () => {
+  const ANSWERED: CaseFile = {
+    ...STORED_CASE,
+    questions: [{ ...OPEN_QUESTION, answer: "Answer of the other tab" }],
+  };
+
+  function answerField(): HTMLTextAreaElement {
+    return screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Your answer",
+    });
+  }
+
+  /** The button of the question, whatever it reads. */
+  function answerButton(): HTMLElement {
+    return screen.getByRole("button", { name: /^(Saved|Save the answer)$/ });
+  }
+
+  function otherTabStoresAnswer() {
+    storeCase(ANSWERED);
+    otherTabChanged(CASES_KEY);
+  }
+
+  it("shows in the field of a question that this tab has not edited", async () => {
+    await openStoredCase(STORED_CASE);
+
+    otherTabStoresAnswer();
+
+    expect(answerField().value).toBe("Answer of the other tab");
+    expect(answerButton().textContent).toBe("Saved");
+  });
+
+  it("stays in the storage after a click on the button", async () => {
+    await openStoredCase(STORED_CASE);
+    otherTabStoresAnswer();
+
+    fireEvent.click(answerButton());
+
+    expect(window.localStorage.getItem(CASES_KEY)).toBe(
+      JSON.stringify([ANSWERED]),
+    );
+  });
+
+  it("leaves a typed answer that is not saved", async () => {
+    await openStoredCase(STORED_CASE);
+    fireEvent.change(answerField(), { target: { value: "Typed here" } });
+
+    otherTabStoresAnswer();
+
+    expect(answerField().value).toBe("Typed here");
+    expect(answerButton().textContent).toBe("Save the answer");
+  });
+});
+
 describe("the count of open questions of a case file", () => {
   it("leaves out a question that has an answer", async () => {
     await openStoredCase({

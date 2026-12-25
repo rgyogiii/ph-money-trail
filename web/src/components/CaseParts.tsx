@@ -34,8 +34,11 @@ function Question({
   question: CaseQuestion;
   onSave(answer: string): void;
 }) {
-  const [text, setText] = useState(question.answer ?? "");
-  const saved = (question.answer ?? "") === text.trim();
+  // Another tab can answer the question too, so the field shows the stored answer until the visitor types here.
+  const [draft, setDraft] = useState<string | null>(null);
+  const stored = question.answer ?? "";
+  const text = draft ?? stored;
+  const saved = stored === text.trim();
   return (
     <li className="card space-y-2 border-dashed p-4">
       <p className="font-medium">
@@ -52,14 +55,16 @@ function Question({
           className={CASE_FIELD}
           rows={2}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setDraft(event.target.value)}
         />
       </label>
       {/* A disabled button loses the focus, so the button stays enabled and does nothing after the save. */}
       <Button
         aria-disabled={saved}
         onClick={() => {
-          if (!saved) onSave(text);
+          if (saved) return;
+          onSave(text);
+          setDraft(null);
         }}
       >
         {saved ? "Saved" : "Save the answer"}
