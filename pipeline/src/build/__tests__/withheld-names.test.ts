@@ -149,6 +149,9 @@ describe("createPersonCheck", () => {
       "Example Rice Mill / Juan Dela Cruz (FORMERLY: OLD MILL)",
       "Example Rice Mill (NEW) / Juan Dela Cruz",
       "(JV) Example Rice Mill / Juan Dela Cruz (FORMERLY: OLD MILL)",
+      // Some sources cut long names off, so a bracket can stay open.
+      "Example Rice Mill / Juan Dela Cruz (FORMERLY: OLD MI",
+      "Example Rice Mill / Juan Dela Cruz (FORMERLY: OLD MILL (CEBU))",
     ])(
       "is true for %j, the listed name with added bracketed text, and counts its number as matched",
       (name) => {
@@ -207,6 +210,16 @@ describe("createPersonCheck", () => {
         name: `${JOINED} (FORMERLY: OLD MILL)`,
       },
       {
+        case: "the listed name with a bracket that never closes",
+        listed: JOINED,
+        name: `${JOINED} (FORMERLY: OLD MI`,
+      },
+      {
+        case: "the listed name with nested brackets",
+        listed: JOINED,
+        name: `${JOINED} (FORMERLY: OLD MILL (CEBU))`,
+      },
+      {
         case: "a listed name that has brackets",
         listed: "Example Rice Mill (Juan Dela Cruz)",
         name: "Example Rice Mill (Juan Dela Cruz)",
@@ -250,6 +263,15 @@ describe("createPersonCheck", () => {
       expect(check.isListed(name)).toBe(false);
       expect(check.unmatched()).toEqual([listed]);
     });
+
+    it.each(["(OLD MILL)", "Old Mill)"])(
+      "is false for %j, a name that is only brackets or has only a closing bracket",
+      (name) => {
+        const check = createPersonCheck(new Set([idOf(JOINED)]));
+
+        expect(check.isListed(name)).toBe(false);
+      },
+    );
   });
 
   describe("unmatched", () => {
