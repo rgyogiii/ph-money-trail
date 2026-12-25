@@ -1,4 +1,4 @@
-import { readsLikePerson, WITHHELD_NAME } from "../clean/persons";
+import { WITHHELD_NAME } from "../clean/persons";
 import { completeNotFinished, manyProjects } from "../flags/projects";
 import { readBudgetLines } from "../load/budget";
 import { readDpwhRows } from "../load/projects";
@@ -72,23 +72,21 @@ function publicWorks(context: BuildContext): { id: string; name: string } {
 }
 
 /**
- * Links a project to its PhilGEPS contractor, or withholds a name that reads like a person's.
+ * Links a project to its PhilGEPS contractor, or withholds a name for which `namesPerson` is true.
  * It returns whether the project names a company.
  */
 function linkNamedContractor(
   project: ProjectRecord,
   contractorIds: ReadonlyMap<string, string>,
+  namesPerson: (name: string) => boolean,
 ): boolean {
   if (project.contractorName == null) return false;
   // The partners come first: the words of one partner can hide that another one is a person.
-  linkPartners(project, contractorIds);
+  linkPartners(project, contractorIds, namesPerson);
   if (project.partners.some((partner) => partner.name === WITHHELD_NAME)) {
     return false;
   }
-  if (
-    project.partners.length === 0 &&
-    readsLikePerson(project.contractorName)
-  ) {
+  if (project.partners.length === 0 && namesPerson(project.contractorName)) {
     project.contractorName = WITHHELD_NAME;
     return false;
   }
@@ -219,6 +217,7 @@ export async function writeProjects(context: BuildContext): Promise<
   }
 > {
   const { connection, options } = context;
+  const { namesPerson } = context.personCheck;
   const [rows, lineRows] = await Promise.all([
     readDpwhRows(connection, options.files.projects),
     readBudgetLines(connection, options.files.budget, PUBLIC_WORKS_DEPARTMENT),
@@ -246,7 +245,8 @@ export async function writeProjects(context: BuildContext): Promise<
       budgetLines,
     );
     // Only a named company goes to the rule that counts the projects of one contractor.
-    if (linkNamedContractor(project, contractorIds)) named.push(project);
+    if (linkNamedContractor(project, contractorIds, namesPerson))
+      named.push(project);
     all.push(project);
     addToYear(years, project);
     context.writer.add(

@@ -18,6 +18,7 @@ import { type OfficeInfo } from "./directory";
 import { type FlagBook } from "./flag-book";
 import { recordId } from "./hash";
 import { type TopShares } from "./top-shares";
+import { type PersonCheck } from "./withheld-names";
 
 /**
  * How many buckets each kind of bundle has. `meta.json` carries them to the pages.
@@ -56,6 +57,8 @@ export interface BuildOptions {
   decisionsCsv: string;
   /** The text of the review file with the hand-checked kinds of offices. */
   kindsCsv: string;
+  /** The text of the private list with the contractors to withhold, by record number. */
+  withheldCsv: string;
   /** The sources as the build read them, for `meta.json`. */
   sources: Record<string, SourceSnapshot>;
   /** The day of the build, as `YYYY-MM-DD`. */
@@ -102,6 +105,8 @@ export interface BuildContext {
   places: Map<string, { record: PlaceRecord; offices: Array<PlaceOfficeRow> }>;
   /** What the five largest contractors hold at each PhilGEPS office so far. */
   topShares: TopShares;
+  /** The check for contractor names that name a person. */
+  personCheck: PersonCheck;
 }
 
 /** Makes the function that turns a contractor's group key into its record id. It remembers each id it made. */

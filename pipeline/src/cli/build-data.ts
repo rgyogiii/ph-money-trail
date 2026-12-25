@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { writeJson } from "../build/context";
 import { runBuild } from "../build/run";
+import { loadWithheldCsv } from "../build/withheld-names";
 import { type Download, ensureFile } from "../load/download";
 import { type SourceSnapshot } from "../model/files";
 import { listResultSizes } from "../verify/results";
@@ -61,6 +62,8 @@ function snapshotOf(
 
 async function main() {
   const started = Date.now();
+  // The private list is not in a checkout. It is read first, so its absence shows before the downloads of 1.4 GB.
+  const withheldCsv = loadWithheldCsv(PATHS.withheld);
   const paths: Record<string, string> = {};
   const sources: Record<string, SourceSnapshot> = {};
   for (let i = 0, len = DOWNLOADS.length; i < len; i++) {
@@ -87,6 +90,7 @@ async function main() {
     databasePath: PATHS.database,
     decisionsCsv,
     kindsCsv,
+    withheldCsv,
     sources,
     today: new Date().toISOString().slice(0, 10),
     log,

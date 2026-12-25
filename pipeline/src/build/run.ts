@@ -54,6 +54,11 @@ import {
   storeOfficeAgencies,
 } from "./store";
 import { createTopShares } from "./top-shares";
+import {
+  createPersonCheck,
+  type PersonCheck,
+  readWithheldContractors,
+} from "./withheld-names";
 
 /** How often the first step reports its progress. */
 const PROGRESS_EVERY = 1_000_000;
@@ -76,6 +81,7 @@ async function loadCleanAwards(
   connection: DuckDBConnection,
   reader: DuckDBConnection,
   options: BuildOptions,
+  personCheck: PersonCheck,
 ): Promise<number> {
   const { files, outDir, log } = options;
   const cleaning = createCleaningReport();
@@ -86,7 +92,7 @@ async function loadCleanAwards(
     const cleaned = cleanAward(raw);
     cleaning.add(cleaned.applied);
     if (cleaned.award == null) continue;
-    const checked = withholdPerson(cleaned.award);
+    const checked = withholdPerson(cleaned.award, personCheck.namesPerson);
     if (checked.withheld) counts.withheld += 1;
     appendAward(appender, checked.award);
     counts.kept += 1;
@@ -160,6 +166,18 @@ function indexAgencies(
   return agenciesById;
 }
 
+/**
+ * Stops the build when a listed record number matched no name.
+ * A change of the source or of the key rule can give a contractor a new number, and its name would show again.
+ */
+function requireEveryListedMatch(personCheck: PersonCheck) {
+  const missing = personCheck.unmatched();
+  if (missing.length === 0) return;
+  throw new Error(
+    `No contractor name matches these numbers of the private list withheld-contractors.csv:${missing.join(", ")}`,
+  );
+}
+
 /** Writes the records of the offices, the DPWH projects, the budget agencies and the contractors. */
 async function writeRecords(
   context: BuildContext,
@@ -187,6 +205,8 @@ async function writeRecords(
     projects,
     contractorId,
   );
+  // Only now has the build checked the names of every source.
+  requireEveryListedMatch(context.personCheck);
   return { projects, agencies, possible };
 }
 
@@ -206,6 +226,16 @@ function writeSummaryFiles(
   writeFlags(context);
   writeReview(context, unmatchedAudit, possible);
   writeJson(context.options.outDir, "no-awards.json", noAwards);
+}
+
+/** Writes the figures of the whole government for the start page. */
+async function writeOverview(
+  context: BuildContext,
+  records: Parameters<typeof overviewOf>[0],
+) {
+  const yearTotals = await readYearTotals(context.connection);
+  const overview = overviewOf(records, yearTotals, context.topShares.rows());
+  writeJson(context.options.outDir, "overview.json", overview);
 }
 
 /** Collects the facts about the build for `meta.json`. */
@@ -240,6 +270,8 @@ function describeBuild(
  */
 export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
   const { outDir, log } = options;
+  // The private list is read first, so a wrong line stops the build before it removes the last results.
+  const check = createPersonCheck(readWithheldContractors(options.withheldCsv));
   resetOutputs(options);
 
   const instance = await DuckDBInstance.create(options.databasePath);
@@ -249,7 +281,7 @@ export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
     await createTables(connection);
 
     log("Reading and cleaning the awards");
-    const kept = await loadCleanAwards(connection, reader, options);
+    const kept = await loadCleanAwards(connection, reader, options, check);
 
     log("Matching offices, agencies and audit rows");
     const { budget, auditRows, partnerRows, spellings, offices } =
@@ -273,6 +305,7 @@ export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
       coverage: new Map(),
       places: new Map(),
       topShares: createTopShares(),
+      personCheck: check,
     };
 
     const { projects, agencies, possible } = await writeRecords(
@@ -282,13 +315,7 @@ export async function runBuild(options: BuildOptions): Promise<BuildMeta> {
       contractorId,
     );
     writeSummaryFiles(context, audit.unmatched, possible, agencies.noAwards);
-    const yearTotals = await readYearTotals(connection);
-    const overview = overviewOf(
-      agencies.records,
-      yearTotals,
-      context.topShares.rows(),
-    );
-    writeJson(outDir, "overview.json", overview);
+    await writeOverview(context, agencies.records);
 
     const meta = describeBuild(context, kept, projects, agencies.example);
     writeJson(outDir, "meta.json", meta);

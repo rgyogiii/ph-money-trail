@@ -1,4 +1,3 @@
-import { readsLikePerson } from "../clean/persons";
 import { type PartnerRow } from "../load/offices";
 import { findPossibleMatches, type PossiblePair } from "../match/contractors";
 import { contractorGroupKey } from "../match/normalize";
@@ -43,16 +42,17 @@ function byCount(left: Partner, right: Partner): number {
 
 /**
  * Groups the names of the joint venture column by contractor, most awards first.
- * The spellings of one partner count as one entry. A name that reads like a person's is left out.
+ * The spellings of one partner count as one entry. A name for which `namesPerson` is true is left out.
  */
 export function groupPartners(
   contractors: ReadonlyMap<string, { id: string }>,
   rows: ReadonlyArray<PartnerRow>,
+  namesPerson: (name: string) => boolean,
 ): Map<string, Array<Partner>> {
   const running = new Map<string, Map<string, RunningPartner>>();
   for (let i = 0, len = rows.length; i < len; i++) {
     const row = rows[i];
-    if (row == null || readsLikePerson(row.partner)) continue;
+    if (row == null || namesPerson(row.partner)) continue;
     const key = contractorGroupKey(row.name);
     const partnerKey = contractorGroupKey(row.partner);
     if (key === "" || partnerKey === "" || key === partnerKey) continue;
@@ -256,7 +256,11 @@ export async function writeContractors(
   }
   const pairs = findPossibleMatches(groups);
   const possible = groupPossible(context, pairs);
-  const partners = groupPartners(context.contractors, partnerRows);
+  const partners = groupPartners(
+    context.contractors,
+    partnerRows,
+    context.personCheck.namesPerson,
+  );
 
   const stream = streamAwardGroups(context.connection, "contractor");
   for await (const group of stream) {

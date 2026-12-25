@@ -15,6 +15,8 @@ export const PATHS = {
   decisions: join(PIPELINE, "review", "agency-names.csv"),
   /** The review file with the hand-checked kinds of offices. */
   kinds: join(PIPELINE, "review", "office-kinds.csv"),
+  /** The private list of the contractors to withhold, by record number. Git ignores the folder. */
+  withheld: join(PIPELINE, "private", "withheld-contractors.csv"),
   /** The manifest of fingerprints, the only output of the build that git tracks. */
   manifest: join(PIPELINE, "..", "data", "manifest.json"),
   /** Where the site build expects the results. */

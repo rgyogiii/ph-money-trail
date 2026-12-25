@@ -82,18 +82,50 @@ export function readsLikePerson(name: string): boolean {
   return true;
 }
 
+/** The words that take the place of a withheld name in the title of its award. */
+export const WITHHELD_IN_TITLE = "[name withheld]";
+
+/** A word of a name or a title: letters with their accents, and digits. */
+const NAME_WORDS = /[\p{L}\p{M}\p{N}]+/gu;
+
 /**
- * Withholds the contractor of an award when the name reads like a person's name.
+ * Replaces a contractor's name in the title of its award, in any letter case and with any marks between the words.
+ * Some offices type the name into the title, where it would show although the contractor is withheld.
+ */
+function hideInTitle(title: string, name: string): string {
+  const words = name.match(NAME_WORDS);
+  if (words == null) return title;
+  // The words hold letters and digits only, so nothing in them is special in a pattern.
+  const between = "[^\\p{L}\\p{M}\\p{N}]+";
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{M}\\p{N}])${words.join(between)}(?![\\p{L}\\p{M}\\p{N}])`,
+    "giu",
+  );
+  return title.replace(pattern, WITHHELD_IN_TITLE);
+}
+
+/**
+ * Withholds the contractor of an award when `namesPerson` is true for its name, also where the title repeats the name.
  * The award keeps its amount and its office. With no contractor key it joins no contractor page and no flag.
  */
-export function withholdPerson(award: Award): {
+export function withholdPerson(
+  award: Award,
+  namesPerson: (name: string) => boolean,
+): {
   award: Award;
   withheld: boolean;
 } {
   if (award.contractorName == null) return { award, withheld: false };
-  if (!readsLikePerson(award.contractorName)) return { award, withheld: false };
+  if (!namesPerson(award.contractorName)) return { award, withheld: false };
+  let title = award.title;
+  if (title != null) title = hideInTitle(title, award.contractorName);
   return {
-    award: { ...award, contractorKey: null, contractorName: WITHHELD_NAME },
+    award: {
+      ...award,
+      title,
+      contractorKey: null,
+      contractorName: WITHHELD_NAME,
+    },
     withheld: true,
   };
 }
