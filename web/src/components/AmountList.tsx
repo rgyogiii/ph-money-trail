@@ -71,6 +71,7 @@ export function AmountList({
   filter = null,
   caption,
   empty,
+  first = STEPS.first,
 }: {
   /** The name of the list, for a screen reader. */
   label: string;
@@ -90,9 +91,11 @@ export function AmountList({
   caption: string;
   /** The words when the list has no rows. */
   empty: string;
+  /** How many rows show before the visitor asks for more. */
+  first?: number;
 }) {
   const [picked, setPicked] = useState<SortKey>(sorts[0]?.id ?? "amount");
-  const { limit, list, showMore } = useShowMore<HTMLUListElement>(STEPS.first);
+  const { limit, list, showMore } = useShowMore<HTMLUListElement>(first);
   const sorted = useMemo(() => sortRows(rows, picked), [rows, picked]);
   const largest = useMemo(() => largestOf(rows), [rows]);
 

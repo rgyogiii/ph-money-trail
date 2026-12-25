@@ -40,6 +40,13 @@ const BILLION = 1_000_000_000;
 const MATCHED = "An office on PhilGEPS matches it, with no dated award";
 const UNMATCHED = "No office name on PhilGEPS matches it";
 const PROJECT_FILTER = "Name of an implementing office or a region";
+const PLACE_FILTER = "Name of a place or a region";
+const PLAIN_CAPTION =
+  "The amounts are sums of awards. A longer bar is a larger amount.";
+const NO_PLACE_MATCH = "No place or region has these words in its name.";
+const MATCHES = "Matching places";
+const LARGEST_PLACES = "Largest places";
+const GLANCE = "At a glance";
 const LOCAL = "Province, city or municipality";
 
 interface Page {
@@ -283,9 +290,24 @@ function expectParts(item: Element, parts: ReadonlyArray<string>) {
   expect(rest).toBe("");
 }
 
+/** The button of the page of the places that opens the list of every place. */
+function showAllPlaces(total: number): HTMLElement {
+  return screen.getByRole("button", { name: `Show all ${total} places` });
+}
+
+function queryShowAllPlaces(): HTMLElement | null {
+  return screen.queryByRole("button", { name: /^Show all \d+ places$/ });
+}
+
+/** Opens a page. The page of the places shows its full list only after a click, so the helper clicks there. */
+async function openWithList(page: Page) {
+  await openPage(page);
+  if (page === PLACES_PAGE) fireEvent.click(showAllPlaces(PLACES.length));
+}
+
 const SORTED_PAGES = [
   {
-    page: PLACES_PAGE,
+    open: () => openWithList(PLACES_PAGE),
     list: "Places",
     orders: {
       "Largest amount": [
@@ -315,7 +337,7 @@ const SORTED_PAGES = [
     },
   },
   {
-    page: PLACE_PAGE,
+    open: () => openPage(PLACE_PAGE),
     list: "Offices",
     orders: {
       "Largest amount": [
@@ -339,7 +361,7 @@ const SORTED_PAGES = [
     },
   },
   {
-    page: PROJECTS_PAGE,
+    open: () => openPage(PROJECTS_PAGE),
     list: "Implementing offices",
     orders: {
       "Largest amount": [
@@ -369,7 +391,7 @@ const SORTED_PAGES = [
     },
   },
   {
-    page: PROJECT_OFFICE_PAGE,
+    open: () => openPage(PROJECT_OFFICE_PAGE),
     list: "Projects",
     orders: {
       "Largest amount": [
@@ -396,7 +418,7 @@ const SORTED_PAGES = [
     },
   },
   {
-    page: NO_AWARDS_PAGE,
+    open: () => openPage(NO_AWARDS_PAGE),
     list: "Agencies",
     orders: {
       "Largest amount": [
@@ -418,8 +440,8 @@ const SORTED_PAGES = [
 describe("the picker of a list", () => {
   it.each(SORTED_PAGES)(
     "offers the sort orders of the list '$list', the first one picked",
-    async ({ page, orders }) => {
-      await openPage(page);
+    async ({ open, orders }) => {
+      await open();
 
       const select = sortPicker();
       expect([...select.options].map((option) => option.textContent)).toEqual(
@@ -431,19 +453,19 @@ describe("the picker of a list", () => {
 
   it.each(SORTED_PAGES)(
     "shows the list '$list' with the largest amount first",
-    async ({ page, list, orders }) => {
-      await openPage(page);
+    async ({ open, list, orders }) => {
+      await open();
 
       expect(namesOf(list)).toEqual(orders["Largest amount"]);
     },
   );
 
   it.each(
-    SORTED_PAGES.flatMap(({ page, list, orders }) =>
+    SORTED_PAGES.flatMap(({ open, list, orders }) =>
       Object.entries(orders)
         .slice(1)
         .map(([option, names]) => ({
-          page,
+          open,
           list,
           option,
           names,
@@ -452,8 +474,8 @@ describe("the picker of a list", () => {
     ),
   )(
     "reorders the list '$list' by '$option'",
-    async ({ page, list, option, names, largest }) => {
-      await openPage(page);
+    async ({ open, list, option, names, largest }) => {
+      await open();
 
       pick(SORT, option);
       expect(namesOf(list)).toEqual(names);
@@ -560,7 +582,7 @@ describe("a row of a list", () => {
   ])(
     "of the list '$list' links $name and states its facts",
     async ({ page, list, name, href, texts }) => {
-      await openPage(page);
+      await openWithList(page);
 
       const item = rowOf(list, name);
       expect(
@@ -598,7 +620,7 @@ describe("an agency with no award", () => {
 
 describe("the list of places", () => {
   it("holds every place in one list, with no heading for a region", async () => {
-    await openPage(PLACES_PAGE);
+    await openWithList(PLACES_PAGE);
 
     expect(rowsOf("Places")).toHaveLength(4);
     for (const name of ["Region A", "Region B", "Region C"]) {
@@ -654,13 +676,624 @@ function manyPlaces(count: number) {
   );
 }
 
+/** `total` places. The first `matching` of them, with the smallest amounts, stand in "Region North". */
+function northPlaces(matching: number, total: number) {
+  vi.mocked(loadPlaces).mockResolvedValue(
+    numbered(total).map(({ number, name, amount }, index) =>
+      place(
+        `p-${number}`,
+        name,
+        index < matching ? "Region North" : "Region South",
+        1,
+        amount,
+      ),
+    ),
+  );
+}
+
+function manyAgencies(count: number) {
+  vi.mocked(loadNoAwards).mockResolvedValue(
+    numbered(count).map(({ number, name, amount }) =>
+      agencyRow(`a-05-${number}`, name, AGENCY_NAME, amount, false),
+    ),
+  );
+}
+
+/** Presses a button as a keyboard user does, with the focus on it. */
+function press(button: HTMLElement) {
+  act(() => button.focus());
+  fireEvent.click(button);
+}
+
+function linkOfRow(listName: string, index: number): HTMLElement {
+  const row = rowsOf(listName)[index];
+  if (row == null) throw new Error(`no row ${index}`);
+  return within(row).getByRole("link");
+}
+
+function placeField(): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>("searchbox", {
+    name: PLACE_FILTER,
+  });
+}
+
+function typePlace(text: string) {
+  fireEvent.change(placeField(), { target: { value: text } });
+}
+
+/** Five places, and no typed text below matches more than 3 of them. */
+const SEARCHED_PLACES: Array<PlaceRecord> = [
+  place("m-1", "Sample Norte", "Region B", 1, 5 * BILLION),
+  place("m-2", "Example Sur", "Region C", 1, 9 * BILLION),
+  place("m-3", "Sample Oriental", "Region A", 1, 3 * BILLION),
+  place("m-4", "Example Centro", "Region B", 1, 7 * BILLION),
+  place("m-5", "Parañaque", "Region D", 1, BILLION),
+];
+
+/** The names in the list of matches. No list of matches gives no name. */
+function matchNames(): Array<string | null> {
+  if (screen.queryByRole("list", { name: MATCHES }) == null) return [];
+  return namesOf(MATCHES);
+}
+
+/** The words of the status that counts the matches. */
+function matchStatus(): string | null {
+  return within(screen.getByRole("main")).getByRole("status").textContent;
+}
+
+/** The button below the list of matches that shows every match. */
+function showAllMatches(total: number): HTMLElement {
+  return screen.getByRole("button", { name: `Show all ${total} matches` });
+}
+
+function queryShowAllMatches(): HTMLElement | null {
+  return screen.queryByRole("button", { name: /^Show all \d+ matches$/ });
+}
+
+function isBefore(earlier: Element, later: Element): boolean {
+  const position = earlier.compareDocumentPosition(later);
+  return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+describe("the search of the places", () => {
+  it("puts its field between the title and the list of matches", async () => {
+    await openPage(PLACES_PAGE);
+
+    typePlace("sample");
+
+    const title = screen.getByRole("heading", { level: 1 });
+    const list = screen.getByRole("list", { name: MATCHES });
+    expect(isBefore(title, placeField())).toBe(true);
+    expect(isBefore(placeField(), list)).toBe(true);
+  });
+
+  it.each([
+    { text: "norte", names: ["Sample Norte"] },
+    { text: "NORTE", names: ["Sample Norte"] },
+    { text: "exam", names: ["Example Sur", "Example Centro"] },
+    { text: "region b", names: ["Example Centro", "Sample Norte"] },
+    { text: "centro b", names: ["Example Centro"] },
+    { text: "norte sample", names: ["Sample Norte"] },
+    { text: "paranaque", names: ["Parañaque"] },
+    { text: "PARAÑAQUE", names: ["Parañaque"] },
+    { text: "sámple nórte", names: ["Sample Norte"] },
+  ])(
+    "shows $names for '$text', which starts words of a name or a region",
+    async ({ text, names }) => {
+      vi.mocked(loadPlaces).mockResolvedValue(SEARCHED_PLACES);
+      await openPage(PLACES_PAGE);
+
+      typePlace(text);
+
+      expect(namesOf(MATCHES)).toEqual(names);
+      expect(screen.queryByText(NO_PLACE_MATCH)).toBeNull();
+    },
+  );
+
+  it.each([
+    { text: "orte", reason: "stands in the middle of a word of a name" },
+    { text: "egion", reason: "stands in the middle of a word of a region" },
+    { text: "sample zzz", reason: "has one word that starts no word" },
+    { text: "norte c", reason: "has words of two different places" },
+  ])("says that no place matches '$text', which $reason", async ({ text }) => {
+    vi.mocked(loadPlaces).mockResolvedValue(SEARCHED_PLACES);
+    await openPage(PLACES_PAGE);
+
+    typePlace(text);
+
+    expect(matchStatus()).toBe(NO_PLACE_MATCH);
+    expect(matchNames()).toEqual([]);
+    expect(queryShowAllMatches()).toBeNull();
+  });
+
+  it.each([
+    { kind: "an empty field", text: "" },
+    { kind: "only spaces", text: "   " },
+    { kind: "only punctuation", text: ".,-()" },
+  ])(
+    "shows no list of matches and an empty status with $kind",
+    async ({ text }) => {
+      northPlaces(18, 95);
+      await openPage(PLACES_PAGE);
+
+      typePlace("north");
+      typePlace(text);
+
+      expect(screen.queryByRole("list", { name: MATCHES })).toBeNull();
+      expect(matchStatus()).toBe("");
+      expect(queryShowAllMatches()).toBeNull();
+    },
+  );
+
+  it.each([
+    {
+      name: "Example Sur",
+      text: "sur",
+      href: "#/place/p-b",
+      texts: ["Region C · 1 office", "₱9 billion"],
+    },
+    {
+      name: "Sample Oriental",
+      text: "oriental",
+      href: "#/place/p-c",
+      texts: ["Region A · 3 offices", UNKNOWN],
+    },
+  ])(
+    "links the match $name and states its facts",
+    async ({ name, text, href, texts }) => {
+      await openPage(PLACES_PAGE);
+
+      typePlace(text);
+
+      const item = rowOf(MATCHES, name);
+      expect(
+        within(item).getByRole("link", { name }).getAttribute("href"),
+      ).toBe(href);
+      expectParts(item, [name, ...texts]);
+    },
+  );
+
+  it.each(["001", "zzz"])(
+    "keeps the count of every place in the title for '%s'",
+    async (text) => {
+      manyPlaces(95);
+      await openPage(PLACES_PAGE);
+
+      typePlace(text);
+
+      expect(screen.getByText(/the offices of 95 places\./)).toBeTruthy();
+    },
+  );
+});
+
+describe("the order of the matches", () => {
+  it.each([
+    {
+      text: "region b",
+      rule: "a whole region word before the start of one",
+      places: [
+        place("w-1", "Sample Uno", "Region B", 1, BILLION),
+        place("w-2", "Example Grande", "Region Bravo", 1, 9 * BILLION),
+      ],
+      names: ["Sample Uno", "Example Grande"],
+    },
+    {
+      text: "sur",
+      rule: "a whole name word before the start of one",
+      places: [
+        place("w-1", "Sample Surville", "Region A", 1, 9 * BILLION),
+        place("w-2", "Example Sur", "Region A", 1, BILLION),
+      ],
+      names: ["Example Sur", "Sample Surville"],
+    },
+    {
+      text: "example region b",
+      rule: "a place with every typed word whole before one with only some",
+      places: [
+        place("w-1", "Exampleville Dos", "Region B", 1, 9 * BILLION),
+        place("w-2", "Example Uno", "Region B", 1, BILLION),
+      ],
+      names: ["Example Uno", "Exampleville Dos"],
+    },
+    {
+      text: "paranaque",
+      rule: "a whole word with an accent as a whole word",
+      places: [
+        place("w-1", "Sample Paranaqueville", "Region A", 1, 9 * BILLION),
+        place("w-2", "Parañaque", "Region D", 1, BILLION),
+      ],
+      names: ["Parañaque", "Sample Paranaqueville"],
+    },
+  ])("puts $rule for '$text'", async ({ text, places, names }) => {
+    vi.mocked(loadPlaces).mockResolvedValue(places);
+    await openPage(PLACES_PAGE);
+
+    typePlace(text);
+
+    expect(namesOf(MATCHES)).toEqual(names);
+  });
+
+  it("takes the first 3 matches after it orders them", async () => {
+    vi.mocked(loadPlaces).mockResolvedValue([
+      place("w-1", "Example Large", "Region Bravo", 1, 9 * BILLION),
+      place("w-2", "Example Medium", "Region Bravo", 1, 8 * BILLION),
+      place("w-3", "Example Small", "Region Bravo", 1, 7 * BILLION),
+      place("w-4", "Sample Uno", "Region B", 1, BILLION),
+    ]);
+    await openPage(PLACES_PAGE);
+
+    typePlace("region b");
+
+    expect(namesOf(MATCHES)).toEqual([
+      "Sample Uno",
+      "Example Large",
+      "Example Medium",
+    ]);
+  });
+
+  it("puts the largest amount first and an unknown amount last in each group", async () => {
+    vi.mocked(loadPlaces).mockResolvedValue([
+      place("w-1", "Example Unstated Prefix", "Region Bravo", 1, 0),
+      place("w-2", "Sample Whole Unstated", "Region B", 1, 0),
+      place("w-3", "Example Large Prefix", "Region Bravo", 1, 9 * BILLION),
+      place("w-4", "Sample Whole Known", "Region B", 1, 2 * BILLION),
+    ]);
+    await openPage(PLACES_PAGE);
+
+    typePlace("region b");
+    fireEvent.click(showAllMatches(4));
+
+    expect(namesOf(MATCHES)).toEqual([
+      "Sample Whole Known",
+      "Sample Whole Unstated",
+      "Example Large Prefix",
+      "Example Unstated Prefix",
+    ]);
+  });
+});
+
+describe("the count of the matches", () => {
+  it.each([
+    { matching: 1, status: "1 place", rows: 1, button: null },
+    { matching: 2, status: "2 places", rows: 2, button: null },
+    { matching: 3, status: "3 places", rows: 3, button: null },
+    {
+      matching: 4,
+      status: "3 of 4 places",
+      rows: 3,
+      button: "Show all 4 matches",
+    },
+    {
+      matching: 18,
+      status: "3 of 18 places",
+      rows: 3,
+      button: "Show all 18 matches",
+    },
+  ])(
+    "says '$status' and shows $rows rows for $matching matches",
+    async ({ matching, status, rows, button }) => {
+      northPlaces(matching, 20);
+      await openPage(PLACES_PAGE);
+
+      typePlace("north");
+
+      expect(matchStatus()).toBe(status);
+      expect(rowsOf(MATCHES)).toHaveLength(rows);
+      expect(queryShowAllMatches()?.textContent ?? null).toBe(button);
+    },
+  );
+
+  it("shows the 3 largest matches, with the button below them", async () => {
+    northPlaces(18, 95);
+    await openPage(PLACES_PAGE);
+
+    typePlace("north");
+
+    expect(namesOf(MATCHES)).toEqual([
+      "Example Row 018",
+      "Example Row 017",
+      "Example Row 016",
+    ]);
+    const list = screen.getByRole("list", { name: MATCHES });
+    expect(isBefore(list, showAllMatches(18))).toBe(true);
+  });
+});
+
+describe("the button that shows all matches", () => {
+  it.each([
+    { matching: 4, fourth: "Example Row 001" },
+    { matching: 18, fourth: "Example Row 015" },
+  ])(
+    "shows all $matching matches in the same list and moves the focus to the fourth",
+    async ({ matching, fourth }) => {
+      northPlaces(matching, 95);
+      await openPage(PLACES_PAGE);
+      typePlace("north");
+      const list = screen.getByRole("list", { name: MATCHES });
+
+      press(showAllMatches(matching));
+
+      expect(screen.getByRole("list", { name: MATCHES })).toBe(list);
+      expect(rowsOf(MATCHES)).toHaveLength(matching);
+      expect(queryShowAllMatches()).toBeNull();
+      expect(matchStatus()).toBe(`${matching} places`);
+      expect(screen.queryByRole("list", { name: "Places" })).toBeNull();
+      const link = linkOfRow(MATCHES, 3);
+      expect(link.textContent).toBe(fourth);
+      expect(document.activeElement).toBe(link);
+    },
+  );
+
+  it.each([
+    { change: "other words", texts: ["nort"] },
+    { change: "an empty field and the same words", texts: ["", "north"] },
+  ])("shortens the list to 3 again after $change", async ({ texts }) => {
+    northPlaces(18, 95);
+    await openPage(PLACES_PAGE);
+    typePlace("north");
+    fireEvent.click(showAllMatches(18));
+
+    for (const text of texts) typePlace(text);
+
+    expect(rowsOf(MATCHES)).toHaveLength(3);
+    expect(matchStatus()).toBe("3 of 18 places");
+    expect(showAllMatches(18)).toBeTruthy();
+  });
+});
+
+/** The right part of the page of the places. */
+function glance(): HTMLElement {
+  return screen.getByRole("region", { name: GLANCE });
+}
+
+/** The value of one figure at a glance, with no spaces: the `dd` after the `dt` of the label. */
+function figureOf(label: string): string {
+  const term = within(glance()).getByText(label, { selector: "dt" });
+  const value = term.nextElementSibling;
+  if (value == null || value.tagName !== "DD") {
+    throw new Error(`no value of ${label}`);
+  }
+  return squash(value.textContent ?? "");
+}
+
+describe("the figures at a glance", () => {
+  it("stand below a heading, as three terms of a description list", async () => {
+    await openPage(PLACES_PAGE);
+
+    expect(
+      within(glance()).getByRole("heading", { level: 2, name: GLANCE }),
+    ).toBeTruthy();
+    const terms = [...glance().querySelectorAll("dl dt")];
+    expect(terms.map((term) => term.textContent)).toEqual([
+      "Awards",
+      "Offices",
+      "Largest share",
+    ]);
+  });
+
+  it.each([
+    {
+      kind: "known amounts",
+      places: [
+        place("f-1", "Sample Norte", "Region B", 9000, 3_372_800_000),
+        place("f-2", "Example Sur", "Region C", 8000, 5_654_400_000),
+        place("f-3", "Sample Oriental", "Region A", 644, 3_372_800_000),
+      ],
+      awards: "₱12.4 billion",
+      offices: "17,644",
+      share: "46% Example Sur",
+    },
+    {
+      kind: "one place with almost the whole sum",
+      places: [
+        place("f-1", "Sample Norte", "Region B", 1, 4 * MILLION),
+        place("f-2", "Example Sur", "Region C", 1, 996 * MILLION),
+      ],
+      awards: "₱1 billion",
+      offices: "2",
+      share: "over 99% Example Sur",
+    },
+    {
+      kind: "one unknown amount",
+      places: [
+        place("f-1", "Sample Norte", "Region B", 1, 0),
+        place("f-2", "Example Sur", "Region C", 3, 12 * BILLION),
+      ],
+      awards: "₱12 billion",
+      offices: "4",
+      share: "100% Example Sur",
+    },
+    {
+      kind: "no known amount",
+      places: [
+        place("f-1", "Sample Norte", "Region B", 1, 0),
+        place("f-2", "Example Sur", "Region C", 3, 0),
+      ],
+      awards: UNKNOWN,
+      offices: "4",
+      share: UNKNOWN,
+    },
+  ])(
+    "state the awards, the offices and the largest share of places with $kind",
+    async ({ places, awards, offices, share }) => {
+      vi.mocked(loadPlaces).mockResolvedValue(places);
+      await openPage(PLACES_PAGE);
+
+      expect(figureOf("Awards")).toBe(squash(awards));
+      expect(figureOf("Offices")).toBe(squash(offices));
+      expect(figureOf("Largest share")).toBe(squash(share));
+    },
+  );
+});
+
+describe("the largest places at a glance", () => {
+  it("lists the 3 places with the largest amounts and their facts", async () => {
+    await openPage(PLACES_PAGE);
+
+    const list = within(glance()).getByRole("list", { name: LARGEST_PLACES });
+    const rows = within(list)
+      .getAllByRole("listitem")
+      .map((item) => squash(item.textContent ?? ""));
+    const expected = [
+      ["Example Sur", "Region C", "₱9 billion", "1 office"],
+      ["Example Centro", "Region B", "₱7 billion", "20 offices"],
+      ["Sample Norte", "Region B", "₱5 billion", "8 offices"],
+    ];
+    expect(rows).toHaveLength(expected.length);
+    for (const [index, parts] of expected.entries()) {
+      for (const part of parts) expect(rows[index]).toContain(squash(part));
+    }
+  });
+
+  it("puts a place with an unknown amount after every known amount", async () => {
+    vi.mocked(loadPlaces).mockResolvedValue([
+      place("u-1", "Sample Unstated", "Region A", 1, 0),
+      place("u-2", "Sample Norte", "Region B", 1, BILLION),
+      place("u-3", "Example Sur", "Region C", 1, 2 * BILLION),
+    ]);
+    await openPage(PLACES_PAGE);
+
+    const last = rowsOf(LARGEST_PLACES)[2];
+    expect(last?.textContent).toContain("Sample Unstated");
+    expect(last?.textContent).toContain(UNKNOWN);
+  });
+
+  it.each([
+    { total: 3, button: null },
+    { total: 4, button: "Show all 4 places" },
+  ])(
+    "has the button $button below 3 rows of $total places",
+    async ({ total, button }) => {
+      manyPlaces(total);
+      await openPage(PLACES_PAGE);
+
+      expect(rowsOf(LARGEST_PLACES)).toHaveLength(3);
+      const found = within(glance()).queryByRole("button", {
+        name: /^Show all/,
+      });
+      expect(found?.textContent ?? null).toBe(button);
+      expect(queryShowAllPlaces()).toBe(found);
+      const list = screen.getByRole("list", { name: LARGEST_PLACES });
+      expect(found == null || isBefore(list, found)).toBe(true);
+    },
+  );
+
+  it.each(["north", "001", "zzz"])(
+    "does not change when the visitor types '%s'",
+    async (text) => {
+      northPlaces(18, 95);
+      await openPage(PLACES_PAGE);
+      const before = glance().textContent;
+
+      typePlace(text);
+
+      expect(glance().textContent).toBe(before);
+    },
+  );
+});
+
+describe("the full list of places", () => {
+  it("is closed at first", async () => {
+    manyPlaces(95);
+    await openPage(PLACES_PAGE);
+
+    expect(showAllPlaces(95)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: MATCHES })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Places" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: SORT })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "All 95 places" })).toBeNull();
+    expect(screen.queryByText(PLAIN_CAPTION)).toBeNull();
+  });
+
+  it.each([
+    { total: 95, first: "Example Row 095" },
+    { total: 251, first: "Example Row 251" },
+  ])(
+    "shows all $total places with one click, and moves the focus to the first",
+    async ({ total, first }) => {
+      manyPlaces(total);
+      await openPage(PLACES_PAGE);
+
+      press(showAllPlaces(total));
+
+      expect(
+        screen.getByRole("heading", {
+          level: 2,
+          name: `All ${total} places`,
+        }),
+      ).toBeTruthy();
+      expect(rowsOf("Places")).toHaveLength(total);
+      expect(queryShowAllPlaces()).toBeNull();
+      expect(queryShowMore()).toBeNull();
+      expect(sortPicker()).toBeTruthy();
+      expect(screen.getByText(PLAIN_CAPTION)).toBeTruthy();
+      expect(glance()).toBeTruthy();
+      expect(placeField()).toBeTruthy();
+      const link = linkOfRow("Places", 0);
+      expect(link.textContent).toBe(first);
+      expect(document.activeElement).toBe(link);
+    },
+  );
+
+  it.each(["north", "001", "zzz"])(
+    "keeps every place when the visitor types '%s' after the click",
+    async (text) => {
+      northPlaces(60, 95);
+      await openPage(PLACES_PAGE);
+      fireEvent.click(showAllPlaces(95));
+
+      typePlace(text);
+
+      expect(rowsOf("Places")).toHaveLength(95);
+    },
+  );
+
+  it("holds every place when the visitor types before the click", async () => {
+    northPlaces(18, 95);
+    await openPage(PLACES_PAGE);
+    typePlace("north");
+
+    fireEvent.click(showAllPlaces(95));
+
+    expect(rowsOf("Places")).toHaveLength(95);
+    expect(rowsOf(MATCHES)).toHaveLength(3);
+    expect(rowsOf(LARGEST_PLACES)).toHaveLength(3);
+  });
+
+  it("keeps the picked order when the visitor types", async () => {
+    northPlaces(60, 95);
+    await openPage(PLACES_PAGE);
+    fireEvent.click(showAllPlaces(95));
+
+    pick(SORT, "Name");
+    typePlace("south");
+
+    expect(firstName("Places")).toBe("Example Row 001");
+    expect(sortPicker().selectedOptions[0]?.textContent).toBe("Name");
+  });
+});
+
+describe("the page of the places with no place", () => {
+  it("states 0 places and unknown figures, with no list and no button", async () => {
+    vi.mocked(loadPlaces).mockResolvedValue([]);
+    await openPage(PLACES_PAGE);
+
+    expect(screen.getByText(/the offices of 0 places\./)).toBeTruthy();
+    expect(figureOf("Awards")).toBe(squash(UNKNOWN));
+    expect(figureOf("Offices")).toBe("0");
+    expect(figureOf("Largest share")).toBe(squash(UNKNOWN));
+    for (const name of [MATCHES, LARGEST_PLACES, "Places"]) {
+      expect(screen.queryByRole("list", { name })).toBeNull();
+    }
+    expect(
+      within(screen.getByRole("main")).queryByRole("button", {
+        name: /^Show/,
+      }),
+    ).toBeNull();
+  });
+});
+
 const PAGED = [
-  {
-    noun: "places",
-    page: PLACES_PAGE,
-    list: "Places",
-    load: manyPlaces,
-  },
   {
     noun: "offices",
     page: PLACE_PAGE,
@@ -717,13 +1350,7 @@ const PAGED = [
     noun: "agencies",
     page: NO_AWARDS_PAGE,
     list: "Agencies",
-    load: (count: number) => {
-      vi.mocked(loadNoAwards).mockResolvedValue(
-        numbered(count).map(({ number, name, amount }) =>
-          agencyRow(`a-05-${number}`, name, AGENCY_NAME, amount, false),
-        ),
-      );
-    },
+    load: manyAgencies,
   },
 ];
 
@@ -766,34 +1393,34 @@ describe("a long list", () => {
   ])(
     "shows $shown rows of $count, with the button: $button",
     async ({ count, shown, button }) => {
-      manyPlaces(count);
-      await openPage(PLACES_PAGE);
+      manyAgencies(count);
+      await openPage(NO_AWARDS_PAGE);
 
-      expect(rowsOf("Places")).toHaveLength(shown);
+      expect(rowsOf("Agencies")).toHaveLength(shown);
       expect(queryShowMore() != null).toBe(button);
     },
   );
 
   it("adds 200 rows with each press of the button", async () => {
-    manyPlaces(251);
-    await openPage(PLACES_PAGE);
+    manyAgencies(251);
+    await openPage(NO_AWARDS_PAGE);
 
-    fireEvent.click(showMore(251, "places"));
-    expect(rowsOf("Places")).toHaveLength(250);
+    fireEvent.click(showMore(251, "agencies"));
+    expect(rowsOf("Agencies")).toHaveLength(250);
 
-    fireEvent.click(showMore(251, "places"));
-    expect(rowsOf("Places")).toHaveLength(251);
+    fireEvent.click(showMore(251, "agencies"));
+    expect(rowsOf("Agencies")).toHaveLength(251);
     expect(queryShowMore()).toBeNull();
   });
 
   it("sorts every row before it takes the first 50", async () => {
-    manyPlaces(95);
-    await openPage(PLACES_PAGE);
+    manyAgencies(95);
+    await openPage(NO_AWARDS_PAGE);
 
     pick(SORT, "Name");
 
-    expect(rowsOf("Places")).toHaveLength(50);
-    expect(firstName("Places")).toBe("Example Row 001");
+    expect(rowsOf("Agencies")).toHaveLength(50);
+    expect(firstName("Agencies")).toBe("Example Row 001");
   });
 
   it("counts in the button only the implementing offices of the filter", async () => {
@@ -818,13 +1445,6 @@ describe("a long list", () => {
 
 describe("a list with no rows", () => {
   it.each([
-    {
-      page: PLACES_PAGE,
-      text: "No place.",
-      load: () => {
-        vi.mocked(loadPlaces).mockResolvedValue([]);
-      },
-    },
     {
       page: PLACE_PAGE,
       text: "No office of this kind.",
@@ -1011,7 +1631,7 @@ describe("the bar of a row", () => {
   ])(
     "of $name in the list '$list' has a filled part: $filled",
     async ({ page, list, name, filled }) => {
-      await openPage(page);
+      await openWithList(page);
 
       expect(fillOf(list, name) != null).toBe(filled);
     },
@@ -1034,7 +1654,7 @@ describe("the bar of a row", () => {
   ])(
     "fills the whole width for $name, the largest of the list '$list'",
     async ({ page, list, name }) => {
-      await openPage(page);
+      await openWithList(page);
 
       expect(fillOf(list, name)?.style.width).toBe("100%");
     },
@@ -1065,45 +1685,33 @@ describe("the bar of a row", () => {
 });
 
 describe("the focus after Show more of a list", () => {
-  /** Presses the button as a keyboard user does, with the focus on it. */
-  function press(button: HTMLElement) {
-    act(() => button.focus());
-    fireEvent.click(button);
-  }
-
-  function linkOfRow(listName: string, index: number): HTMLElement {
-    const row = rowsOf(listName)[index];
-    if (row == null) throw new Error(`no row ${index}`);
-    return within(row).getByRole("link");
-  }
-
   it.each([
     { order: "Largest amount", name: "Example Row 045" },
     { order: "Name", name: "Example Row 051" },
   ])(
     "goes to the first new row in the order $order",
     async ({ order, name }) => {
-      manyPlaces(95);
-      await openPage(PLACES_PAGE);
+      manyAgencies(95);
+      await openPage(NO_AWARDS_PAGE);
       pick(SORT, order);
 
-      press(showMore(95, "places"));
+      press(showMore(95, "agencies"));
 
-      const link = linkOfRow("Places", 50);
+      const link = linkOfRow("Agencies", 50);
       expect(link.textContent).toContain(name);
       expect(document.activeElement).toBe(link);
     },
   );
 
   it("goes to the first new row of each press", async () => {
-    manyPlaces(251);
-    await openPage(PLACES_PAGE);
+    manyAgencies(251);
+    await openPage(NO_AWARDS_PAGE);
 
-    press(showMore(251, "places"));
-    expect(document.activeElement).toBe(linkOfRow("Places", 50));
+    press(showMore(251, "agencies"));
+    expect(document.activeElement).toBe(linkOfRow("Agencies", 50));
 
-    press(showMore(251, "places"));
-    expect(document.activeElement).toBe(linkOfRow("Places", 250));
+    press(showMore(251, "agencies"));
+    expect(document.activeElement).toBe(linkOfRow("Agencies", 250));
   });
 });
 

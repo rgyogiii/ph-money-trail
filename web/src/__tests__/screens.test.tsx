@@ -386,7 +386,6 @@ const ONE_BOX_PAGES = [
   { hash: AGENCY_PAGE, heading: "Where did this office's money go in 2024?" },
   { hash: "#/contractor/c-0000000001", heading: /./ },
   { hash: "#/patterns", heading: "Which patterns do the rules look for?" },
-  { hash: "#/places", heading: "Which place do you want to look at?" },
   {
     hash: "#/no-awards",
     heading: "Which agencies have a budget and no award on PhilGEPS?",
@@ -411,6 +410,11 @@ const FILTER_PAGES = [
     hash: "#/contractors",
     heading: "Which contractor do you want to look up?",
     filter: "Name of a contractor",
+  },
+  {
+    hash: "#/places",
+    heading: "Which place do you want to look at?",
+    filter: "Name of a place or a region",
   },
   {
     hash: "#/projects",
@@ -469,6 +473,20 @@ describe("the search box in the header of every page", () => {
       expect(own.closest("main")).not.toBeNull();
       expect(headerBox()).not.toBe(own);
       expect(screen.getAllByRole("searchbox")).toHaveLength(2);
+    },
+  );
+
+  it.each(FILTER_PAGES)(
+    "leaves the filter box of $hash its own words as a placeholder, and a search icon",
+    async ({ hash, heading, filter }) => {
+      await openHeading(hash, heading);
+      const own = await screen.findByRole("searchbox", { name: filter });
+
+      expect(own.getAttribute("placeholder")).toBe(filter);
+      expect(screen.getByText(filter, { selector: "label" })).toBeTruthy();
+      expect(
+        own.parentElement?.querySelector('svg[aria-hidden="true"]') ?? null,
+      ).not.toBeNull();
     },
   );
 

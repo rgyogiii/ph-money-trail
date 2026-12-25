@@ -1,20 +1,21 @@
-import {
-  type PlaceOfficeRow,
-  type PlaceRecord,
-} from "@ph-money-trail/pipeline/model/files";
+import { type PlaceOfficeRow } from "@ph-money-trail/pipeline/model/files";
 import {
   OFFICE_KINDS,
   type OfficeKind,
 } from "@ph-money-trail/pipeline/model/records";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AmountList } from "../components/AmountList";
 import { SourceNote } from "../components/facts";
 import { Missing } from "../components/Missing";
 import { Picker } from "../components/Picker";
-import { Answer, ErrorNote, Loading } from "../components/ui";
+import { PlaceSearch } from "../components/PlaceSearch";
+import { PlacesGlance } from "../components/PlacesGlance";
+import { Answer, ErrorNote, Loading, Section } from "../components/ui";
 import { loadMeta, loadPlaceOffices, loadPlaces } from "../data/load";
 import { useResource } from "../hooks";
 import { type AmountRow, knownSum } from "../lib/amountRows";
+import { placeRow } from "../lib/places";
 import { hrefOf } from "../lib/route";
 import { placeAnswer } from "../lib/sentences";
 import { countOf } from "../lib/words";
@@ -34,46 +35,58 @@ const OFFICE_SORTS = [
 
 const CAPTION = "The amounts are sums of awards.";
 
-function placeRow(place: PlaceRecord): AmountRow {
-  const { id, region, province, offices, total } = place;
-  return {
-    id,
-    name: province,
-    href: hrefOf({ view: "place", id }),
-    note: region,
-    amount: knownSum(total),
-    count: offices,
-    region,
-    year: null,
-  };
-}
-
-/** Every place in one list. Its region stands under its name, because two regions can hold places of one name. */
+/** The search beside the figures and the largest places. The full list opens below them after one click. */
 export function PlacesScreen() {
   const places = useResource("places", loadPlaces);
+  const [isOpen, setIsOpen] = useState(false);
+  const fullList = useRef<HTMLDivElement>(null);
   const rows = useMemo(
     () => (places.status === "ready" ? places.data.map(placeRow) : []),
     [places],
   );
   if (places.status === "loading") return <Loading />;
   if (places.status === "error") return <ErrorNote message={places.message} />;
+
+  function showAll() {
+    // The list must be on the page before its first row can take the focus.
+    flushSync(() => setIsOpen(true));
+    fullList.current?.querySelector("a")?.focus();
+  }
+
+  const count = countOf(rows.length, "place");
   return (
     <>
-      <Answer
-        question="Which place do you want to look at?"
-        sentences={[
-          `PhilGEPS states a province for the offices of ${countOf(rows.length, "place")}. Pick one to see its offices, largest first.`,
-        ]}
-      />
-      <AmountList
-        label="Places"
-        rows={rows}
-        noun="place"
-        countNoun="office"
-        sorts={PLACE_SORTS}
-        caption={CAPTION}
-        empty="No place."
-      />
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-5">
+          <Answer
+            question="Which place do you want to look at?"
+            sentences={[
+              `PhilGEPS states a province for the offices of ${count}. Pick one to see its offices, largest first.`,
+            ]}
+          />
+          <PlaceSearch rows={rows} />
+        </div>
+        <PlacesGlance
+          places={places.data}
+          onShowAll={isOpen ? null : showAll}
+        />
+      </div>
+      {isOpen && (
+        <div ref={fullList}>
+          <Section title={`All ${count}`}>
+            <AmountList
+              label="Places"
+              rows={rows}
+              noun="place"
+              countNoun="office"
+              sorts={PLACE_SORTS}
+              caption={CAPTION}
+              empty="No place."
+              first={rows.length}
+            />
+          </Section>
+        </div>
+      )}
     </>
   );
 }
