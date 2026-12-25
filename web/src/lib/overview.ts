@@ -17,6 +17,8 @@ export interface BudgetPart {
   budget: number | null;
   /** The paid amount as a share of the assigned amount, or `null`. */
   spent: number | null;
+  /** The assigned amount minus the paid amount in pesos. It is `null` when `spent` is. */
+  unpaid: number | null;
   /** Whether it is money of a fund and not of an office. */
   isFund: boolean;
 }
@@ -35,7 +37,7 @@ const MAX_UNAUDITED = 0.1;
  */
 function amountsOf(
   rows: ReadonlyArray<OverviewYear>,
-): Pick<BudgetPart, "budget" | "spent"> {
+): Pick<BudgetPart, "budget" | "spent" | "unpaid"> {
   let budget: number | null = null;
   let unaudited = 0;
   let assignedSum = 0;
@@ -53,8 +55,14 @@ function amountsOf(
     paidSum += paid;
   }
   const isCovered = unaudited <= (budget ?? 0) * MAX_UNAUDITED;
-  const spent = isCovered && assignedSum > 0 ? paidSum / assignedSum : null;
-  return { budget, spent };
+  if (!isCovered || assignedSum <= 0) {
+    return { budget, spent: null, unpaid: null };
+  }
+  return {
+    budget,
+    spent: paidSum / assignedSum,
+    unpaid: assignedSum - paidSum,
+  };
 }
 
 /** Orders parts: largest budget first, unknown budgets last, then by id. */

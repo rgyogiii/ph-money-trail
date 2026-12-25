@@ -60,6 +60,11 @@ author's own portfolio theme.
 The font is Mona Sans, from the package @fontsource-variable/mona-sans, under
 the SIL Open Font License 1.1.
 
+The charts use Apache ECharts (https://echarts.apache.org), from the package
+echarts, under the Apache License 2.0. Copyright 2017-2026 The Apache Software
+Foundation. ECharts draws with ZRender, from the package zrender, under the
+BSD 3-Clause License.
+
 
 NO ENDORSEMENT
 
