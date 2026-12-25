@@ -148,16 +148,8 @@ function AllResults({
   );
 }
 
-/** The offices and contractors that a typed query matches, largest first, with a link to all results. */
-export function Suggestions({
-  query,
-  onStay,
-}: {
-  /** The typed words, long enough to search. */
-  query: string;
-  /** Called when the visitor follows a link to the page that already shows. */
-  onStay(): void;
-}) {
+/** Loads what a query can match, and finds the rows that the list suggests with the words about them. */
+function useSuggestions(query: string) {
   const offices = useResource("office-search", loadOfficeSearch);
   const { rows: contractors, isPartial } = useContractorRows(query);
   const foundOffices = findOffices(
@@ -170,16 +162,30 @@ export function Suggestions({
     query,
     SHOWN,
   );
-  const loading =
-    offices.status === "loading" || contractors.status === "loading";
-  const error = errorOf(offices, contractors);
   const isIncomplete = isPartial && foundContractors.total > 0;
-  const found = foundText(
-    foundOffices.total,
-    foundContractors.total,
+  return {
+    offices: foundOffices.rows.map(officeOf),
+    contractors: foundContractors.rows.map(contractorOf),
+    loading: offices.status === "loading" || contractors.status === "loading",
+    error: errorOf(offices, contractors),
+    found: foundText(foundOffices.total, foundContractors.total, isIncomplete),
     isIncomplete,
-  );
-  const hasMore = foundOffices.total > SHOWN || foundContractors.total > SHOWN;
+    hasMore: foundOffices.total > SHOWN || foundContractors.total > SHOWN,
+  };
+}
+
+/** The offices and contractors that a typed query matches, largest first, with a link to all results. */
+export function Suggestions({
+  query,
+  onStay,
+}: {
+  /** The typed words, long enough to search. */
+  query: string;
+  /** Called when the visitor follows a link to the page that already shows. */
+  onStay(): void;
+}) {
+  const { offices, contractors, loading, error, found, isIncomplete, hasMore } =
+    useSuggestions(query);
 
   return (
     <div className="card space-y-2 p-2 shadow-xl">
@@ -189,13 +195,13 @@ export function Suggestions({
           <Group
             title="Offices"
             label="Suggested offices"
-            rows={foundOffices.rows.map(officeOf)}
+            rows={offices}
             onStay={onStay}
           />
           <Group
             title="Contractors"
             label="Suggested contractors"
-            rows={foundContractors.rows.map(contractorOf)}
+            rows={contractors}
             onStay={onStay}
           />
         </div>
