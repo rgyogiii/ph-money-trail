@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { readsLikePerson, WITHHELD_NAME } from "../../clean/persons";
 import { contractorGroupKey } from "../../match/normalize";
 import { type ProjectRecord } from "../../model/records";
-import { linkPartners, linkProjectContractor } from "../project-links";
+import { recordId } from "../hash";
+import {
+  linkContractor,
+  linkPartners,
+  linkProjectContractor,
+} from "../project-links";
+import { createPersonCheck } from "../withheld-names";
 
 const SAME_NAME = { method: "Same name after normalizing", score: 1 };
 const WITHOUT_BRACKETS = {
@@ -58,40 +64,40 @@ describe("linkProjectContractor", () => {
   );
 });
 
+// An invented person is also a known contractor, so a withheld partner must not link to it.
+const known = new Map([
+  [contractorGroupKey("SAMPLE BUILDERS"), "c-1"],
+  [contractorGroupKey("OTHER BUILDERS"), "c-2"],
+  [contractorGroupKey("JUAN SAMPLE CRUZ"), "c-3"],
+  [contractorGroupKey("A/B TRADING"), "c-4"],
+]);
+
+function project(contractorName: string | null): ProjectRecord {
+  return {
+    id: "TEST-001",
+    description: "Sample road works",
+    category: "Roads",
+    status: "Completed",
+    budget: 1_000_000,
+    progress: 100,
+    contractorName,
+    contractorId: null,
+    contractorLink: null,
+    office: "Sample 1st DEO",
+    region: "Region I",
+    startDate: null,
+    completionDate: null,
+    expiryDate: null,
+    year: 2024,
+    program: null,
+    fundSource: null,
+    budgetLine: null,
+    bidders: null,
+    partners: [],
+  };
+}
+
 describe("linkPartners", () => {
-  // An invented person is also a known contractor, so a withheld partner must not link to it.
-  const known = new Map([
-    [contractorGroupKey("SAMPLE BUILDERS"), "c-1"],
-    [contractorGroupKey("OTHER BUILDERS"), "c-2"],
-    [contractorGroupKey("JUAN SAMPLE CRUZ"), "c-3"],
-    [contractorGroupKey("A/B TRADING"), "c-4"],
-  ]);
-
-  function project(contractorName: string | null): ProjectRecord {
-    return {
-      id: "TEST-001",
-      description: "Sample road works",
-      category: "Roads",
-      status: "Completed",
-      budget: 1_000_000,
-      progress: 100,
-      contractorName,
-      contractorId: null,
-      contractorLink: null,
-      office: "Sample 1st DEO",
-      region: "Region I",
-      startDate: null,
-      completionDate: null,
-      expiryDate: null,
-      year: 2024,
-      program: null,
-      fundSource: null,
-      budgetLine: null,
-      bidders: null,
-      partners: [],
-    };
-  }
-
   it("links each partner of a joint venture in the order of the name", () => {
     const venture = project("OTHER BUILDERS / SAMPLE BUILDERS");
 
@@ -179,6 +185,136 @@ describe("linkPartners", () => {
       linkPartners(single, known, readsLikePerson);
 
       expect(single).toEqual(project(contractorName));
+    },
+  );
+});
+
+describe("linkContractor", () => {
+  function idOf(name: string): string {
+    return recordId("c", contractorGroupKey(name));
+  }
+
+  function checkWith(...listed: Array<string>) {
+    return createPersonCheck(new Set(listed.map(idOf)));
+  }
+
+  it("returns false and changes nothing when the project has no contractor name", () => {
+    const unnamed = project(null);
+
+    expect(linkContractor(unnamed, known, checkWith())).toBe(false);
+    expect(unnamed).toEqual(project(null));
+  });
+
+  // Every part of these names has a business word, so only the list can withhold them.
+  const joined = "Example Rice Mill / Juan Dela Cruz Farm";
+  const single = "Example Rice Mill (Juan Dela Cruz)";
+
+  it.each([
+    { listed: joined, contractorName: joined },
+    { listed: joined, contractorName: `${joined} (FORMERLY: OLD MILL)` },
+    { listed: single, contractorName: single },
+  ])(
+    "withholds the whole of $contractorName when it is on the list",
+    ({ listed, contractorName }) => {
+      const check = checkWith(listed);
+      // The listed name is also a known contractor, so the withheld project must not link to it.
+      const withListed = new Map([
+        ...known,
+        [contractorGroupKey(listed), "c-5"],
+      ]);
+      const hidden = project(contractorName);
+
+      expect(linkContractor(hidden, withListed, check)).toBe(false);
+      expect(hidden).toEqual(project(WITHHELD_NAME));
+      expect(check.unmatched()).toEqual([]);
+    },
+  );
+
+  const listedPartner = "SAMPLE RICE MILL - JUAN DELA CRUZ";
+
+  it.each([
+    {
+      case: "reads like a person's",
+      partner: "JUAN SAMPLE CRUZ",
+      listed: [],
+    },
+    { case: "is on the list", partner: listedPartner, listed: [listedPartner] },
+  ])(
+    "withholds only the partner whose name $case, and returns false",
+    ({ partner, listed }) => {
+      const venture = project(`SAMPLE BUILDERS / ${partner}`);
+
+      expect(linkContractor(venture, known, checkWith(...listed))).toBe(false);
+      expect(venture).toEqual({
+        ...project(`SAMPLE BUILDERS / ${WITHHELD_NAME}`),
+        partners: [
+          { name: "SAMPLE BUILDERS", contractorId: "c-1", link: SAME_NAME },
+          { name: WITHHELD_NAME, contractorId: null, link: null },
+        ],
+      });
+    },
+  );
+
+  it("withholds a joint venture of two persons partner by partner", () => {
+    const venture = project("JUAN SAMPLE CRUZ / MARIA SAMPLE REYES");
+
+    expect(linkContractor(venture, known, checkWith())).toBe(false);
+    expect(venture).toEqual({
+      ...project(`${WITHHELD_NAME} / ${WITHHELD_NAME}`),
+      partners: [
+        { name: WITHHELD_NAME, contractorId: null, link: null },
+        { name: WITHHELD_NAME, contractorId: null, link: null },
+      ],
+    });
+  });
+
+  it("returns true for a joint venture of companies, with a link for each partner", () => {
+    const venture = project("OTHER BUILDERS / SAMPLE BUILDERS");
+
+    expect(linkContractor(venture, known, checkWith())).toBe(true);
+    expect(venture).toEqual({
+      ...project("OTHER BUILDERS / SAMPLE BUILDERS"),
+      partners: [
+        { name: "OTHER BUILDERS", contractorId: "c-2", link: SAME_NAME },
+        { name: "SAMPLE BUILDERS", contractorId: "c-1", link: SAME_NAME },
+      ],
+    });
+  });
+
+  it("withholds a single name that reads like a person's, and returns false", () => {
+    const person = project("JUAN SAMPLE CRUZ");
+
+    expect(linkContractor(person, known, checkWith())).toBe(false);
+    expect(person).toEqual(project(WITHHELD_NAME));
+  });
+
+  it.each([
+    {
+      contractorName: "SAMPLE BUILDERS",
+      contractorId: "c-1",
+      contractorLink: SAME_NAME,
+    },
+    {
+      contractorName: "SAMPLE BUILDERS (CEBU)",
+      contractorId: "c-1",
+      contractorLink: WITHOUT_BRACKETS,
+    },
+    {
+      contractorName: "UNKNOWN BUILDERS",
+      contractorId: null,
+      contractorLink: null,
+    },
+  ])(
+    "returns true for the company $contractorName, with the contractor id $contractorId",
+    ({ contractorName, contractorId, contractorLink }) => {
+      const company = project(contractorName);
+
+      expect(linkContractor(company, known, checkWith())).toBe(true);
+      expect(company).toEqual({
+        ...project(contractorName),
+        contractorId,
+        contractorLink,
+      });
     },
   );
 });

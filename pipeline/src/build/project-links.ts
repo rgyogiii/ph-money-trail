@@ -2,6 +2,7 @@ import { WITHHELD_NAME } from "../clean/persons";
 import { contractorGroupKey } from "../match/normalize";
 import { type Link, type ProjectRecord } from "../model/records";
 import { joinPartners, partnerNames } from "../projects/dpwh";
+import { type PersonCheck } from "./withheld-names";
 
 /** A part of a name in round brackets, such as "(FORMERLY: ...)". */
 const BRACKETS = /\([^()]*\)/g;
@@ -61,4 +62,37 @@ export function linkPartners(
   project.contractorName = joinPartners(
     project.partners.map((partner) => partner.name),
   );
+}
+
+/**
+ * Links a project to its PhilGEPS contractor, or withholds a contractor name that names a person.
+ * It returns whether the project names a company.
+ */
+export function linkContractor(
+  project: ProjectRecord,
+  contractors: ReadonlyMap<string, string>,
+  check: PersonCheck,
+): boolean {
+  if (project.contractorName == null) return false;
+  // The list holds whole names. The split into partners would hide a listed name such as "Example Mill / Cruz Farm".
+  if (check.isListed(project.contractorName)) {
+    project.contractorName = WITHHELD_NAME;
+    return false;
+  }
+  // The partners come before the form of the whole name: one partner's words can hide that another one is a person.
+  linkPartners(project, contractors, check.namesPerson);
+  if (project.partners.some((partner) => partner.name === WITHHELD_NAME)) {
+    return false;
+  }
+  if (
+    project.partners.length === 0 &&
+    check.namesPerson(project.contractorName)
+  ) {
+    project.contractorName = WITHHELD_NAME;
+    return false;
+  }
+  const found = linkProjectContractor(project.contractorName, contractors);
+  project.contractorId = found?.id ?? null;
+  project.contractorLink = found?.link ?? null;
+  return true;
 }

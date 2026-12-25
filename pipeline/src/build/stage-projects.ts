@@ -1,4 +1,3 @@
-import { WITHHELD_NAME } from "../clean/persons";
 import { completeNotFinished, manyProjects } from "../flags/projects";
 import { readBudgetLines } from "../load/budget";
 import { readDpwhRows } from "../load/projects";
@@ -15,7 +14,7 @@ import {
 } from "../model/records";
 import { dpwhProject } from "../projects/dpwh";
 import { BUCKETS, type BuildContext, writeJson } from "./context";
-import { linkPartners, linkProjectContractor } from "./project-links";
+import { linkContractor } from "./project-links";
 import { agencyName, PUBLIC_WORKS_DEPARTMENT } from "./stage-agencies";
 import { createTopList, type TopList } from "./top-list";
 
@@ -69,31 +68,6 @@ function publicWorks(context: BuildContext): { id: string; name: string } {
     id: agencyRecordId(`${PUBLIC_WORKS_DEPARTMENT}-001`),
     name: "Department of Public Works and Highways",
   };
-}
-
-/**
- * Links a project to its PhilGEPS contractor, or withholds a name for which `namesPerson` is true.
- * It returns whether the project names a company.
- */
-function linkNamedContractor(
-  project: ProjectRecord,
-  contractorIds: ReadonlyMap<string, string>,
-  namesPerson: (name: string) => boolean,
-): boolean {
-  if (project.contractorName == null) return false;
-  // The partners come first: the words of one partner can hide that another one is a person.
-  linkPartners(project, contractorIds, namesPerson);
-  if (project.partners.some((partner) => partner.name === WITHHELD_NAME)) {
-    return false;
-  }
-  if (project.partners.length === 0 && namesPerson(project.contractorName)) {
-    project.contractorName = WITHHELD_NAME;
-    return false;
-  }
-  const found = linkProjectContractor(project.contractorName, contractorIds);
-  project.contractorId = found?.id ?? null;
-  project.contractorLink = found?.link ?? null;
-  return true;
 }
 
 /** Adds a project to the count and the sum of its programme year. */
@@ -217,7 +191,6 @@ export async function writeProjects(context: BuildContext): Promise<
   }
 > {
   const { connection, options } = context;
-  const { namesPerson } = context.personCheck;
   const [rows, lineRows] = await Promise.all([
     readDpwhRows(connection, options.files.projects),
     readBudgetLines(connection, options.files.budget, PUBLIC_WORKS_DEPARTMENT),
@@ -245,8 +218,9 @@ export async function writeProjects(context: BuildContext): Promise<
       budgetLines,
     );
     // Only a named company goes to the rule that counts the projects of one contractor.
-    if (linkNamedContractor(project, contractorIds, namesPerson))
+    if (linkContractor(project, contractorIds, context.personCheck)) {
       named.push(project);
+    }
     all.push(project);
     addToYear(years, project);
     context.writer.add(

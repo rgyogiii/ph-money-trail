@@ -12,6 +12,8 @@ const CONTRACTOR_ID = /^c-[0-9a-f]{10}$/;
 export interface PersonCheck {
   /** Tells whether a contractor name names a person, by its form or by the private list. */
   namesPerson: (name: string) => boolean;
+  /** Tells whether the private list holds a contractor name, whatever its form. */
+  isListed: (name: string) => boolean;
   /** The listed record numbers that no checked name has matched so far. */
   unmatched: () => ReadonlyArray<string>;
 }
@@ -53,6 +55,18 @@ export function readWithheldContractors(csvText: string): ReadonlySet<string> {
 }
 
 /**
+ * Removes the last bracketed part of a name, or returns null if the name has none.
+ * A bracket that never closes reaches the end of the name, because some sources cut long names off.
+ */
+function withoutLastBrackets(name: string): string | null {
+  const start = name.lastIndexOf("(");
+  if (start === -1) return null;
+  const close = name.indexOf(")", start);
+  const rest = close === -1 ? "" : name.slice(close + 1);
+  return `${name.slice(0, start)} ${rest}`;
+}
+
+/**
  * Makes the check that every step of the build uses before it writes a contractor name.
  * `readsLikePerson` misses a name that joins a business and a person, such as "Example Rice Mill / Juan Dela Cruz".
  * The listed record numbers cover those names, in every spelling that leads to the same record.
@@ -64,20 +78,26 @@ export function createPersonCheck(
   // Millions of awards share some 400,000 names, so each name is worked out once.
   const answers = new Map<string, boolean>();
 
-  function decide(name: string): boolean {
-    const id = recordId("c", contractorGroupKey(name));
-    if (withheldIds.has(id)) {
-      matched.add(id);
-      return true;
+  function isListed(name: string): boolean {
+    // A source can add a part such as "(FORMERLY: ...)". The parts go one by one, because a listed name can have its own.
+    let rest: string | null = name;
+    while (rest != null) {
+      const id = recordId("c", contractorGroupKey(rest));
+      if (withheldIds.has(id)) {
+        matched.add(id);
+        return true;
+      }
+      rest = withoutLastBrackets(rest);
     }
-    return readsLikePerson(name);
+    return false;
   }
 
   return {
+    isListed,
     namesPerson: (name) => {
       let answer = answers.get(name);
       if (answer == null) {
-        answer = decide(name);
+        answer = isListed(name) || readsLikePerson(name);
         answers.set(name, answer);
       }
       return answer;

@@ -144,6 +144,112 @@ describe("createPersonCheck", () => {
         false,
       );
     });
+
+    it.each([
+      "Example Rice Mill / Juan Dela Cruz (FORMERLY: OLD MILL)",
+      "Example Rice Mill (NEW) / Juan Dela Cruz",
+      "(JV) Example Rice Mill / Juan Dela Cruz (FORMERLY: OLD MILL)",
+    ])(
+      "is true for %j, the listed name with added bracketed text, and counts its number as matched",
+      (name) => {
+        const check = createPersonCheck(new Set([idOf(JOINED)]));
+
+        expect(check.namesPerson(name)).toBe(true);
+        expect(check.unmatched()).toEqual([]);
+      },
+    );
+
+    it("keeps the brackets of a listed name, so the business alone stays shown", () => {
+      const listed = "Example Rice Mill (Juan Dela Cruz)";
+      const check = createPersonCheck(new Set([idOf(listed)]));
+
+      expect(check.namesPerson(listed)).toBe(true);
+      expect(check.namesPerson("Example Rice Mill")).toBe(false);
+      expect(check.namesPerson("Example Rice Mill (FORMERLY: OLD MILL)")).toBe(
+        false,
+      );
+    });
+
+    it.each([
+      "Example Rice Mill (Juan Dela Cruz) (FORMERLY: OLD MILL)",
+      "Example Rice Mill (Juan Dela Cruz) (FORMERLY: OLD MILL) (BRANCH)",
+    ])(
+      "is true for %j, a listed name with brackets and added bracketed text, and counts its number as matched",
+      (name) => {
+        const check = createPersonCheck(
+          new Set([idOf("Example Rice Mill (Juan Dela Cruz)")]),
+        );
+
+        expect(check.namesPerson(name)).toBe(true);
+        expect(check.unmatched()).toEqual([]);
+      },
+    );
+  });
+
+  describe("isListed", () => {
+    it("is false for a name that only reads like a person's, also after namesPerson is true", () => {
+      const check = createPersonCheck(new Set());
+
+      expect(check.namesPerson("Juan Dela Cruz")).toBe(true);
+      expect(check.isListed("Juan Dela Cruz")).toBe(false);
+    });
+
+    it.each([
+      { case: "the listed name", listed: JOINED, name: JOINED },
+      {
+        case: "another spelling of the listed name",
+        listed: JOINED,
+        name: "EXAMPLE RICE MILL - JUAN DELA CRUZ",
+      },
+      {
+        case: "the listed name with added bracketed text",
+        listed: JOINED,
+        name: `${JOINED} (FORMERLY: OLD MILL)`,
+      },
+      {
+        case: "a listed name that has brackets",
+        listed: "Example Rice Mill (Juan Dela Cruz)",
+        name: "Example Rice Mill (Juan Dela Cruz)",
+      },
+      {
+        case: "a listed name with brackets and added bracketed text",
+        listed: "Example Rice Mill (Juan Dela Cruz)",
+        name: "Example Rice Mill (Juan Dela Cruz) (FORMERLY: OLD MILL)",
+      },
+      {
+        case: "a listed name with brackets and two added bracketed parts",
+        listed: "Example Rice Mill (Juan Dela Cruz)",
+        name: "Example Rice Mill (Juan Dela Cruz) (FORMERLY: OLD MILL) (BRANCH)",
+      },
+      {
+        case: "a listed name that reads like a person's",
+        listed: "Juan Dela Cruz",
+        name: "Juan Dela Cruz",
+      },
+    ])(
+      "is true for $case, and counts its number as matched",
+      ({ listed, name }) => {
+        const check = createPersonCheck(new Set([idOf(listed)]));
+
+        expect(check.isListed(name)).toBe(true);
+        expect(check.unmatched()).toEqual([]);
+      },
+    );
+
+    it.each([
+      { case: "a neighbour of the listed name", name: NEIGHBOUR },
+      { case: "the business of the listed name", name: "Example Rice Mill" },
+      {
+        case: "the business of the listed name with bracketed text",
+        name: "Example Rice Mill (FORMERLY: OLD MILL)",
+      },
+    ])("is false for $case, and keeps the number unmatched", ({ name }) => {
+      const listed = idOf("Example Rice Mill (Juan Dela Cruz)");
+      const check = createPersonCheck(new Set([listed]));
+
+      expect(check.isListed(name)).toBe(false);
+      expect(check.unmatched()).toEqual([listed]);
+    });
   });
 
   describe("unmatched", () => {
