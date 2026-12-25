@@ -32,13 +32,51 @@ const BUDGET_SQL = `
   ORDER BY department, agency, year
 `;
 
+/** The names of one agency and of its department over the years, oldest first. A set keeps the order of its entries. */
+interface AgencyNames {
+  id: string;
+  departmentId: string;
+  /** The name of the newest year that states one. */
+  name: string;
+  names: Set<string>;
+  departmentName: string;
+  departmentNames: Set<string>;
+}
+
+/** Gives each agency its newest name and its earlier ones. An agency with no name is left out, with its amounts. */
+function namedAgencies(
+  entries: Iterable<AgencyNames>,
+  amounts: Map<string, Map<number, number>>,
+): Array<BudgetAgency> {
+  const agencies: Array<BudgetAgency> = [];
+  for (const entry of entries) {
+    const { id, name, departmentId, departmentName } = entry;
+    if (name === "" || departmentName === "") {
+      amounts.delete(id);
+      continue;
+    }
+    // An agency can take an earlier name again, so the current name can also stand among the earlier ones.
+    entry.names.delete(name);
+    entry.departmentNames.delete(departmentName);
+    agencies.push({
+      id,
+      name,
+      departmentId,
+      departmentName,
+      formerNames: [...entry.names],
+      formerDepartmentNames: [...entry.departmentNames],
+    });
+  }
+  return agencies;
+}
+
 /** Reads the budget dataset. An agency takes the name of its newest year, and an agency with no name is left out. */
 export async function readBudget(
   connection: DuckDBConnection,
   path: string,
 ): Promise<BudgetData> {
   const rows = await readRows(connection, BUDGET_SQL, { path });
-  const names = new Map<string, BudgetAgency>();
+  const entries = new Map<string, AgencyNames>();
   const amounts = new Map<string, Map<number, number>>();
   for (let i = 0, len = rows.length; i < len; i++) {
     const row = rows[i];
@@ -49,16 +87,29 @@ export async function readBudget(
     if (department == null || agency == null || year == null) continue;
     const id = `${department}-${agency}`;
 
-    let entry = names.get(id);
+    let entry = entries.get(id);
     if (entry == null) {
-      entry = { id, name: "", departmentId: department, departmentName: "" };
-      names.set(id, entry);
+      entry = {
+        id,
+        departmentId: department,
+        name: "",
+        names: new Set(),
+        departmentName: "",
+        departmentNames: new Set(),
+      };
+      entries.set(id, entry);
     }
     // The rows come oldest year first, so a later name replaces an earlier one.
     const agencyName = textOf(row.agency_name);
-    if (agencyName != null) entry.name = agencyName.trim();
+    if (agencyName != null) {
+      entry.name = agencyName.trim();
+      entry.names.add(entry.name);
+    }
     const departmentName = textOf(row.department_name);
-    if (departmentName != null) entry.departmentName = departmentName.trim();
+    if (departmentName != null) {
+      entry.departmentName = departmentName.trim();
+      entry.departmentNames.add(entry.departmentName);
+    }
 
     const thousands = numberOf(row.thousands);
     if (thousands == null) continue;
@@ -69,21 +120,13 @@ export async function readBudget(
     }
     years.set(year, Math.round(thousands * THOUSAND));
   }
-
-  const agencies: Array<BudgetAgency> = [];
-  for (const agency of names.values()) {
-    if (agency.name === "" || agency.departmentName === "") {
-      amounts.delete(agency.id);
-      continue;
-    }
-    agencies.push(agency);
-  }
-  return { agencies, amounts };
+  return { agencies: namedAgencies(entries.values(), amounts), amounts };
 }
 
 /**
  * One row for each year, title and line of a department. A line is a programme code with its operating unit.
  * The files of 2020 and 2021 state no level, so a row with no level counts as a line.
+ * A sum of 0 is a heading and not a line: the dataset repeats the title of a line above it, without an amount.
  */
 const LINES_SQL = `
   SELECT
@@ -97,6 +140,7 @@ const LINES_SQL = `
     AND dsc IS NOT NULL AND dsc <> 'nan'
     AND year IS NOT NULL
   GROUP BY 1, 2, 3
+  HAVING sum(amt) <> 0
   ORDER BY 1, 2, 3
 `;
 

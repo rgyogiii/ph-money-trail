@@ -35,30 +35,40 @@ const educationOffice: BudgetAgency = {
   name: "Office of the Secretary",
   departmentId: "07",
   departmentName: DEPED,
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 const museum: BudgetAgency = {
   id: "07-004",
   name: "National Museum of the Philippines",
   departmentId: "07",
   departmentName: DEPED,
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 const publicWorksOffice: BudgetAgency = {
   id: "18-001",
   name: "Office of the Secretary",
   departmentId: "18",
   departmentName: DPWH,
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 const skillsAuthority: BudgetAgency = {
   id: "16-009",
   name: "Technical Education and Skills Development Authority",
   departmentId: "16",
   departmentName: DOLE,
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 const laborOffice: BudgetAgency = {
   id: "16-001",
   name: "Office of the Secretary",
   departmentId: "16",
   departmentName: DOLE,
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 
 const agencies = [
@@ -76,6 +86,8 @@ function agency(id: string, name: string, departmentId: string): BudgetAgency {
     name,
     departmentId,
     departmentName: `Department ${departmentId}`,
+    formerNames: [],
+    formerDepartmentNames: [],
   };
 }
 
@@ -373,6 +385,8 @@ const defenseOffice: BudgetAgency = {
   name: "Office of the Secretary - Proper",
   departmentId: "17",
   departmentName: DEFENSE,
+  formerNames: [],
+  formerDepartmentNames: [],
 };
 
 describe("isCentralOffice", () => {
@@ -420,6 +434,8 @@ describe("matchAgency with a central office named Proper", () => {
       name: "Office of the Secretary - Proper",
       departmentId: "07",
       departmentName: "Department of Example Learning (DEL)",
+      formerNames: [],
+      formerDepartmentNames: [],
     };
 
     expect(
@@ -429,4 +445,167 @@ describe("matchAgency with a central office named Proper", () => {
       })?.agency,
     ).toEqual(learningOffice);
   });
+});
+
+describe("matchAgency with earlier names", () => {
+  const EARLIER_NAME = {
+    method: "Same name as an earlier name of the budget agency",
+    score: 0.95,
+  };
+  const STARTS_WITH_EARLIER_NAME = {
+    method: "The name starts with an earlier name of the budget agency",
+    score: 0.85,
+  };
+
+  const recordsOffice: BudgetAgency = {
+    ...agency("93-002", "National Sample Records Office", "93"),
+    formerNames: ["Sample Archives Bureau", "Sample Papers Council (SPC)"],
+  };
+  const commerceOffice: BudgetAgency = {
+    id: "94-001",
+    name: "Office of the Secretary",
+    departmentId: "94",
+    departmentName: "Department of Example Commerce (DEC)",
+    formerNames: ["Office of the Secretary - Proper"],
+    formerDepartmentNames: ["Department of Example Trade (DET)"],
+  };
+  const sampleMuseum: BudgetAgency = {
+    ...agency("93-003", "National Sample Museum", "93"),
+    formerDepartmentNames: ["Department of Example Culture"],
+  };
+  const index = buildAgencyIndex([recordsOffice, commerceOffice, sampleMuseum]);
+
+  it.each([
+    {
+      name: "Sample Archives Bureau",
+      expected: recordsOffice,
+      link: EARLIER_NAME,
+    },
+    {
+      name: "Sample Archives Bureau - Region V",
+      expected: recordsOffice,
+      link: STARTS_WITH_EARLIER_NAME,
+    },
+    {
+      name: "Sample Papers Council",
+      expected: recordsOffice,
+      link: EARLIER_NAME,
+    },
+    {
+      name: "Department of Example Trade",
+      expected: commerceOffice,
+      link: EARLIER_NAME,
+    },
+    {
+      name: "DEPARTMENT OF EXAMPLE TRADE - REGION V",
+      expected: commerceOffice,
+      link: STARTS_WITH_EARLIER_NAME,
+    },
+  ])("links $name by an earlier name", ({ name, expected, link }) => {
+    expect(matchAgency(index, { name, type: null })).toEqual({
+      agency: expected,
+      link,
+    });
+  });
+
+  it.each([
+    { name: "SPC - Region V", reason: "an acronym of an earlier agency name" },
+    {
+      name: "DET - Region V",
+      reason: "an acronym of an earlier department name",
+    },
+    {
+      name: "Office of the Secretary - Proper",
+      reason: "an earlier own name of a central office",
+    },
+    {
+      name: "Department of Example Culture",
+      reason: "an earlier department name of another agency of the department",
+    },
+  ])("returns null for $name, which is $reason", ({ name }) => {
+    expect(matchAgency(index, { name, type: null })).toBeNull();
+  });
+
+  const current = agency("91-010", "Sample Records Office", "91");
+  const renamed: BudgetAgency = {
+    ...agency("92-010", "Sample Files Office", "92"),
+    formerNames: ["Sample Records Office"],
+  };
+
+  it.each([
+    { order: "first", list: [current, renamed] },
+    { order: "last", list: [renamed, current] },
+  ])(
+    "prefers a current name to the same earlier name, with the current one $order",
+    ({ list }) => {
+      const shared = buildAgencyIndex(list);
+
+      expect(
+        matchAgency(shared, { name: "Sample Records Office", type: null }),
+      ).toEqual({ agency: current, link: SAME_NAME });
+      expect(
+        matchAgency(shared, {
+          name: "Sample Records Office - Albay",
+          type: null,
+        }),
+      ).toEqual({ agency: current, link: STARTS_WITH_NAME });
+    },
+  );
+
+  it.each(["Sample Legal Service", "Sample Legal Service - Region V"])(
+    "returns null for %s, an earlier name of two agencies",
+    (name) => {
+      const shared = buildAgencyIndex([
+        {
+          ...agency("91-011", "Sample Counsel Office", "91"),
+          formerNames: ["Sample Legal Service"],
+        },
+        {
+          ...agency("92-011", "Sample Attorney Office", "92"),
+          formerNames: ["Sample Legal Service"],
+        },
+      ]);
+
+      expect(matchAgency(shared, { name, type: null })).toBeNull();
+    },
+  );
+
+  it("links a school whose name starts with an earlier agency name to that agency", () => {
+    const science: BudgetAgency = {
+      ...agency("93-004", "Sample Science School System", "93"),
+      formerNames: ["Sample Science School"],
+    };
+    const schools = buildAgencyIndex([educationOffice, science]);
+
+    expect(
+      matchAgency(schools, {
+        name: "SAMPLE SCIENCE SCHOOL - NORTH CAMPUS",
+        type: "High School",
+      }),
+    ).toEqual({ agency: science, link: STARTS_WITH_EARLIER_NAME });
+  });
+
+  it.each([
+    {
+      name: "National Records Office Training Center",
+      link: EARLIER_NAME,
+    },
+    {
+      name: "National Records Office Training Center - Albay",
+      link: STARTS_WITH_EARLIER_NAME,
+    },
+  ])(
+    "takes a longer earlier name over a shorter current name for $name",
+    ({ name, link }) => {
+      const shorter = agency("91-001", "National Records Office", "91");
+      const center: BudgetAgency = {
+        ...agency("91-002", "National Sample Training Center", "91"),
+        formerNames: ["National Records Office Training Center"],
+      };
+
+      expect(
+        matchAgency(buildAgencyIndex([shorter, center]), { name, type: null }),
+      ).toEqual({ agency: center, link });
+    },
+  );
 });

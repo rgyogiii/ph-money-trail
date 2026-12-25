@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { type DuckDBConnection, DuckDBInstance } from "@duckdb/node-api";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type BudgetLineRow } from "../../match/budget-lines";
-import { readBudgetLines } from "../budget";
+import { type BudgetAgency } from "../../match/offices";
+import { readBudget, readBudgetLines } from "../budget";
 
 const TITLE = "Rehabilitation of Sample Road, Barangay Uno";
 
@@ -149,5 +150,169 @@ describe("readBudgetLines", () => {
 
   it("gives no result for an empty file", async () => {
     expect(await readLines([])).toEqual([]);
+  });
+
+  it.each<{ name: string; lines: Array<Line> }>([
+    { name: "one row of 0", lines: [line({ amt: 0 })] },
+    {
+      name: "rows that cancel each other",
+      lines: [line({ amt: 500 }), line({ amt: -500 })],
+    },
+  ])("leaves out a line with $name", async ({ lines }) => {
+    expect(await readLines(lines)).toEqual([]);
+  });
+
+  it("leaves only the real line beside a heading row with its title", async () => {
+    const heading = line({ operunit: "nan", amt: 0 });
+
+    expect(await readLines([heading, line()])).toEqual([RESULT]);
+  });
+
+  it("keeps a line whose amounts add up to less than 0", async () => {
+    expect(await readLines([line({ amt: -500 })])).toEqual([
+      { ...RESULT, amount: -500_000 },
+    ]);
+  });
+});
+
+/** The columns of one budget row that names an agency and its department, in the order of the table. */
+const AGENCY_COLUMNS = {
+  department: "18",
+  agency: "001",
+  year: 2025,
+  amt: 1500,
+  uacs_agy_dsc: "Sample Roads Office",
+  uacs_dpt_dsc: "Department of Sample Works (DSW)",
+};
+
+type AgencyLine = {
+  [Column in keyof typeof AGENCY_COLUMNS]: string | number;
+};
+
+/** One budget row of an agency, with the given columns replaced. */
+function agencyLine(changes: Partial<AgencyLine> = {}): AgencyLine {
+  return { ...AGENCY_COLUMNS, ...changes };
+}
+
+/** Writes the rows to a Parquet file and reads the agencies of the budget. */
+async function readAgencies(
+  lines: Array<AgencyLine>,
+): Promise<Array<BudgetAgency>> {
+  await connection.run(`
+    CREATE TABLE agency_rows (
+      department VARCHAR, agency VARCHAR, year BIGINT, amt DOUBLE,
+      uacs_agy_dsc VARCHAR, uacs_dpt_dsc VARCHAR
+    )`);
+  for (const item of lines) {
+    const values = Object.values(item).map(literal).join(", ");
+    await connection.run(`INSERT INTO agency_rows VALUES (${values})`);
+  }
+  const file = join(dir, "agencies.parquet");
+  await connection.run(`COPY agency_rows TO '${file}' (FORMAT parquet)`);
+  const data = await readBudget(connection, file);
+  return data.agencies;
+}
+
+describe("readBudget", () => {
+  it("gives empty lists of earlier names to an agency that kept its names", async () => {
+    const agencies = await readAgencies([
+      agencyLine({ year: 2024 }),
+      agencyLine({ year: 2025 }),
+    ]);
+
+    expect(agencies).toEqual([
+      {
+        id: "18-001",
+        name: "Sample Roads Office",
+        departmentId: "18",
+        departmentName: "Department of Sample Works (DSW)",
+        formerNames: [],
+        formerDepartmentNames: [],
+      },
+    ]);
+  });
+
+  it("lists the earlier agency names, oldest first", async () => {
+    const agencies = await readAgencies([
+      agencyLine({ year: 2025 }),
+      agencyLine({ year: 2022, uacs_agy_dsc: "Sample Alpha Office" }),
+      agencyLine({ year: 2020, uacs_agy_dsc: "Sample Zeta Office" }),
+    ]);
+
+    expect(agencies).toMatchObject([
+      {
+        name: "Sample Roads Office",
+        formerNames: ["Sample Zeta Office", "Sample Alpha Office"],
+        formerDepartmentNames: [],
+      },
+    ]);
+  });
+
+  it("lists each earlier agency name once, trimmed", async () => {
+    const agencies = await readAgencies([
+      agencyLine({ year: 2020, uacs_agy_dsc: "Sample Old Office" }),
+      agencyLine({ year: 2021, uacs_agy_dsc: "Sample Old Office" }),
+      agencyLine({ year: 2022, uacs_agy_dsc: "  Sample Old Office  " }),
+      agencyLine({ year: 2025 }),
+    ]);
+
+    expect(agencies).toMatchObject([{ formerNames: ["Sample Old Office"] }]);
+  });
+
+  it("never lists the current agency name as an earlier one", async () => {
+    const agencies = await readAgencies([
+      agencyLine({ year: 2020, uacs_agy_dsc: "  Sample Roads Office " }),
+      agencyLine({ year: 2021, uacs_agy_dsc: "Sample Old Office" }),
+      agencyLine({ year: 2025 }),
+    ]);
+
+    expect(agencies).toMatchObject([{ formerNames: ["Sample Old Office"] }]);
+  });
+
+  it("lists each earlier department name once, trimmed, oldest first and without the current one", async () => {
+    const old = "Department of Sample Zoning (DSZ)";
+    const later = "Department of Sample Building (DSB)";
+    const agencies = await readAgencies([
+      agencyLine({ year: 2020, uacs_dpt_dsc: `  ${old}  ` }),
+      agencyLine({ year: 2021, uacs_dpt_dsc: old }),
+      agencyLine({ year: 2022, uacs_dpt_dsc: later }),
+      agencyLine({
+        year: 2023,
+        uacs_dpt_dsc: ` ${AGENCY_COLUMNS.uacs_dpt_dsc} `,
+      }),
+      agencyLine({ year: 2025 }),
+    ]);
+
+    expect(agencies).toMatchObject([
+      {
+        departmentName: AGENCY_COLUMNS.uacs_dpt_dsc,
+        formerNames: [],
+        formerDepartmentNames: [old, later],
+      },
+    ]);
+  });
+
+  it("takes no earlier name from a year that states no name", async () => {
+    const agencies = await readAgencies([
+      agencyLine({ year: 2020, uacs_agy_dsc: "nan", uacs_dpt_dsc: "nan" }),
+      agencyLine({ year: 2025 }),
+    ]);
+
+    expect(agencies).toMatchObject([
+      { formerNames: [], formerDepartmentNames: [] },
+    ]);
+  });
+
+  it("keeps the earlier names of one agency apart from those of another", async () => {
+    const agencies = await readAgencies([
+      agencyLine({ year: 2020, uacs_agy_dsc: "Sample Old Office" }),
+      agencyLine({ year: 2025 }),
+      agencyLine({ agency: "002", uacs_agy_dsc: "Sample Ports Office" }),
+    ]);
+
+    expect(agencies).toMatchObject([
+      { id: "18-001", formerNames: ["Sample Old Office"] },
+      { id: "18-002", formerNames: [] },
+    ]);
   });
 });

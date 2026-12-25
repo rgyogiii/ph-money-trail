@@ -21,12 +21,23 @@ export interface BudgetAgency {
   departmentId: string;
   /** The department's name, with its acronym in brackets. */
   departmentName: string;
+  /** The names of the agency in earlier budgets, oldest first. */
+  formerNames: ReadonlyArray<string>;
+  /** The names of its department in earlier budgets, oldest first. */
+  formerDepartmentNames: ReadonlyArray<string>;
+}
+
+/** What a match name leads to: the agency, and the link for an equal name and for a name that starts with it. */
+interface IndexedName {
+  agency: BudgetAgency;
+  same: Link;
+  prefix: Link;
 }
 
 /** The match names and acronyms of the budget agencies. `buildAgencyIndex` makes it. */
 export interface AgencyIndex {
   /** Each match name with its agency. An ambiguous name is left out. */
-  names: ReadonlyMap<string, BudgetAgency>;
+  names: ReadonlyMap<string, IndexedName>;
   /** The match names, longest first, so the longest prefix wins. */
   namesByLength: ReadonlyArray<string>;
   /** Each acronym of 3 or more characters with its agency. An ambiguous acronym is left out. */
@@ -80,6 +91,27 @@ const SCHOOL_TYPES: ReadonlySet<string> = new Set([
 
 /** The method of a match by an equal name. The build leaves such an office out of the search, under its agency. */
 export const SAME_NAME_METHOD = "Same name as the budget agency";
+
+/** The links of a match by the name of the newest budget. */
+const BY_NAME = {
+  same: { method: SAME_NAME_METHOD, score: 1 },
+  prefix: {
+    method: "The name starts with the budget agency's name",
+    score: 0.9,
+  },
+} as const satisfies Record<"same" | "prefix", Link>;
+
+/** The links of a match by a name of an earlier budget. PhilGEPS keeps the name an office had when it posted. */
+const BY_FORMER_NAME = {
+  same: {
+    method: "Same name as an earlier name of the budget agency",
+    score: 0.95,
+  },
+  prefix: {
+    method: "The name starts with an earlier name of the budget agency",
+    score: 0.85,
+  },
+} as const satisfies Record<"same" | "prefix", Link>;
 
 const EDUCATION_DEPARTMENT = "07";
 const MIN_ACRONYM = 3;
@@ -151,6 +183,38 @@ function withoutAmbiguous(
   return clear;
 }
 
+/** Adds the earlier names of an agency. A central office stands for its department, so it has those of the department. */
+function addFormerNames(
+  map: Map<string, BudgetAgency | null>,
+  agency: BudgetAgency,
+  isSecretary: boolean,
+) {
+  const former = isSecretary
+    ? agency.formerDepartmentNames
+    : agency.formerNames;
+  for (let i = 0, len = former.length; i < len; i++) {
+    const key = looseKey(splitAcronym(former[i] ?? "").name);
+    // Every department has a central office, so an agency that was one cannot match by that name.
+    if (!CENTRAL_OFFICE_NAMES.has(key)) addKey(map, key, agency);
+  }
+}
+
+/** Joins the current and the earlier names. An earlier name counts only when no agency has it now. */
+function indexNames(
+  current: ReadonlyMap<string, BudgetAgency | null>,
+  former: ReadonlyMap<string, BudgetAgency | null>,
+): Map<string, IndexedName> {
+  const names = new Map<string, IndexedName>();
+  for (const [key, agency] of current) {
+    if (agency != null) names.set(key, { agency, ...BY_NAME });
+  }
+  for (const [key, agency] of former) {
+    if (agency == null || current.has(key)) continue;
+    names.set(key, { agency, ...BY_FORMER_NAME });
+  }
+  return names;
+}
+
 /**
  * Prepares the budget agencies for matching. The agency "Office of the Secretary" stands for its department, so it
  * matches by the department's name and acronym. A name or acronym that two agencies share matches nothing.
@@ -158,7 +222,8 @@ function withoutAmbiguous(
 export function buildAgencyIndex(
   agencies: ReadonlyArray<BudgetAgency>,
 ): AgencyIndex {
-  const names = new Map<string, BudgetAgency | null>();
+  const current = new Map<string, BudgetAgency | null>();
+  const former = new Map<string, BudgetAgency | null>();
   const acronyms = new Map<string, BudgetAgency | null>();
   let education: BudgetAgency | null = null;
   for (let i = 0, len = agencies.length; i < len; i++) {
@@ -168,7 +233,8 @@ export function buildAgencyIndex(
     const parts = splitAcronym(
       isSecretary ? agency.departmentName : agency.name,
     );
-    addKey(names, looseKey(parts.name), agency);
+    addKey(current, looseKey(parts.name), agency);
+    addFormerNames(former, agency, isSecretary);
     if (parts.acronym != null) {
       const acronym = looseKey(parts.acronym);
       if (acronym.length >= MIN_ACRONYM) addKey(acronyms, acronym, agency);
@@ -177,12 +243,12 @@ export function buildAgencyIndex(
       education = agency;
     }
   }
-  const clearNames = withoutAmbiguous(names);
-  const namesByLength = [...clearNames.keys()].sort(
+  const names = indexNames(current, former);
+  const namesByLength = [...names.keys()].sort(
     (left, right) => right.length - left.length,
   );
   return {
-    names: clearNames,
+    names,
     namesByLength,
     acronyms: withoutAmbiguous(acronyms),
     education,
@@ -192,6 +258,7 @@ export function buildAgencyIndex(
 /**
  * Finds the budget agency that an office is, or belongs to. It returns the first rule that fits: the same name,
  * a name that starts with the agency's name, a public school, or a name that starts with the agency's acronym.
+ * The first two rules also read the names of earlier budgets, with a lower score.
  * @example
  * matchAgency(index, { name: "DEPARTMENT OF EDUCATION - DIVISION OF ALBAY", type: null })
  * // → { agency: { id: "07-001", ... }, link: { method: "The name starts with the budget agency's name", score: 0.9 } }
@@ -204,26 +271,14 @@ export function matchAgency(
   if (key === "") return null;
 
   const same = index.names.get(key);
-  if (same != null) {
-    return {
-      agency: same,
-      link: { method: SAME_NAME_METHOD, score: 1 },
-    };
-  }
+  if (same != null) return { agency: same.agency, link: same.same };
 
   // The names are sorted longest first, so the first prefix found is the longest.
   for (let i = 0, len = index.namesByLength.length; i < len; i++) {
     const name = index.namesByLength[i];
     if (name == null || !key.startsWith(`${name} `)) continue;
-    const agency = index.names.get(name);
-    if (agency == null) continue;
-    return {
-      agency,
-      link: {
-        method: "The name starts with the budget agency's name",
-        score: 0.9,
-      },
-    };
+    const start = index.names.get(name);
+    if (start != null) return { agency: start.agency, link: start.prefix };
   }
 
   if (
