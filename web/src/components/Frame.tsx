@@ -9,6 +9,11 @@ import { ThemeSwitch } from "./ThemeSwitch";
 /** The links of the navigation. `views` names the page of a link and the pages below it. */
 const NAV = [
   {
+    title: "Home",
+    href: hrefOf({ view: "start", query: "" }),
+    views: ["start", "budget"],
+  },
+  {
     title: "Patterns",
     href: hrefOf({ view: "flags", rule: null }),
     views: ["flags"],
@@ -31,12 +36,14 @@ const NAV = [
 
 /** The fixed links below the name. The line under a link marks the open page, as it does under a tab of a record. */
 function Navigation({ route }: { route: Route }) {
+  // The route of a search has the view of the start page, but it shows results, so no link is marked.
+  const isSearch = route.view === "start" && route.query !== "";
   return (
     <nav aria-label="Main" className="flex flex-wrap gap-x-5">
       {NAV.map(({ title, href, views }) => {
         let current: "page" | "true" | undefined;
         let look = "border-transparent text-muted hover:text-ink";
-        if (views.some((view) => view === route.view)) {
+        if (!isSearch && views.some((view) => view === route.view)) {
           // A page below the link, such as one rule, is in its section but is not the page of the link.
           current = hrefOf(route) === href ? "page" : "true";
           look = "border-accent text-ink";
