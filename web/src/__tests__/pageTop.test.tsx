@@ -582,6 +582,53 @@ describe("the title of the browser tab", () => {
       ),
     );
   });
+
+  const OFFICE_TITLE = "Department of Example Affairs | PH Money Trail";
+
+  /** Opens the office page and waits until the tab has its name. */
+  async function visitTitledOffice() {
+    visit(OFFICE_PAGE);
+    await officePageOf(2024);
+    await waitFor(() => expect(document.title).toBe(OFFICE_TITLE));
+  }
+
+  it("is the site name while the next page loads, then has its name", async () => {
+    let arrive: () => void = () => {};
+    const later = new Promise<ContractorRecord>((resolve) => {
+      arrive = () => resolve(CONTRACTOR);
+    });
+    vi.mocked(loadContractor).mockImplementation(() => later);
+    await visitTitledOffice();
+
+    await openAddress(CONTRACTOR_PAGE);
+
+    expect(document.title).toBe("PH Money Trail");
+
+    await act(async () => arrive());
+    await contractorPage();
+
+    await waitFor(() =>
+      expect(document.title).toBe(`${LUNTIAN.name} | PH Money Trail`),
+    );
+  });
+
+  it("is the site name when the data file of the next page fails", async () => {
+    vi.mocked(loadContractor).mockRejectedValue(new Error("boom"));
+    await visitTitledOffice();
+
+    await openAddress(CONTRACTOR_PAGE);
+    await screen.findByRole("alert");
+
+    expect(document.title).toBe("PH Money Trail");
+  });
+
+  it("keeps the office name through a change of only the year", async () => {
+    await visitTitledOffice();
+
+    await chooseYear(2022);
+
+    expect(document.title).toBe(OFFICE_TITLE);
+  });
 });
 
 describe("the focus after a change of the page", () => {
@@ -775,4 +822,46 @@ describe("a change of the rule with the rule picker", () => {
     expect(yearPicker().value).toBe("all");
     expect(cards()).toHaveLength(20);
   });
+
+  it.each([
+    {
+      by: "the rule picker",
+      open: async (rule: string) => {
+        fireEvent.change(screen.getByRole("combobox", { name: "Rule" }), {
+          target: { value: rule },
+        });
+        await navigationEnds();
+      },
+    },
+    {
+      by: "the address",
+      open: (rule: string) => openAddress(`#/patterns/${rule}`),
+    },
+  ])(
+    "shows every year again on the way back to a rule by $by",
+    async ({ open }) => {
+      const flags = [
+        ...flagsOf(2),
+        { ...FLAG, id: "flag-of-2023", year: 2023 },
+      ];
+      vi.mocked(loadFlags).mockImplementation(async (rule) =>
+        rule === "contractor-share"
+          ? { total: 3, flags }
+          : { total: 0, flags: [] },
+      );
+      visit(SHARE_RULE_PAGE);
+      await rulePage();
+      await screen.findByRole("option", { name: "2024" });
+      fireEvent.change(yearPicker(), { target: { value: "2024" } });
+      expect(cards()).toHaveLength(2);
+
+      await open("split-awards");
+      await open("contractor-share");
+      // The picker has the years only after the list of the rule is there again.
+      await screen.findByRole("option", { name: "2023" });
+
+      expect(yearPicker().value).toBe("all");
+      expect(cards()).toHaveLength(3);
+    },
+  );
 });
