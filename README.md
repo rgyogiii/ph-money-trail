@@ -24,7 +24,9 @@ Read these before you use a number from this project.
 
 | Screen | Question it answers |
 |---|---|
-| Start | Where does the national budget of a year go? A map with a box for each large department or fund, and a list of all of them. Then four ways in and one real example. The search in the header of every page suggests names. |
+| Start | Where does the national budget of a year go? Links to the offices, places, contractors and projects, key figures, a chart of where to look first, and a map with a box for each large department or fund. The search in the header of every page suggests names. |
+| Departments and funds | How much did each department and fund get in a year? One list, with a filter by name and three orders. |
+| How to follow the money | What are the five steps? One real example. |
 | Department | Where does the budget of this department go in a year? Key figures, a map and a list of its agencies. |
 | Office | Where did this office's money go in a year? Key figures, then a map of the five steps, with the details and the source of each one beside it. |
 | Contractor | What did this contractor receive, in which years and from which offices? Key figures, then a map of its record, with the details and the source of each part beside it. |
