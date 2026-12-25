@@ -19,8 +19,8 @@ interface OpenBundle {
   keys: Set<string>;
 }
 
-/** The size of pending text at which a file is written to disk: 1 MiB. */
-const FLUSH_BYTES = 1_048_576;
+/** The size of pending text at which a file is written to disk: 64 KiB. Thousands of files are open at once. */
+const FLUSH_BYTES = 65_536;
 
 /**
  * Makes a writer for the bundles below `dir`.
