@@ -41,8 +41,8 @@ describe("agencyRecordId", () => {
 describe("isAgencyRecord", () => {
   it.each([
     { recordId: "a-18-001", expected: true },
-    { recordId: "o-607e641c97", expected: false },
-    { recordId: "c-12c5e32e04", expected: false },
+    { recordId: "o-1a2b3c4d5e", expected: false },
+    { recordId: "c-1a2b3c4d5e", expected: false },
     { recordId: "", expected: false },
   ])("is $expected for '$recordId'", ({ recordId, expected }) => {
     expect(isAgencyRecord(recordId)).toBe(expected);
