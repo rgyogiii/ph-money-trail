@@ -6,6 +6,7 @@ import {
   type CaseContext,
   type CaseFile,
   createCaseStore,
+  STORAGE_KEY,
 } from "./lib/cases";
 import { hrefOf } from "./lib/route";
 
@@ -14,6 +15,15 @@ const CURRENT_KEY = "ph-money-trail.current-case.v1";
 
 /** The case files of this device. Nothing in them leaves the browser. */
 export const caseStore = createCaseStore(deviceStorage);
+
+/** What a page says when the browser refused to store a case file, for example because its storage is full. */
+export const NOT_STORED =
+  "This browser did not store the case file. Export it before you close this tab.";
+
+/** Whether the browser holds the last change of the case files. */
+export function isCaseStored(): boolean {
+  return !deviceStorage.isRefused(STORAGE_KEY);
+}
 
 /** The case file that a pin goes to: the last one that was opened, made or visited. */
 export function currentCase(): CaseFile | null {
