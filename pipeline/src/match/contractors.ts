@@ -1,3 +1,4 @@
+import { compareText } from "../model/order";
 import {
   type PreparedName,
   preparedSimilarity,
@@ -31,9 +32,8 @@ interface Candidate {
 
 function comparePairs(left: PossiblePair, right: PossiblePair): number {
   if (left.score !== right.score) return right.score - left.score;
-  if (left.a !== right.a) return left.a < right.a ? -1 : 1;
-  if (left.b === right.b) return 0;
-  return left.b < right.b ? -1 : 1;
+  if (left.a !== right.a) return compareText(left.a, right.a);
+  return compareText(left.b, right.b);
 }
 
 /** Compares every pair of one block and keeps the pairs inside the possible range. */

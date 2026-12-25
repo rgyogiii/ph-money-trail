@@ -4,6 +4,7 @@ import {
   type OverviewGroup,
   type OverviewYear,
 } from "../model/files";
+import { compareText } from "../model/order";
 import {
   BUDGET_YEARS,
   type BudgetAgencyRef,
@@ -25,8 +26,7 @@ function isBudgetYear(year: number): boolean {
 }
 
 function byId(left: { id: string }, right: { id: string }): number {
-  if (left.id === right.id) return 0;
-  return left.id < right.id ? -1 : 1;
+  return compareText(left.id, right.id);
 }
 
 /** The group of an agency: its department, or the funds under the code of that department. */

@@ -11,6 +11,7 @@ import {
   formatPercent,
   formatPesos,
 } from "@ph-money-trail/pipeline/model/format";
+import { isAgencyRecord } from "@ph-money-trail/pipeline/model/ids";
 import {
   AWARD_YEARS,
   type AwardSummary,
@@ -70,7 +71,7 @@ export function awardRecipients(awards: AwardSummary): string {
 
 /** Whether the awards of a record add up those of several offices: a budget agency has no awards of its own. */
 export function addsUpOffices(office: OfficeRecord): boolean {
-  return office.id.startsWith("a-") && office.memberCount > 1;
+  return isAgencyRecord(office.id) && office.memberCount > 1;
 }
 
 /**

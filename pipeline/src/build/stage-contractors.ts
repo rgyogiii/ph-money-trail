@@ -3,6 +3,7 @@ import { type PartnerRow } from "../load/offices";
 import { findPossibleMatches, type PossiblePair } from "../match/contractors";
 import { contractorGroupKey } from "../match/normalize";
 import { bucketOf } from "../model/ids";
+import { compareText } from "../model/order";
 import {
   type Award,
   type ContractorOffice,
@@ -12,7 +13,7 @@ import {
 import { BUCKETS, type BuildContext, type ContractorInfo } from "./context";
 import { type ProjectsByContractor } from "./stage-projects";
 import { streamAwardGroups } from "./store";
-import { toAwardRow } from "./summary";
+import { byAmount, toAwardRow } from "./summary";
 
 /** How many offices, possible matches, partners and largest awards the record of a contractor lists. */
 const LIMITS = {
@@ -37,8 +38,7 @@ interface RunningPartner extends Partner {
 
 function byCount(left: Partner, right: Partner): number {
   if (left.count !== right.count) return right.count - left.count;
-  if (left.name === right.name) return 0;
-  return left.name < right.name ? -1 : 1;
+  return compareText(left.name, right.name);
 }
 
 /**
@@ -115,13 +115,6 @@ function groupPossible(
     add(pair.b, pair.a, pair.score);
   }
   return result;
-}
-
-function byAmount(left: Award, right: Award): number {
-  const difference = (right.amount ?? -1) - (left.amount ?? -1);
-  if (difference !== 0) return difference;
-  if (left.ref === right.ref) return 0;
-  return left.ref < right.ref ? -1 : 1;
 }
 
 /** Adds up the amounts of one contractor's awards, over all years and for each year, newest first. */

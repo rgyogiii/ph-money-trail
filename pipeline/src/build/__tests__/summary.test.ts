@@ -4,7 +4,7 @@ import {
   type AwardRow,
   type ContractorShare,
 } from "../../model/records";
-import { summarizeAwards, TOP_COUNT, toAwardRow } from "../summary";
+import { byAmount, summarizeAwards, TOP_COUNT, toAwardRow } from "../summary";
 
 const contractorId = (key: string): string => `c-${key}`;
 
@@ -63,6 +63,46 @@ describe("toAwardRow", () => {
     expect(row[2]).toBeNull();
     expect(row[3]).toBe("Mabini Hardware Trading");
   });
+});
+
+describe("byAmount", () => {
+  it.each([
+    {
+      name: "the larger amount first, whatever the refs",
+      first: { ref: "A-2", amount: 50 },
+      second: { ref: "A-1", amount: 10 },
+    },
+    {
+      name: "a known amount before an unknown one",
+      first: { ref: "A-2", amount: 50 },
+      second: { ref: "A-1", amount: null },
+    },
+    {
+      name: "an amount of 0 before an unknown one",
+      first: { ref: "A-2", amount: 0 },
+      second: { ref: "A-1", amount: null },
+    },
+    {
+      name: "equal amounts by ref",
+      first: { ref: "A-10", amount: 10 },
+      second: { ref: "A-2", amount: 10 },
+    },
+    {
+      name: "two unknown amounts by ref",
+      first: { ref: "A-1", amount: null },
+      second: { ref: "A-2", amount: null },
+    },
+  ])("puts $name", ({ first, second }) => {
+    expect(Math.sign(byAmount(award(first), award(second)))).toBe(-1);
+    expect(Math.sign(byAmount(award(second), award(first)))).toBe(1);
+  });
+
+  it.each([100, 0, null])(
+    "gives 0 for two awards with one ref and the amount %s",
+    (amount) => {
+      expect(byAmount(award({ amount }), award({ amount }))).toBe(0);
+    },
+  );
 });
 
 describe("summarizeAwards", () => {

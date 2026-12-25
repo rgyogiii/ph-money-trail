@@ -7,6 +7,7 @@ import {
   unknown,
 } from "@ph-money-trail/pipeline/model/evidence";
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import { isAgencyRecord } from "@ph-money-trail/pipeline/model/ids";
 import {
   type AuditAmounts,
   AWARD_YEARS,
@@ -86,7 +87,7 @@ function missingReason(
     return "budgetNoMatch";
   }
   // An office of PhilGEPS that belongs to an agency has no budget line of its own.
-  if (office.id.startsWith("o-")) return "budgetOfParent";
+  if (!isAgencyRecord(office.id)) return "budgetOfParent";
   const outside = year < BUDGET_YEARS.first || year > BUDGET_YEARS.last;
   if (step === "assigned" && outside) return "budgetYear";
   return "auditAmounts";
@@ -99,7 +100,7 @@ const PUBLIC_WORKS_AGENCY = "18-001";
 function missingProjects(office: OfficeRecord): UnknownReason {
   if (office.hasProjects) return "projectsYear";
   const isDpwhOffice =
-    office.id.startsWith("o-") && office.agency?.id === PUBLIC_WORKS_AGENCY;
+    !isAgencyRecord(office.id) && office.agency?.id === PUBLIC_WORKS_AGENCY;
   return isDpwhOffice ? "projectsByOffice" : "projects";
 }
 

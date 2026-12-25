@@ -4,6 +4,7 @@
  * device and is never sent anywhere.
  */
 import { type SourceId } from "@ph-money-trail/pipeline/model/evidence";
+import { compareText } from "@ph-money-trail/pipeline/model/order";
 import { type FlagRuleId } from "@ph-money-trail/pipeline/model/records";
 import { SOURCES } from "@ph-money-trail/pipeline/model/sources";
 
@@ -365,10 +366,9 @@ export function createCaseStore(storage: CaseStorage): CaseStore {
   return {
     list() {
       // `sort` is stable, so files changed on the same day keep their stored order.
-      return read().sort((left, right) => {
-        if (left.updated === right.updated) return 0;
-        return left.updated < right.updated ? 1 : -1;
-      });
+      return read().sort((left, right) =>
+        compareText(right.updated, left.updated),
+      );
     },
     get(id) {
       return read().find((file) => file.id === id) ?? null;

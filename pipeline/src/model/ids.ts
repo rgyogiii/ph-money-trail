@@ -14,6 +14,23 @@ export function bucketOf(id: string, buckets: number): number {
   return (hash >>> 0) % buckets;
 }
 
+/** The start of the record id of a budget agency. The id of a PhilGEPS office starts with `o-`. */
+const AGENCY_PREFIX = "a-";
+
+/**
+ * The record id of a budget agency, from its code in the budget law.
+ * @example
+ * agencyRecordId("18-001") // → "a-18-001"
+ */
+export function agencyRecordId(agencyId: string): string {
+  return `${AGENCY_PREFIX}${agencyId}`;
+}
+
+/** Whether an office record is a budget agency, and not one office of PhilGEPS. */
+export function isAgencyRecord(recordId: string): boolean {
+  return recordId.startsWith(AGENCY_PREFIX);
+}
+
 /**
  * The id of a place: `p-` and a slug of its region and province.
  * @example

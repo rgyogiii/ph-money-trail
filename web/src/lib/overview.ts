@@ -5,6 +5,7 @@ import {
   type OverviewGroup,
   type OverviewYear,
 } from "@ph-money-trail/pipeline/model/files";
+import { compareText } from "@ph-money-trail/pipeline/model/order";
 import { hrefOf } from "./route";
 
 /** One box of the budget map and one row of the list below it. */
@@ -69,8 +70,7 @@ function amountsOf(
 function byBudget(left: BudgetPart, right: BudgetPart): number {
   const difference = (right.budget ?? -1) - (left.budget ?? -1);
   if (difference !== 0) return difference;
-  if (left.id === right.id) return 0;
-  return left.id < right.id ? -1 : 1;
+  return compareText(left.id, right.id);
 }
 
 /** Collects the agencies of each group, by the group's id. */
