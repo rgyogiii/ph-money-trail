@@ -16,3 +16,6 @@ pipeline/out/
 
 # Settings of a developer's own tools.
 .claude/
+
+# The list of withheld contractors. Anyone can match its record numbers with names, so it stays private.
+pipeline/private/
