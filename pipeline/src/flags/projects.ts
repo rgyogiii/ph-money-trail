@@ -1,3 +1,4 @@
+import { compareText } from "../model/order";
 import { type FlagRecord, type ProjectRecord } from "../model/records";
 import { type OfficeRefInput } from "./budget";
 import { largestRecords } from "./records";
@@ -56,7 +57,7 @@ function busiestDay(running: ReadonlyArray<Running>): {
   }
   // On one day the starts come before the ends, so a project still counts on its last day.
   events.sort((left, right) => {
-    if (left.date !== right.date) return left.date < right.date ? -1 : 1;
+    if (left.date !== right.date) return compareText(left.date, right.date);
     return right.change - left.change;
   });
   let count = 0;

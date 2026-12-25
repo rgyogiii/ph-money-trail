@@ -1,5 +1,6 @@
 import { type DuckDBConnection } from "@duckdb/node-api";
 import { decodeEntities } from "../clean/text";
+import { compareText } from "../model/order";
 import { numberOf, readRows, textOf } from "./duck";
 
 /** What PhilGEPS states about one spelling of an office name. Only the exports with 46 columns state it. */
@@ -154,10 +155,4 @@ export async function readPartners(
       compareText(left.name, right.name) ||
       compareText(left.partner, right.partner),
   );
-}
-
-/** Orders two texts by their code units, the order the SQL of this file uses. */
-function compareText(left: string, right: string): number {
-  if (left < right) return -1;
-  return left > right ? 1 : 0;
 }
