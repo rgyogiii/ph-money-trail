@@ -39,7 +39,7 @@ function fileOf(
   groups: Array<OverviewGroup>,
   agencies: Array<OverviewAgency>,
 ): OverviewFile {
-  return { groups, agencies, awards: [] };
+  return { groups, agencies, awards: [], topShares: [] };
 }
 
 /** One group of two agencies, each with the given year of 2024. */
@@ -127,6 +127,7 @@ describe("groupParts", () => {
         href: "#/department/07/2024",
         budget: 400,
         spent: 0.8,
+        unpaid: 80,
         isFund: false,
       },
     ]);
@@ -330,6 +331,64 @@ describe("groupParts", () => {
   });
 });
 
+describe("the unpaid money of a part", () => {
+  it.each([
+    {
+      label: "part of each assigned amount was paid",
+      file: pair(row(2024, 100, 100, 60), row(2024, 100, 200, 150)),
+      unpaid: 90,
+    },
+    {
+      label: "nothing was paid",
+      file: pair(row(2024, 9, 100, 0), row(2024, 1)),
+      unpaid: 100,
+    },
+    {
+      label: "all of it was paid",
+      file: pair(row(2024, 9, 100, 100), row(2024, 1)),
+      unpaid: 0,
+    },
+    {
+      label: "more was paid than assigned",
+      file: pair(row(2024, 9, 40, 50), row(2024, 1)),
+      unpaid: -10,
+    },
+  ])("is the assigned less the paid amount when $label", ({ file, unpaid }) => {
+    expect(groupParts(file, 2024)[0]?.unpaid).toBe(unpaid);
+  });
+
+  it("adds up only the agencies with both amounts known", () => {
+    const file = fileOf(
+      [group("07")],
+      [
+        agency("a-07-001", "07", [row(2024, 18, 100, 50)]),
+        agency("a-07-002", "07", [row(2024, 1, 900, null)]),
+        agency("a-07-003", "07", [row(2024, 1, null, 80)]),
+      ],
+    );
+    expect(groupParts(file, 2024)[0]?.unpaid).toBe(50);
+  });
+
+  it.each([
+    {
+      label: "the uncovered rows hold 11% of the budget",
+      file: pair(row(2024, 89, 100, 50), row(2024, 11)),
+    },
+    {
+      label: "no agency has both amounts",
+      file: pair(row(2024, 1, 100, null), row(2024, 1, null, 50)),
+    },
+    {
+      label: "the assigned amounts add up to zero",
+      file: pair(row(2024, 1, 0, 0), row(2024, 1, 0, 5)),
+    },
+  ])("is unknown, like the spent share, when $label", ({ file }) => {
+    const [part] = groupParts(file, 2024);
+    expect(part?.spent).toBeNull();
+    expect(part?.unpaid).toBeNull();
+  });
+});
+
 describe("agencyParts", () => {
   const file = fileOf(
     [group("07"), group("18")],
@@ -359,6 +418,7 @@ describe("agencyParts", () => {
       href: "#/office/a-07-001/2024",
       budget: 100,
       spent: 0.25,
+      unpaid: 150,
       isFund: false,
     });
   });
@@ -404,6 +464,7 @@ describe("totalBudget", () => {
       href: "#/department/07/2024",
       budget,
       spent: null,
+      unpaid: null,
       isFund: false,
     };
   }
