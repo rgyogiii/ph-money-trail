@@ -171,6 +171,7 @@ const CONTRACTOR: ContractorRecord = {
   largest: [],
   possible: [],
   partners: [],
+  jointProjects: null,
   projects: null,
   flags: [],
   flagCount: 0,
@@ -1828,4 +1829,219 @@ describe("a short name of an office and a place", () => {
     expect(screen.getByRole("link", { name: CEBU })).toBeTruthy();
     expect(screen.queryByRole("link", { name: ILOILO })).toBeNull();
   });
+});
+
+describe("a search for a very common word alone", () => {
+  const INCOMPLETE =
+    "These words are too common to search alone, so this list is not complete. Add another word of the name.";
+  const NONE =
+    "No contractor has these words in its name. A very common word, such as TRADING, finds a name only together with another word.";
+  const ADD_WORD = "Add another word to find more contractors.";
+  const DOWN = "Press the down arrow to go to the suggestions.";
+
+  const OFFICES: Array<OfficeSearchRow> = OFFICE_ROWS.map(
+    ([id, name, kind, total, count]): OfficeSearchRow => [
+      id,
+      `${name} Trading`,
+      kind,
+      total,
+      count,
+    ],
+  );
+  const CONTRACTORS: Array<ContractorSearchRow> = CONTRACTOR_ROWS.map(
+    ([id, name, total, count]): ContractorSearchRow => [
+      id,
+      `${name} TRADING SAMPLE`,
+      total,
+      count,
+    ],
+  );
+
+  /** Serves both index files, with "TRADING" as a very common word of the contractor search. */
+  function useCommonRows(
+    offices: Array<OfficeSearchRow>,
+    contractors: Array<ContractorSearchRow>,
+  ) {
+    vi.mocked(loadOfficeSearch).mockResolvedValue(offices);
+    vi.mocked(loadContractorIndex).mockResolvedValue({
+      stop: ["TRADING"],
+      shards: ["s", "t"],
+      contractors: contractors.length,
+    });
+    vi.mocked(loadContractorShard).mockResolvedValue(contractors);
+  }
+
+  it.each([
+    { label: "some contractors", contractors: CONTRACTORS.slice(0, 2) },
+    { label: "no contractor", contractors: [] },
+  ])(
+    "gives no count and says that the list is not complete with $label",
+    async ({ contractors }) => {
+      useCommonRows(OFFICES, contractors);
+      renderAt("#/search/trading");
+
+      expect(
+        await screen.findByRole("heading", { name: "Contractors" }),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole("heading", { name: /^Contractors \(/ }),
+      ).toBeNull();
+      expect(screen.getByText(INCOMPLETE)).toBeTruthy();
+    },
+  );
+
+  it("keeps the words of an empty list", async () => {
+    useCommonRows(OFFICES, []);
+    renderAt("#/search/trading");
+
+    expect(await screen.findByText(NONE)).toBeTruthy();
+    expect(screen.getByText(INCOMPLETE)).toBeTruthy();
+  });
+
+  it("keeps the count of a query with one more word", async () => {
+    useCommonRows(OFFICES, CONTRACTORS.slice(0, 2));
+    renderAt("#/search/sample%20trading");
+
+    expect(
+      await screen.findByRole("heading", { name: "Contractors (2 results)" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(INCOMPLETE)).toBeNull();
+  });
+
+  it.each([
+    {
+      offices: 7,
+      contractors: 1,
+      text: `7 offices and some contractors found. ${DOWN}`,
+    },
+    {
+      offices: 0,
+      contractors: 6,
+      text: `Some contractors found. ${DOWN}`,
+    },
+  ])(
+    "suggests with no count of contractors beside $offices offices",
+    async ({ offices, contractors, text }) => {
+      useCommonRows(
+        OFFICES.slice(0, offices),
+        CONTRACTORS.slice(0, contractors),
+      );
+      await suggest("trading");
+
+      expect(screen.getByRole("status").textContent).toBe(text);
+      expect(screen.getByText(ADD_WORD).closest(".sr-only")).toBeNull();
+      const all = screen.getByRole("link", { name: "See all results" });
+      expect(all.getAttribute("href")).toBe("#/search/trading");
+    },
+  );
+
+  it.each([
+    {
+      label: "one more word",
+      query: "sample trading",
+      contractors: CONTRACTORS.slice(0, 1),
+      status: `7 offices and 1 contractor found. ${DOWN}`,
+      link: "See all 7 offices and 1 contractor",
+    },
+    {
+      label: "no contractor found",
+      query: "trading",
+      contractors: [],
+      status: `7 offices found. ${DOWN}`,
+      link: "See all 7 offices",
+    },
+  ])(
+    "suggests as before with $label",
+    async ({ query, contractors, status, link }) => {
+      useCommonRows(OFFICES, contractors);
+      await suggest(query);
+
+      expect(screen.getByRole("status").textContent).toBe(status);
+      expect(screen.queryByText(ADD_WORD)).toBeNull();
+      expect(screen.getByRole("link", { name: link })).toBeTruthy();
+    },
+  );
+});
+
+describe("a search with one letter", () => {
+  const HINT = "Type 2 letters or more of a name.";
+
+  it.each(["#/search/a", "#/search/%20a%20"])(
+    "says above the budget at %s how many letters to type",
+    async (hash) => {
+      renderAt(hash);
+      const budget = await screen.findByRole("heading", {
+        level: 1,
+        name: BUDGET_HEADING,
+      });
+
+      expect(isAfter(screen.getByText(HINT), budget)).toBe(true);
+    },
+  );
+
+  it("says nothing of it with no query", async () => {
+    await openHeading("#/", BUDGET_HEADING);
+
+    expect(screen.queryByText(HINT)).toBeNull();
+  });
+
+  it("says nothing of it with 2 letters", async () => {
+    await openHeading("#/search/sa", searchHeading("sa"));
+
+    expect(screen.queryByText(HINT)).toBeNull();
+  });
+});
+
+describe("the focus after Show more of the search results", () => {
+  const offices: Array<OfficeSearchRow> = Array.from(
+    { length: 10 },
+    (_, index) => [
+      `o-${index}`,
+      `Sample Office ${String(index + 1).padStart(2, "0")}`,
+      "barangay",
+      (10 - index) * 1_000_000,
+      1,
+    ],
+  );
+  const contractors: Array<ContractorSearchRow> = Array.from(
+    { length: 10 },
+    (_, index) => [
+      `c-${index}`,
+      `SAMPLE BUILDER ${String(index + 1).padStart(2, "0")}`,
+      (10 - index) * 1_000_000,
+      1,
+    ],
+  );
+
+  it.each([
+    {
+      button: "Show more offices",
+      title: /^Offices \(/,
+      name: "Sample Office 09",
+    },
+    {
+      button: "Show more contractors",
+      title: /^Contractors \(/,
+      name: "SAMPLE BUILDER 09",
+    },
+  ])(
+    "goes to the first new row with '$button'",
+    async ({ button, title, name }) => {
+      useRows(offices, contractors);
+      renderAt("#/search/sample");
+      const more = await screen.findByRole("button", { name: button });
+      act(() => more.focus());
+
+      fireEvent.click(more);
+
+      const section = screen
+        .getByRole("heading", { level: 2, name: title })
+        .closest("section");
+      if (section == null) throw new Error("the heading is in no section");
+      const row = within(section).getAllByRole("listitem")[8];
+      const link = row?.querySelector("a");
+      expect(link?.textContent).toBe(name);
+      expect(document.activeElement).toBe(link);
+    },
+  );
 });

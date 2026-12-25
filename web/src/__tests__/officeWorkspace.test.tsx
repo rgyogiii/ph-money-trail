@@ -4,6 +4,7 @@ import {
   type SourceSnapshot,
 } from "@ph-money-trail/pipeline/model/files";
 import {
+  type AwardRow,
   type ContractorRecord,
   type FlagRecord,
   type OfficeRecord,
@@ -32,6 +33,7 @@ import {
   loadOverview,
   loadProject,
 } from "../data/load";
+import { deviceStorage } from "../deviceStorage";
 import { type CaseFile } from "../lib/cases";
 
 vi.mock("../data/load");
@@ -191,6 +193,7 @@ const CONTRACTOR: ContractorRecord = {
   largest: [],
   possible: [],
   partners: [],
+  jointProjects: null,
   projects: null,
   flags: [],
   flagCount: 0,
@@ -1439,5 +1442,242 @@ describe("a contractor with no amount from this office", () => {
     expect(panel().textContent).toContain(
       "That is 50% of the value of the year's awards.",
     );
+  });
+});
+
+describe("a change of the year with the year picker", () => {
+  const TWO_YEARS: OfficeRecord = {
+    ...AGENCY_OFFICE,
+    years: AGENCY_OFFICE.years.flatMap((entry) => [
+      entry,
+      { ...entry, year: 2023 },
+    ]),
+  };
+
+  it("keeps the focus on the picker, and starts the panel and the tabs again", async () => {
+    vi.mocked(loadOffice).mockResolvedValue(TWO_YEARS);
+    await openPage(AGENCY_PAGE);
+    fireEvent.click(step("spent"));
+    fireEvent.click(screen.getByRole("tab", { name: "About this record" }));
+    const picker = screen.getByRole("combobox", { name: "Year" });
+    act(() => picker.focus());
+
+    fireEvent.change(picker, { target: { value: "2023" } });
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Where did this office's money go in 2023?",
+    });
+
+    await waitFor(() => {
+      const shown = screen.getByRole<HTMLSelectElement>("combobox", {
+        name: "Year",
+      });
+      expect(shown.value).toBe("2023");
+      expect(document.activeElement).toBe(shown);
+    });
+    expect(step("assigned").getAttribute("aria-pressed")).toBe("true");
+    expect(panelHeading("Assigned")).toBeTruthy();
+    const list = screen.getByRole("tablist", {
+      name: "More about this office",
+    });
+    expect(
+      within(list).getAllByRole("tab")[0]?.getAttribute("aria-selected"),
+    ).toBe("true");
+  });
+});
+
+/** One award of the water office. An award with no contractor has no link to one. */
+function awardOf(index: number, named: boolean): AwardRow {
+  return [
+    `REF-${index}`,
+    `Sample award ${index}`,
+    named ? `c-${index}` : null,
+    named ? `Sample Supply ${index}` : null,
+    1_000_000,
+    null,
+    "2023-03-01",
+    null,
+    null,
+    null,
+  ];
+}
+
+describe("Show more on the awards tab", () => {
+  it.each([
+    { label: "the link of its contractor", named: true },
+    { label: "its details, with no contractor", named: false },
+  ])("puts the focus on $label in the first new award", async ({ named }) => {
+    vi.mocked(loadAwards).mockResolvedValue(
+      Array.from({ length: 130 }, (_, index) => awardOf(index, named)),
+    );
+    await tabsOf({
+      ...WATER_OFFICE,
+      years: WATER_OFFICE.years.map((entry) =>
+        entry.awards == null
+          ? entry
+          : { ...entry, awards: { ...entry.awards, count: 130 } },
+      ),
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /^Awards/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show the 130 awards of 2023" }),
+    );
+    const more = await screen.findByRole("button", {
+      name: "Show more of the 130 awards",
+    });
+    act(() => more.focus());
+
+    fireEvent.click(more);
+
+    const rows = within(screen.getByRole("tabpanel")).getAllByRole("listitem");
+    const first = rows[25]?.querySelector("a, button, summary");
+    expect(first?.textContent).toBe(named ? "Sample Supply 25" : "Details");
+    expect(document.activeElement).toBe(first);
+  });
+});
+
+describe("the awards tab of a year with no listed award", () => {
+  const NO_KNOWN_AMOUNT = "No award of this year has a known amount.";
+
+  it.each([
+    { label: "an agency", office: AGENCY_OFFICE },
+    { label: "a PhilGEPS office", office: WATER_OFFICE },
+  ])("says why the list is empty for $label", async ({ office }) => {
+    await tabsOf(office);
+
+    fireEvent.click(screen.getByRole("tab", { name: /^Awards/ }));
+
+    expect(screen.getByRole("tabpanel").textContent).toContain(NO_KNOWN_AMOUNT);
+  });
+
+  it("says nothing of it when the list has an award", async () => {
+    await tabsOf({
+      ...WATER_OFFICE,
+      years: WATER_OFFICE.years.map((entry) =>
+        entry.awards == null
+          ? entry
+          : {
+              ...entry,
+              awards: { ...entry.awards, largest: [awardOf(1, true)] },
+            },
+      ),
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: /^Awards/ }));
+
+    expect(screen.queryByText(NO_KNOWN_AMOUNT)).toBeNull();
+  });
+});
+
+describe("the budget lines", () => {
+  const FAILURE = /This source did not answer/;
+  const PROGRAMME = "Sample Programme";
+
+  /** An answer of the Budget API with one programme. */
+  function goodAnswer(): Response {
+    return new Response(
+      JSON.stringify({
+        meta: { matched_amount: 5_000_000, matched: 1 },
+        data: [{ name: PROGRAMME, years: { 2024: { amount: 5_000_000 } } }],
+      }),
+    );
+  }
+
+  function failedAnswer(): Response {
+    return new Response("", { status: 500 });
+  }
+
+  const request = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    request.mockReset();
+    vi.stubGlobal("fetch", request);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Opens the tab and asks the API, as a keyboard user does. */
+  async function ask() {
+    await tabsOf(AGENCY_OFFICE);
+    fireEvent.click(screen.getByRole("tab", { name: /^Budget lines/ }));
+    const button = screen.getByRole("button", {
+      name: "Show the budget lines of 2024",
+    });
+    act(() => button.focus());
+    fireEvent.click(button);
+  }
+
+  /** The box of the answer that holds the focus, or `null` when the focus is in no such box of the tab. */
+  function focusedBox(): Element | null {
+    const box = document.activeElement?.closest('[tabindex="-1"]') ?? null;
+    return screen.getByRole("tabpanel").contains(box) ? box : null;
+  }
+
+  it("asks again with the button under the failure, and then shows the answer", async () => {
+    request.mockResolvedValueOnce(failedAnswer());
+    request.mockResolvedValueOnce(goodAnswer());
+    await ask();
+    const message = await screen.findByText(FAILURE);
+    const again = screen.getByRole("button", { name: "Ask again" });
+    expect(isAfter(message, again)).toBe(true);
+    act(() => again.focus());
+
+    fireEvent.click(again);
+
+    expect(await screen.findByText(PROGRAMME)).toBeTruthy();
+    expect(screen.queryByText(FAILURE)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
+    expect(request).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(focusedBox()?.textContent).toContain(PROGRAMME));
+  });
+
+  it.each([
+    { label: "a good answer", answer: goodAnswer, text: PROGRAMME },
+    {
+      label: "a failure",
+      answer: failedAnswer,
+      text: "This source did not answer",
+    },
+  ])("has the focus in its box after $label", async ({ answer, text }) => {
+    request.mockResolvedValue(answer());
+
+    await ask();
+
+    await waitFor(() => expect(focusedBox()?.textContent).toContain(text));
+  });
+});
+
+describe("a case file that the browser refuses to store", () => {
+  const NOT_STORED =
+    "This browser did not store the case file. Export it before you close this tab.";
+
+  // A save that the browser refused stays in the memory of the application, so a good save clears it.
+  afterEach(() => {
+    vi.restoreAllMocks();
+    deviceStorage.setItem(CASES_KEY, "[]");
+    deviceStorage.setItem(CURRENT_KEY, "");
+    window.localStorage.clear();
+  });
+
+  it("says so in the pin box of the details panel", async () => {
+    await openPage(AGENCY_PAGE);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("The storage is full.", "QuotaExceededError");
+    });
+
+    pin();
+
+    expect(panel().textContent).toContain(NOT_STORED);
+  });
+
+  it("says nothing of it after a pin that the browser stores", async () => {
+    await openPage(AGENCY_PAGE);
+
+    pin();
+
+    expect(panel().textContent).toContain(`Pinned to "${CASE_TITLE}"`);
+    expect(panel().textContent).not.toContain(NOT_STORED);
   });
 });

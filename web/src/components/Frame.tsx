@@ -60,7 +60,10 @@ export function Frame({
         </div>
         <p className="text-sm font-medium text-muted">{INDEPENDENCE_NOTICE}</p>
       </header>
-      <main className="grow space-y-8 py-8">{children}</main>
+      {/* A new page gives the focus to the main part. A ring around the whole page would tell nothing. */}
+      <main tabIndex={-1} className="grow space-y-8 py-8 outline-none">
+        {children}
+      </main>
       <footer className="space-y-2 border-t border-line py-6 text-sm text-muted">
         <p>{INDEPENDENCE_NOTICE}</p>
         <p>

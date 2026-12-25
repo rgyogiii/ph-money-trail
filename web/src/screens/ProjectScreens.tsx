@@ -4,7 +4,8 @@ import {
 } from "@ph-money-trail/pipeline/model/files";
 import { useMemo, useState } from "react";
 import { AmountList } from "../components/AmountList";
-import { Answer, ErrorNote, Loading, Missing } from "../components/ui";
+import { Missing } from "../components/Missing";
+import { Answer, ErrorNote, Loading } from "../components/ui";
 import { loadProjectList, loadProjectOffices } from "../data/load";
 import { useResource } from "../hooks";
 import { type AmountRow, knownSum } from "../lib/amountRows";

@@ -5,10 +5,14 @@ import {
   createBetterGovClient,
   type SourceAnswer,
 } from "@ph-money-trail/pipeline/sources/bettergov";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
 import { Button, OutLink, RecordList } from "./ui";
+
+/** The words of a button while the page waits for an answer. */
+const ASKING = "Asking the Budget API…";
 
 /** The browser's storage, or none when the browser refuses access to it. */
 function browserCache(): CacheStore | null {
@@ -26,48 +30,20 @@ const client = createBetterGovClient({
   now: () => new Date(),
 });
 
-/**
- * The largest budget lines of an agency for one year, from the Budget API of BetterGov.ph.
- * The page asks the API only when the visitor presses the button, because volunteers run the service.
- */
-export function BudgetLines({
-  agencyId,
+/** The programmes of a good answer, and where they come from. */
+function Programs({
+  budget,
   year,
+  fetched,
 }: {
-  /** The agency's id in the Budget API, for example `07-001`. */
-  agencyId: string;
-  /** The year of the budget. */
+  budget: AgencyBudget;
   year: number;
+  /** The day of the answer. */
+  fetched: string;
 }) {
-  const [answer, setAnswer] = useState<SourceAnswer<AgencyBudget> | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function load() {
-    setLoading(true);
-    setAnswer(await client.agencyBudget(agencyId, year));
-    setLoading(false);
-  }
-
-  if (answer == null) {
-    return (
-      <Button onClick={load} disabled={loading}>
-        {loading
-          ? "Asking the Budget API…"
-          : `Show the budget lines of ${year}`}
-      </Button>
-    );
-  }
-  if (!answer.ok) {
-    return (
-      <p className="card border-dashed p-4 text-sm text-muted" role="status">
-        {answer.message}: the Budget API of BetterGov.ph.{" "}
-        <OutLink href={answer.link}>Open its site</OutLink>
-      </p>
-    );
-  }
-  const { programs, programCount } = answer.data;
+  const { programs, programCount } = budget;
   return (
-    <div className="space-y-2">
+    <>
       <RecordList
         empty={`The Budget API lists no programme for ${year}.`}
         rows={programs.map((program, index) => ({
@@ -83,7 +59,65 @@ export function BudgetLines({
           {countOf(programCount, "programme")}.
         </p>
       )}
-      <SourceNote source="budget-api" date={answer.fetched} />
+      <SourceNote source="budget-api" date={fetched} />
+    </>
+  );
+}
+
+/**
+ * The largest budget lines of an agency for one year, from the Budget API of BetterGov.ph.
+ * The page asks the API only when the visitor presses the button, because volunteers run the service.
+ */
+export function BudgetLines({
+  agencyId,
+  year,
+}: {
+  /** The agency's id in the Budget API, for example `07-001`. */
+  agencyId: string;
+  /** The year of the budget. */
+  year: number;
+}) {
+  const [answer, setAnswer] = useState<SourceAnswer<AgencyBudget> | null>(null);
+  const [loading, setLoading] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  async function load() {
+    setLoading(true);
+    const next = await client.agencyBudget(agencyId, year);
+    // The answer must be on the page before its box can take the focus.
+    flushSync(() => {
+      setAnswer(next);
+      setLoading(false);
+    });
+    // The pressed button is gone or was disabled. A visitor who went on to another control keeps that focus.
+    if (document.activeElement === document.body) box.current?.focus();
+  }
+
+  if (answer == null) {
+    return (
+      <Button onClick={load} disabled={loading}>
+        {loading ? ASKING : `Show the budget lines of ${year}`}
+      </Button>
+    );
+  }
+  return (
+    <div ref={box} tabIndex={-1} className="space-y-2 outline-none">
+      {answer.ok ? (
+        <Programs budget={answer.data} year={year} fetched={answer.fetched} />
+      ) : (
+        <>
+          <p
+            className="card border-dashed p-4 text-sm text-muted"
+            role="status"
+          >
+            {answer.message}: the Budget API of BetterGov.ph.{" "}
+            <OutLink href={answer.link}>Open its site</OutLink>
+          </p>
+          <Button onClick={load} disabled={loading}>
+            {loading ? ASKING : "Ask again"}
+          </Button>
+        </>
+      )}
     </div>
   );
 }

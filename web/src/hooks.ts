@@ -7,10 +7,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 import { loadContractorIndex, loadContractorShard } from "./data/load";
 import { type MapShape } from "./lib/budgetMap";
 import { parseRoute, type Route } from "./lib/route";
-import { pickShard } from "./lib/search";
+import { isTooCommon, pickShard } from "./lib/search";
+import { SITE_NAME } from "./site";
 
 /** A value that loads. */
 export type Resource<T> =
@@ -56,18 +58,54 @@ export function useResource<T>(
   return loaded?.key === key ? loaded.resource : { status: "loading" };
 }
 
-/** Loads the contractors that a query can match, largest first. The index names the one file that they are in. */
-export function useContractorRows(
-  query: string,
-): Resource<Array<ContractorSearchRow>> {
+/** The contractors that a query can match. */
+export interface ContractorRows {
+  /** The rows of the file that the query picks, largest first. */
+  rows: Resource<Array<ContractorSearchRow>>;
+  /** Whether the file holds only a part of the matches, because every word of the query is very common. */
+  isPartial: boolean;
+}
+
+/** Loads the contractors that a query can match. The index names the one file that they are in. */
+export function useContractorRows(query: string): ContractorRows {
   const index = useResource("contractor-index", loadContractorIndex);
   let shard: string | null = null;
-  if (index.status === "ready") shard = pickShard(query, index.data.stop);
+  let isPartial = false;
+  if (index.status === "ready") {
+    shard = pickShard(query, index.data.stop);
+    isPartial = isTooCommon(query, index.data.stop);
+  }
   // The key names the file and not the query, so one more letter of a word does not show the loading words again.
   const rows = useResource(`contractor-shard:${shard}`, async () =>
     shard == null ? [] : loadContractorShard(shard),
   );
-  return index.status === "ready" ? rows : index;
+  return { rows: index.status === "ready" ? rows : index, isPartial };
+}
+
+/** Names the browser tab after the page, so a visitor with several tabs can tell them apart. */
+export function usePageTitle(title: string): void {
+  useEffect(() => {
+    document.title = `${title} | ${SITE_NAME}`;
+  }, [title]);
+}
+
+/**
+ * The state of a list with a "Show more" button. The button can go away after a click, so `showMore` moves the focus
+ * to the first control of the first new row. Give `list` to the element that holds the rows.
+ */
+export function useShowMore<T extends HTMLElement>(first: number) {
+  const [limit, setLimit] = useState(first);
+  const list = useRef<T>(null);
+
+  function showMore(next: number) {
+    // The new rows must be on the page before one of them can take the focus.
+    flushSync(() => setLimit(next));
+    list.current?.children[limit]
+      ?.querySelector<HTMLElement>("a, button, summary")
+      ?.focus();
+  }
+
+  return { limit, list, showMore };
 }
 
 function followHash(change: () => void): () => void {
@@ -116,14 +154,23 @@ function pageOf(route: Route): string {
 /**
  * Starts a page at its top when a link opens it. A browser keeps the scroll position when only the hash changes, so a
  * page whose data is already loaded would open partway down. On Back and Forward, the position of the browser stays.
+ * The focus goes to the main part, so a keyboard or a screen reader goes on there and not at the old link.
  */
 export function useTopOfNewPage(route: Route): void {
   const page = pageOf(route);
-  const shown = useRef(page);
+  const shown = useRef({ page, route });
 
   useLayoutEffect(() => {
-    const isNewPage = shown.current !== page;
-    shown.current = page;
+    const isNewPage = shown.current.page !== page;
+    const isNewRoute = shown.current.route !== route;
+    shown.current = { page, route };
+    // The body has the focus when the element that had it is gone, as the search box is after a search.
+    const isLost = document.activeElement === document.body;
+    if (isNewPage || (isNewRoute && isLost)) {
+      document
+        .querySelector<HTMLElement>("main")
+        ?.focus({ preventScroll: true });
+    }
     // The history keeps this mark with the visit, so Back and Forward find it and a link does not.
     if (window.history.state != null) return;
     window.history.replaceState({ visited: true }, "");

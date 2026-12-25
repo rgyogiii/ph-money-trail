@@ -38,6 +38,7 @@ import {
   loadProject,
   loadProjectOffices,
 } from "../data/load";
+import { deviceStorage } from "../deviceStorage";
 import { type CaseFile } from "../lib/cases";
 
 vi.mock("../data/load");
@@ -185,6 +186,7 @@ const CONTRACTOR: ContractorRecord = {
   largest: [],
   possible: [],
   partners: [],
+  jointProjects: null,
   projects: null,
   flags: [],
   flagCount: 0,
@@ -210,6 +212,7 @@ const PROJECT: ProjectRecord = {
   fundSource: null,
   bidders: null,
   budgetLine: null,
+  partners: [],
 };
 
 const FLAG: FlagRecord = {
@@ -945,6 +948,118 @@ describe("a case file", () => {
   });
 });
 
+const OPEN_QUESTION: CaseFile["questions"][number] = {
+  id: "q-1",
+  text: "A sample question?",
+  reason: "A sample reason.",
+  whereToGet: "A sample place.",
+  answer: null,
+};
+
+const STORED_CASE: CaseFile = {
+  id: "case-stored",
+  title: "Sample stored case",
+  created: "2026-12-01",
+  updated: "2026-12-01",
+  subject: {
+    kind: "office",
+    id: WATER_OFFICE.id,
+    name: WATER_OFFICE.name,
+    href: "#/office/o-0000000002",
+  },
+  facts: [],
+  cautions: [],
+  questions: [OPEN_QUESTION],
+  additions: [],
+  notes: "Notes of this tab",
+};
+
+function storeCase(file: CaseFile) {
+  window.localStorage.setItem(CASES_KEY, JSON.stringify([file]));
+}
+
+async function openStoredCase(file: CaseFile) {
+  storeCase(file);
+  renderAt(`#/case/${file.id}`);
+  await screen.findByRole("button", { name: "Delete this case file" });
+}
+
+function notesBox(): HTMLTextAreaElement {
+  return screen.getByRole<HTMLTextAreaElement>("textbox", {
+    name: "Your notes. The export marks them as yours.",
+  });
+}
+
+/** Sends the event that a browser sends to a tab when another tab changes the storage. */
+function otherTabChanged(key: string | null) {
+  act(() => {
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  });
+}
+
+describe("a case file that another tab changes", () => {
+  const CHANGED = { ...STORED_CASE, notes: "Notes of the other tab" };
+
+  it("shows the notes that the other tab saved", async () => {
+    await openStoredCase(STORED_CASE);
+
+    storeCase(CHANGED);
+    otherTabChanged(CASES_KEY);
+
+    expect(notesBox().value).toBe("Notes of the other tab");
+  });
+
+  it("changes nothing for a storage event of another key", async () => {
+    await openStoredCase(STORED_CASE);
+
+    storeCase(CHANGED);
+    otherTabChanged("ph-money-trail.theme.v1");
+
+    expect(notesBox().value).toBe("Notes of this tab");
+  });
+
+  it("stays on the screen when the other tab clears the storage", async () => {
+    await openStoredCase(STORED_CASE);
+
+    window.localStorage.clear();
+    otherTabChanged(null);
+
+    expect(notesBox()).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Delete this case file" }),
+    ).toBeTruthy();
+  });
+});
+
+describe("the count of open questions of a case file", () => {
+  it("leaves out a question that has an answer", async () => {
+    await openStoredCase({
+      ...STORED_CASE,
+      questions: [
+        { ...OPEN_QUESTION, id: "q-2", answer: "Two" },
+        OPEN_QUESTION,
+      ],
+    });
+
+    expect(screen.getByTestId("answer").textContent).toContain(
+      "1 open question and",
+    );
+  });
+
+  it("drops to zero when the visitor answers the only question", async () => {
+    await openStoredCase(STORED_CASE);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Your answer" }), {
+      target: { value: "Two" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save the answer" }));
+
+    expect(screen.getByTestId("answer").textContent).toContain(
+      "0 open questions",
+    );
+  });
+});
+
 describe("the sources and credits page", () => {
   it("asks where the records come from and credits BetterGov.ph", async () => {
     renderAt("#/sources");
@@ -1005,6 +1120,8 @@ describe("the patterns of one rule with a year picked", () => {
       renderAt("#/patterns/contractor-share");
 
       const picker = await screen.findByRole("combobox", { name: "Year" });
+      // The picker shows before the list does, and the year is an option only after it.
+      await screen.findByRole("option", { name: "2024" });
       fireEvent.change(picker, { target: { value: "2024" } });
 
       expect(screen.getByTestId("answer").textContent).toBe(
@@ -1075,5 +1192,241 @@ describe("missing data", () => {
     renderAt("#/");
 
     expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+});
+
+const SAMPLE_ADDITION: CaseFile["additions"][number] = {
+  id: "add-1",
+  text: "A sample finding of this tab",
+  citation: "A sample page",
+  confidence: "unverified",
+  added: "2026-12-01",
+};
+
+function answerBox(): HTMLElement {
+  return screen.getByRole("textbox", { name: "Your answer" });
+}
+
+describe("the focus on a case page", () => {
+  it("stays on the button that saved the answer, which saves nothing more", async () => {
+    await openStoredCase(STORED_CASE);
+    fireEvent.change(answerBox(), { target: { value: "Two" } });
+    const button = screen.getByRole("button", { name: "Save the answer" });
+    act(() => button.focus());
+
+    fireEvent.click(button);
+
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toBe("Saved");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.hasAttribute("disabled")).toBe(false);
+
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    fireEvent.click(button);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing on a click of Saved before the visitor types", async () => {
+    await openStoredCase(STORED_CASE);
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+    fireEvent.click(screen.getByRole("button", { name: "Saved" }));
+
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("goes to the heading of the additions after Remove", async () => {
+    await openStoredCase({ ...STORED_CASE, additions: [SAMPLE_ADDITION] });
+    const remove = screen.getByRole("button", { name: "Remove" });
+    act(() => remove.focus());
+
+    fireEvent.click(remove);
+
+    expect(screen.queryByText(SAMPLE_ADDITION.text)).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "What you added" }),
+    );
+  });
+});
+
+/** Reads a file of the export. */
+function textOf(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+}
+
+describe("the export of a case file that another tab changes", () => {
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const create = vi.fn((_object: Blob | MediaSource) => "blob:test");
+
+  beforeEach(() => {
+    create.mockClear();
+    URL.createObjectURL = create;
+    URL.revokeObjectURL = () => {};
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+  });
+
+  it("holds what the other tab stored after the page opened", async () => {
+    await openStoredCase(STORED_CASE);
+    storeCase({
+      ...STORED_CASE,
+      additions: [{ ...SAMPLE_ADDITION, text: "A finding of the other tab" }],
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Export with every source" }),
+    );
+
+    const blob = create.mock.calls[0]?.[0];
+    if (!(blob instanceof Blob)) throw new Error("no exported file");
+    expect(await textOf(blob)).toContain("A finding of the other tab");
+  });
+});
+
+describe("a case page whose save the browser refuses", () => {
+  const NOT_STORED =
+    "This browser did not store the case file. Export it before you close this tab.";
+
+  // A save that the browser refused stays in the memory of the application, so a good save clears it.
+  afterEach(() => {
+    vi.restoreAllMocks();
+    deviceStorage.setItem(CASES_KEY, "[]");
+    deviceStorage.setItem("ph-money-trail.current-case.v1", "");
+    window.localStorage.clear();
+  });
+
+  function refuseSaves() {
+    return vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("The storage is full.", "QuotaExceededError");
+    });
+  }
+
+  it.each([
+    {
+      change: "typed note",
+      act: () => {
+        fireEvent.change(notesBox(), { target: { value: "Ask next week" } });
+      },
+    },
+    {
+      change: "saved answer",
+      act: () => {
+        fireEvent.change(answerBox(), { target: { value: "Two" } });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Save the answer" }),
+        );
+      },
+    },
+  ])(
+    "warns after a $change, until a later save works",
+    async ({ act: change }) => {
+      await openStoredCase(STORED_CASE);
+      const refused = refuseSaves();
+
+      change();
+
+      expect(screen.getByRole("alert").textContent).toBe(NOT_STORED);
+
+      refused.mockRestore();
+      fireEvent.change(notesBox(), { target: { value: "A later note" } });
+
+      expect(screen.queryByText(NOT_STORED)).toBeNull();
+    },
+  );
+
+  it("shows no warning while the browser stores each save", async () => {
+    await openStoredCase(STORED_CASE);
+
+    fireEvent.change(notesBox(), { target: { value: "Ask next week" } });
+
+    expect(screen.queryByText(NOT_STORED)).toBeNull();
+  });
+});
+
+describe("Show more patterns", () => {
+  it("puts the focus on the first control of the first new pattern", async () => {
+    vi.mocked(loadFlags).mockResolvedValue({
+      total: 25,
+      flags: Array.from({ length: 25 }, (_, index) =>
+        flagOfYear(2024, `flag-${index}`),
+      ),
+    });
+    renderAt("#/patterns/contractor-share");
+    const more = await screen.findByRole("button", {
+      name: "Show more patterns",
+    });
+    act(() => more.focus());
+
+    fireEvent.click(more);
+
+    const cards = screen.getAllByTestId("pattern");
+    expect(cards).toHaveLength(25);
+    const first = cards[20]?.querySelector("a, button, summary");
+    expect(first).toBeTruthy();
+    expect(document.activeElement).toBe(first);
+  });
+});
+
+describe("a project of a contractor with partners", () => {
+  const NO_PAGE =
+    "No contractor on PhilGEPS has this name, so the name has no page.";
+  const WITHHELD = "Name withheld: it reads like the name of a person";
+
+  async function openWithPartners() {
+    vi.mocked(loadProject).mockResolvedValue({
+      ...PROJECT,
+      contractorName: "Sample Road Builders / Sample Bridge Works",
+      contractorId: null,
+      contractorLink: null,
+      partners: [
+        {
+          name: "Sample Road Builders",
+          contractorId: "c-0000000007",
+          link: { method: "Same name after normalizing", score: 1 },
+        },
+        { name: "Sample Bridge Works", contractorId: null, link: null },
+        { name: WITHHELD, contractorId: null, link: null },
+      ],
+    });
+    renderAt("#/project/24XX0001");
+    await screen.findByTestId("answer");
+    return within(detailOf("Contractor"));
+  }
+
+  it("links a partner with a page, with the method of the link", async () => {
+    const value = await openWithPartners();
+
+    const link = value.getByRole("link", { name: "Sample Road Builders" });
+    expect(link.getAttribute("href")).toBe("#/contractor/c-0000000007");
+    const line = link.parentElement?.textContent;
+    expect(line).toContain(
+      "Link: Same name after normalizing. Score 1.00 of 1.",
+    );
+    expect(line).not.toContain("Sample Bridge Works");
+  });
+
+  it("says on the line of a partner with no page why it has none", async () => {
+    const value = await openWithPartners();
+
+    const line = value.getByText(NO_PAGE).parentElement?.textContent;
+    expect(line).toContain("Sample Bridge Works");
+    expect(line).not.toContain("Sample Road Builders");
+    expect(line).not.toContain(WITHHELD);
+  });
+
+  it("shows only the text of a withheld partner", async () => {
+    const value = await openWithPartners();
+
+    expect(value.getByText(WITHHELD).textContent).toBe(WITHHELD);
+    expect(value.queryByRole("link", { name: WITHHELD })).toBeNull();
   });
 });

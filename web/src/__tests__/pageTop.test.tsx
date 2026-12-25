@@ -17,6 +17,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -153,6 +154,7 @@ const CONTRACTOR: ContractorRecord = {
   largest: [],
   possible: [],
   partners: [],
+  jointProjects: null,
   projects: null,
   flags: [],
   flagCount: 0,
@@ -418,7 +420,7 @@ function ruleListPage(): Promise<HTMLElement> {
   });
 }
 
-/** The page of one rule, after its patterns have loaded. */
+/** The page of one rule. Its pickers show at once, so its list of patterns can still be on its way. */
 function rulePage(): Promise<HTMLElement> {
   return screen.findByRole("combobox", { name: "Rule" });
 }
@@ -488,5 +490,289 @@ describe("the scroll position on the patterns pages", () => {
 
     expect(window.location.hash).toBe(RULE_LIST);
     expect(scrollPosition()).toBe(300);
+  });
+});
+
+const SEARCH_BOX = "Name of an office or a contractor";
+const BUDGET_HEADING_2024 = "Where does the national budget of 2024 go?";
+const THEME_BUTTON = /^Switch to (dark|light) mode$/;
+
+function heading(name: string): Promise<HTMLElement> {
+  return screen.findByRole("heading", { level: 1, name });
+}
+
+function searchHeading(words: string): Promise<HTMLElement> {
+  return heading(`Which offices and contractors match "${words}"?`);
+}
+
+/** Gives an element the focus, as a keyboard user does before a press. */
+function focusOn(element: HTMLElement) {
+  act(() => element.focus());
+}
+
+/** Changes the address, as a typed address does. */
+async function openAddress(hash: string) {
+  act(() => {
+    window.location.hash = hash;
+  });
+  await navigationEnds();
+}
+
+function navLink(name: string): HTMLElement {
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  return within(nav).getByRole("link", { name });
+}
+
+function main(): HTMLElement {
+  return screen.getByRole("main");
+}
+
+describe("the title of the browser tab", () => {
+  beforeEach(() => {
+    document.title = "";
+  });
+
+  it.each([
+    {
+      page: "an office page",
+      hash: OFFICE_PAGE,
+      title: "Department of Example Affairs | PH Money Trail",
+    },
+    {
+      page: "a contractor page",
+      hash: CONTRACTOR_PAGE,
+      title: `${LUNTIAN.name} | PH Money Trail`,
+    },
+    {
+      page: "the list of rules",
+      hash: RULE_LIST,
+      title: "Which patterns do the rules look for? | PH Money Trail",
+    },
+    {
+      page: "the start page",
+      hash: "#/",
+      title: `${BUDGET_HEADING_2024} | PH Money Trail`,
+    },
+    {
+      page: "the address of no office",
+      hash: "#/office/a-99-999",
+      title: "No office has this address | PH Money Trail",
+    },
+    {
+      page: "an unknown address",
+      hash: "#/no-such-address",
+      title: "No page has this address | PH Money Trail",
+    },
+  ])("is '$title' on $page", async ({ hash, title }) => {
+    visit(hash);
+
+    await waitFor(() => expect(document.title).toBe(title));
+  });
+
+  it("follows the page that a link opens", async () => {
+    visit(OFFICE_PAGE);
+    await officePageOf(2024);
+
+    await follow(navLink("Patterns"));
+    await ruleListPage();
+
+    await waitFor(() =>
+      expect(document.title).toBe(
+        "Which patterns do the rules look for? | PH Money Trail",
+      ),
+    );
+  });
+});
+
+describe("the focus after a change of the page", () => {
+  it("goes to the main part after a link of the header", async () => {
+    visit(OFFICE_PAGE);
+    await officePageOf(2024);
+    const link = navLink("Patterns");
+    focusOn(link);
+
+    await follow(link);
+    await ruleListPage();
+
+    expect(document.activeElement).toBe(main());
+    expect(main().getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("goes to the main part after a link that goes away with its page", async () => {
+    await visitOfficeGraph();
+    const link = panelLink("Open its page");
+    focusOn(link);
+
+    await follow(link);
+    await contractorPage();
+
+    expect(document.activeElement).toBe(main());
+  });
+
+  it("goes to the main part when the address changes to another page", async () => {
+    visit(OFFICE_PAGE);
+    await officePageOf(2024);
+
+    await openAddress(RULE_LIST);
+    await ruleListPage();
+
+    expect(document.activeElement).toBe(main());
+  });
+
+  it.each([
+    {
+      by: "the Search button",
+      send: () => {
+        const button = screen.getByRole("button", { name: "Search" });
+        focusOn(button);
+        fireEvent.click(button);
+      },
+    },
+    {
+      by: "the text field",
+      send: () => {
+        const field = screen.getByRole("searchbox", { name: SEARCH_BOX });
+        fireEvent.submit(field.closest("form") ?? field);
+      },
+    },
+  ])(
+    "goes to the main part after a search from the start page with $by",
+    async ({ send }) => {
+      visit("#/");
+      await heading(BUDGET_HEADING_2024);
+      const box = screen.getByRole("searchbox", { name: SEARCH_BOX });
+      focusOn(box);
+      fireEvent.change(box, { target: { value: "luntian" } });
+
+      send();
+      await navigationEnds();
+      await searchHeading("luntian");
+
+      expect(window.location.hash).toBe("#/search/luntian");
+      expect(document.activeElement).toBe(main());
+    },
+  );
+
+  it.each([
+    { hash: "#/", title: BUDGET_HEADING_2024 },
+    { hash: RULE_LIST, title: "Which patterns do the rules look for?" },
+    {
+      hash: OFFICE_PAGE,
+      title: "Where did this office's money go in 2024?",
+    },
+  ])(
+    "stays on the body on the first load of $hash",
+    async ({ hash, title }) => {
+      visit(hash);
+      await heading(title);
+      await navigationEnds();
+
+      expect(document.activeElement).toBe(document.body);
+    },
+  );
+
+  it("stays on a control of the header when only the search words change", async () => {
+    visit("#/search/water");
+    await searchHeading("water");
+    const button = screen.getByRole("button", { name: THEME_BUTTON });
+    focusOn(button);
+
+    await openAddress("#/search/office");
+    await searchHeading("office");
+
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("stays on the year picker of the start page after a change of the year", async () => {
+    vi.mocked(loadOverview).mockResolvedValue({
+      ...OVERVIEW,
+      agencies: OVERVIEW.agencies.map((item) => ({
+        ...item,
+        years: [
+          ...item.years,
+          [2023, 900_000_000, 800_000_000, 400_000_000, 0, 0],
+        ],
+      })),
+    });
+    visit("#/");
+    await heading(BUDGET_HEADING_2024);
+    const picker = screen.getByRole("combobox", { name: "Year" });
+    focusOn(picker);
+
+    fireEvent.change(picker, { target: { value: "2023" } });
+    await navigationEnds();
+    await heading("Where does the national budget of 2023 go?");
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "Year" }),
+    );
+  });
+});
+
+describe("a change of the rule with the rule picker", () => {
+  const LOADING = "Loading the records…";
+
+  function flagsOf(count: number): Array<FlagRecord> {
+    return Array.from({ length: count }, (_, index) => ({
+      ...FLAG,
+      id: `flag-${index}`,
+    }));
+  }
+
+  function cards(): Array<HTMLElement> {
+    return screen.queryAllByTestId("pattern");
+  }
+
+  function yearPicker(): HTMLSelectElement {
+    return screen.getByRole<HTMLSelectElement>("combobox", { name: "Year" });
+  }
+
+  /** Opens a rule with all of its 25 patterns of 2024 shown, then picks another rule whose list is still on its way. */
+  async function pickAnotherRule() {
+    let arrive: () => void = () => {};
+    const other = new Promise<{ total: number; flags: Array<FlagRecord> }>(
+      (resolve) => {
+        arrive = () => resolve({ total: 22, flags: flagsOf(22) });
+      },
+    );
+    vi.mocked(loadFlags).mockImplementation((rule) =>
+      rule === "contractor-share"
+        ? Promise.resolve({ total: 25, flags: flagsOf(25) })
+        : other,
+    );
+    visit(SHARE_RULE_PAGE);
+    const picker = await rulePage();
+    // The year is an option only after the first list is there. The other rule's list must stay on its way.
+    await screen.findByRole("option", { name: "2024" });
+    fireEvent.change(yearPicker(), { target: { value: "2024" } });
+    fireEvent.click(screen.getByRole("button", { name: "Show more patterns" }));
+    expect(cards()).toHaveLength(25);
+    focusOn(picker);
+
+    fireEvent.change(picker, { target: { value: "split-awards" } });
+    await navigationEnds();
+
+    return { picker, arrive };
+  }
+
+  it("keeps the picker and its focus while the new list loads", async () => {
+    const { picker } = await pickAnotherRule();
+
+    expect(loadFlags).toHaveBeenCalledWith("split-awards");
+    expect(screen.queryByRole("combobox", { name: "Rule" })).toBe(picker);
+    expect(chosenRule()).toBe("split-awards");
+    expect(document.activeElement).toBe(picker);
+  });
+
+  it("keeps the focus on the picker after the new list, which starts again", async () => {
+    const { picker, arrive } = await pickAnotherRule();
+
+    await act(async () => arrive());
+
+    expect(screen.queryByText(LOADING)).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Rule" })).toBe(picker);
+    expect(document.activeElement).toBe(picker);
+    expect(yearPicker().value).toBe("all");
+    expect(cards()).toHaveLength(20);
   });
 });

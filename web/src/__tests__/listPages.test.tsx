@@ -9,6 +9,7 @@ import {
   type SourceSnapshot,
 } from "@ph-money-trail/pipeline/model/files";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -1058,4 +1059,119 @@ describe("the bar of a row", () => {
       expect(fillOf(LARGEST_LIST, name)?.style.width ?? null).toBe(width);
     },
   );
+});
+
+describe("the focus after Show more of a list", () => {
+  /** Presses the button as a keyboard user does, with the focus on it. */
+  function press(button: HTMLElement) {
+    act(() => button.focus());
+    fireEvent.click(button);
+  }
+
+  function linkOfRow(listName: string, index: number): HTMLElement {
+    const row = rowsOf(listName)[index];
+    if (row == null) throw new Error(`no row ${index}`);
+    return within(row).getByRole("link");
+  }
+
+  it.each([
+    { order: "Largest amount", name: "Example Row 045" },
+    { order: "Name", name: "Example Row 051" },
+  ])(
+    "goes to the first new row in the order $order",
+    async ({ order, name }) => {
+      manyPlaces(95);
+      await openPage(PLACES_PAGE);
+      pick(SORT, order);
+
+      press(showMore(95, "places"));
+
+      const link = linkOfRow("Places", 50);
+      expect(link.textContent).toContain(name);
+      expect(document.activeElement).toBe(link);
+    },
+  );
+
+  it("goes to the first new row of each press", async () => {
+    manyPlaces(251);
+    await openPage(PLACES_PAGE);
+
+    press(showMore(251, "places"));
+    expect(document.activeElement).toBe(linkOfRow("Places", 50));
+
+    press(showMore(251, "places"));
+    expect(document.activeElement).toBe(linkOfRow("Places", 250));
+  });
+});
+
+describe("the results on the find page while a visitor types", () => {
+  const LOADING = "Loading the records…";
+  const OFFICES: Array<OfficeSearchRow> = Array.from(
+    { length: 12 },
+    (_, index) => [
+      `o-${index}`,
+      `Sample Office ${String(index + 1).padStart(2, "0")}`,
+      "barangay",
+      (12 - index) * MILLION,
+      1,
+    ],
+  );
+
+  function typeName(text: string) {
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Name of an office" }),
+      { target: { value: text } },
+    );
+  }
+
+  function results(): Array<HTMLElement> {
+    const section = screen
+      .getByRole("heading", { level: 2, name: /^Offices \(/ })
+      .closest("section");
+    if (section == null) throw new Error("the heading is in no section");
+    return within(section).getAllByRole("listitem");
+  }
+
+  beforeEach(() => {
+    vi.mocked(loadOfficeSearch).mockResolvedValue(OFFICES);
+  });
+
+  /** Opens the list of offices and waits for the results of the first words. */
+  async function search(text: string) {
+    await openPage(OFFICES_PAGE);
+    typeName(text);
+    await screen.findByRole("heading", { name: "Offices (12 results)" });
+  }
+
+  it("never shows the loading words again for one more letter", async () => {
+    await search("sampl");
+
+    typeName("sample");
+
+    expect(screen.queryByText(LOADING)).toBeNull();
+    expect(results()).toHaveLength(8);
+  });
+
+  it("shows the results of the new letters at once", async () => {
+    await openPage(OFFICES_PAGE);
+    typeName("sample office 0");
+    await screen.findByRole("link", { name: "Sample Office 06" });
+
+    typeName("sample office 07");
+
+    expect(screen.queryByText(LOADING)).toBeNull();
+    expect(screen.getByRole("link", { name: "Sample Office 07" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Sample Office 06" })).toBeNull();
+  });
+
+  it("starts again at 8 rows for a new query", async () => {
+    await search("sampl");
+    fireEvent.click(screen.getByRole("button", { name: "Show more offices" }));
+    expect(results()).toHaveLength(12);
+
+    typeName("sample");
+
+    await screen.findByRole("button", { name: "Show more offices" });
+    expect(results()).toHaveLength(8);
+  });
 });

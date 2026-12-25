@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
+import { useShowMore } from "../hooks";
 import { type AmountRow, type SortKey, sortRows } from "../lib/amountRows";
 import { pesosOrUnknown } from "../lib/keyFigures";
 import { countOf } from "../lib/words";
@@ -100,7 +101,7 @@ export function AmountList({
   empty: string;
 }) {
   const [picked, setPicked] = useState<SortKey>(sorts[0]?.id ?? "amount");
-  const [limit, setLimit] = useState<number>(STEPS.first);
+  const { limit, list, showMore } = useShowMore<HTMLUListElement>(STEPS.first);
   const sorted = useMemo(() => sortRows(rows, picked), [rows, picked]);
   const largest = useMemo(() => largestOf(rows), [rows]);
 
@@ -130,7 +131,11 @@ export function AmountList({
       {sorted.length === 0 ? (
         <p className="text-sm text-muted">{empty}</p>
       ) : (
-        <ul aria-label={label} className="card grid gap-x-4 p-2 lg:grid-cols-2">
+        <ul
+          ref={list}
+          aria-label={label}
+          className="card grid gap-x-4 p-2 lg:grid-cols-2"
+        >
           {sorted.slice(0, limit).map((row) => (
             <AmountItem
               key={row.id}
@@ -149,7 +154,7 @@ export function AmountList({
         </ul>
       )}
       {sorted.length > limit && (
-        <Button onClick={() => setLimit(limit + STEPS.more)}>
+        <Button onClick={() => showMore(limit + STEPS.more)}>
           Show more of the {countOf(sorted.length, noun, nouns)}
         </Button>
       )}

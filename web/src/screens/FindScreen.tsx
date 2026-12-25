@@ -100,11 +100,9 @@ export function FindScreen({ kind }: { kind: "office" | "contractor" }) {
         />
         <SearchHint query={query} />
       </div>
-      {searching && kind === "office" && (
-        <OfficeResults key={query} query={query} />
-      )}
+      {searching && kind === "office" && <OfficeResults query={query} />}
       {searching && kind === "contractor" && (
-        <ContractorResults key={query} query={query} />
+        <ContractorResults query={query} />
       )}
       {!searching && kind === "office" && (
         <>

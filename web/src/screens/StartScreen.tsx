@@ -3,14 +3,18 @@ import { type OfficeRecord } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
 import { retrievedOf } from "../caseActions";
 import { BudgetOverview } from "../components/BudgetOverview";
-import { ContractorResults, OfficeResults } from "../components/SearchResults";
+import { Missing } from "../components/Missing";
+import {
+  ContractorResults,
+  OfficeResults,
+  SearchHint,
+} from "../components/SearchResults";
 import { TrailSteps } from "../components/TrailSteps";
 import {
   Answer,
   ButtonLink,
   ErrorNote,
   Loading,
-  Missing,
   Section,
 } from "../components/ui";
 import { loadOffice, loadOverview } from "../data/load";
@@ -178,7 +182,12 @@ export function StartScreen({
   year: number | null;
 }) {
   if (query.trim().length < MIN_QUERY) {
-    return <BudgetStart meta={meta} year={year} />;
+    return (
+      <>
+        {query.trim() !== "" && <SearchHint query={query} />}
+        <BudgetStart meta={meta} year={year} />
+      </>
+    );
   }
   return (
     <>
@@ -190,8 +199,8 @@ export function StartScreen({
         ]}
       />
       <div className="grid items-start gap-8 lg:grid-cols-2">
-        <OfficeResults key={`o:${query}`} query={query} />
-        <ContractorResults key={`c:${query}`} query={query} />
+        <OfficeResults query={query} />
+        <ContractorResults query={query} />
       </div>
     </>
   );

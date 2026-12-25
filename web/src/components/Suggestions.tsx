@@ -38,11 +38,22 @@ function contractorOf([
   return { id, name, href, note: awardsNote(total, count) };
 }
 
-/** Counts what the search found, without a kind that has no match: "7 offices and 1 contractor". */
-function foundText(offices: number, contractors: number): string {
+/**
+ * Counts what the search found, without a kind that has no match: "7 offices and 1 contractor".
+ * If the search holds only a part of the contractors, the text gives no count of them.
+ */
+function foundText(
+  offices: number,
+  contractors: number,
+  isPartial: boolean,
+): string {
   const parts: Array<string> = [];
   if (offices > 0) parts.push(countOf(offices, "office"));
-  if (contractors > 0) parts.push(countOf(contractors, "contractor"));
+  if (contractors > 0) {
+    parts.push(
+      isPartial ? "some contractors" : countOf(contractors, "contractor"),
+    );
+  }
   return parts.join(" and ");
 }
 
@@ -64,7 +75,8 @@ function statusOf(
 ): string {
   if (loading) return "Loading the records…";
   if (found !== "") {
-    return `${found} found. Press the down arrow to go to the suggestions.`;
+    const start = found.charAt(0).toUpperCase() + found.slice(1);
+    return `${start} found. Press the down arrow to go to the suggestions.`;
   }
   if (error != null) return "";
   return "No office or contractor has these words in its name.";
@@ -147,7 +159,7 @@ export function Suggestions({
   onStay(): void;
 }) {
   const offices = useResource("office-search", loadOfficeSearch);
-  const contractors = useContractorRows(query);
+  const { rows: contractors, isPartial } = useContractorRows(query);
   const foundOffices = findOffices(
     offices.status === "ready" ? offices.data : [],
     query,
@@ -161,7 +173,12 @@ export function Suggestions({
   const loading =
     offices.status === "loading" || contractors.status === "loading";
   const error = errorOf(offices, contractors);
-  const found = foundText(foundOffices.total, foundContractors.total);
+  const isIncomplete = isPartial && foundContractors.total > 0;
+  const found = foundText(
+    foundOffices.total,
+    foundContractors.total,
+    isIncomplete,
+  );
   const hasMore = foundOffices.total > SHOWN || foundContractors.total > SHOWN;
 
   return (
@@ -193,8 +210,17 @@ export function Suggestions({
         {statusOf(loading, found, error)}
       </p>
       {error != null && <ErrorNote message={error} />}
+      {!loading && isIncomplete && (
+        <p className="px-3 py-1 text-sm text-muted">
+          Add another word to find more contractors.
+        </p>
+      )}
       {!loading && hasMore && (
-        <AllResults query={query} found={found} onStay={onStay} />
+        <AllResults
+          query={query}
+          found={isIncomplete ? "results" : found}
+          onStay={onStay}
+        />
       )}
     </div>
   );
