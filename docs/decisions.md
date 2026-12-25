@@ -192,6 +192,8 @@ Reviews read every file of the build and of the application. Each decision below
 68. **The keyboard on a new page.** A link to another page moves the focus to the main part of the page, and the browser tab has the name of the record. "Show more" moves the focus to the first new row. A picker keeps the focus while the page behind it changes.
 69. **A case file that the browser does not store.** A full or closed storage kept a case file only until the tab closed, and the page said nothing. The page and the pin now show a warning that asks the visitor to export the file.
 70. **Earlier requests.** A visit that starts at the budget asks for `overview.json` at the same time as `meta.json`. When the search box gets the focus, by a click or by the keyboard, the page asks for the list of offices, which is 2.0 MB, before the first letter. A failure of an early request stays silent, because the page asks again when it needs the file and then shows the error.
+71. **Names that join a business and a person.** A name such as "Example Rice Mill / Juan Dela Cruz" has a business word, so the rule of decision 9 misses it. A private list names 49 such contractors by record number. Claude found them with a search and then read each one. The list is in `pipeline/private/withheld-contractors.csv`, which git ignores: a record number is made from the name, so anyone with the public source files can match the two. The build withholds a listed contractor in the awards, in the DPWH projects and among the partners of joint ventures. If the list is missing, or if a listed number matches no name, the build stops, because a name could then show. A business that only carries its owner's name, such as "Juan Dela Cruz Catering Services", keeps its page.
+72. **Withheld names in award titles.** Some offices type the contractor's name into the title of the award. The build now replaces a withheld contractor's name in that title with "[name withheld]". This changed 546 titles. A title can still name a person who is not the contractor of the award, or write the contractor's name in another way.
 
 ## Review decisions
 
@@ -200,8 +202,9 @@ Claude made each decision below from the names and the totals. No person has che
 - 1 match rejected: a public school whose name starts with the acronym of a maritime agency.
 - 19 matches set by hand: campuses, hospitals and district offices whose names do not start with the name of their agency.
 - 13 kinds of office set by hand: local governments that PhilGEPS lists as national agencies.
+- 49 contractors withheld by hand: names that join a business and the full name of a person.
 
-The build writes four review files to `pipeline/out/review/`: the agency matches (6,829 rows in the build of 2026-12-25), the offices with no match (3,084), the audit rows with no match (443) and the possible contractor pairs (3,549).
+The build writes four review files to `pipeline/out/review/`: the agency matches (6,829 rows in the build of 2026-12-25), the offices with no match (3,084), the audit rows with no match (443) and the possible contractor pairs (3,548).
 
 ## Measurements
 
@@ -210,17 +213,17 @@ The plan asks for these numbers. They come from the builds of 2026-12-24 and 202
 | Measurement | Value |
 |---|---|
 | Download of the PhilGEPS file (1.22 GB) | 175 seconds |
-| `bun run build:data`, time | 230 to 734 seconds over fifteen runs. The longer runs shared the machine with test runs. |
+| `bun run build:data`, time | 230 to 734 seconds over eighteen runs. The longer runs shared the machine with test runs. |
 | `bun run build:data`, size of the results | 12,864 files, 1.67 GB |
 | Largest result file | `project-lists/13.json`, 2.1 MB |
 | Size by folder | on the disk: awards 963 MB, contractors 501 MB, projects 264 MB, offices 144 MB, project lists 48 MB, search 22 MB |
 | Search files | `search/offices.json` 2.0 MB; a contractor shard is at most 1.9 MB |
 | Load of an office page | The page of the largest office reads one bundle of 232 KB. The first build had a bundle of 612 KB, and on the local server its data arrived 0.6 seconds after the page started to load. |
 | Awards read, kept | 4,903,849 read, 4,888,471 kept |
-| Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,277 contractors, 248,421 projects |
-| Awards with a withheld contractor name | 88,091 |
+| Records | 23,553 offices on PhilGEPS, 420 budget agencies, 118,229 contractors, 248,421 projects |
+| Awards with a withheld contractor name | 88,591 |
 | Awards with a decoded HTML entity | 71,742 |
-| Flags | 9,507: low spending 25, last-quarter rush 0 (switched off), contractor share 5,366, split awards 2,354, short notice 66, amount at budget 1,494, completed and not finished 67, many projects 135 |
+| Flags | 9,505: low spending 25, last-quarter rush 0 (switched off), contractor share 5,364, split awards 2,354, short notice 66, amount at budget 1,494, completed and not finished 67, many projects 135 |
 | Same result from the same files | Two builds of 2026-12-24 in a row gave 2,767 files with equal SHA-256 sums and the same snapshot. Only `build-report.json` differs: it holds the run time. |
 
 The results fit the static host of the plan: 20,000 files of at most 25 MiB each.
