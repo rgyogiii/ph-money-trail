@@ -1,6 +1,7 @@
 import { formatPesos } from "@ph-money-trail/pipeline/model/format";
 import { type ContractorRecord } from "@ph-money-trail/pipeline/model/records";
 import { useMemo } from "react";
+import { sumOrUnknown } from "../lib/keyFigures";
 import { barLength } from "../lib/trailMap";
 import { countOf } from "../lib/words";
 
@@ -36,9 +37,7 @@ function YearColumn({
   onSelect(): void;
 }) {
   const { year, total, count } = entry;
-  // A sum of 0 means that no award of the year has an amount.
-  const amount = total > 0 ? formatPesos(total) : "? Unknown";
-  const label = `${year}: ${amount}, ${countOf(count, "award")}`;
+  const label = `${year}: ${sumOrUnknown(total)}, ${countOf(count, "award")}`;
   return (
     <button
       type="button"

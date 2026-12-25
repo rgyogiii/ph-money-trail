@@ -1,5 +1,5 @@
 /** The map of a graph: one record, the records that its awards link it to, and a line to each one. */
-import { formatPesos } from "@ph-money-trail/pipeline/model/format";
+import { sumOrUnknown } from "../lib/keyFigures";
 import { lineWidth, rowMiddle } from "../lib/linkMap";
 import { topShareOf } from "../lib/trailMap";
 import { countOf } from "../lib/words";
@@ -112,9 +112,7 @@ function LinkButton({
           {row.name}
         </span>
         <span className="flex shrink-0 items-baseline justify-between gap-3 sm:block sm:text-right">
-          <span className="block font-semibold">
-            {row.total > 0 ? formatPesos(row.total) : "? Unknown"}
-          </span>
+          <span className="block font-semibold">{sumOrUnknown(row.total)}</span>
           <span className="block text-xs text-muted">
             {countOf(row.count, "award")}
           </span>
