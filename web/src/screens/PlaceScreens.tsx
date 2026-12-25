@@ -13,7 +13,7 @@ import { PlaceSearch } from "../components/PlaceSearch";
 import { PlacesGlance } from "../components/PlacesGlance";
 import { Answer, ErrorNote, Loading, Section } from "../components/ui";
 import { loadMeta, loadPlaceOffices, loadPlaces } from "../data/load";
-import { useResource } from "../hooks";
+import { useOpenForVisit, useResource } from "../hooks";
 import { type AmountRow, knownSum } from "../lib/amountRows";
 import { placeRow } from "../lib/places";
 import { hrefOf } from "../lib/route";
@@ -38,7 +38,7 @@ const CAPTION = "The amounts are sums of awards.";
 /** The search beside the figures and the largest places. The full list opens below them after one click. */
 export function PlacesScreen() {
   const places = useResource("places", loadPlaces);
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, open } = useOpenForVisit("allPlaces");
   const fullList = useRef<HTMLDivElement>(null);
   const rows = useMemo(
     () => (places.status === "ready" ? places.data.map(placeRow) : []),
@@ -49,7 +49,7 @@ export function PlacesScreen() {
 
   function showAll() {
     // The list must be on the page before its first row can take the focus.
-    flushSync(() => setIsOpen(true));
+    flushSync(open);
     fullList.current?.querySelector("a")?.focus();
   }
 
