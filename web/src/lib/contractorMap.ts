@@ -11,12 +11,14 @@ import {
   formatPercent,
 } from "@ph-money-trail/pipeline/model/format";
 import {
+  type ContractorProjects,
   type ContractorRecord,
   type Link,
 } from "@ph-money-trail/pipeline/model/records";
 import {
   contractorAnswer,
   notInSum,
+  partnersSentence,
   projectsSentence,
   receivedSentence,
   yearsText,
@@ -43,7 +45,7 @@ export interface ContractorPart {
   question: string | null;
   /** What the amount is, for the note of an unknown. */
   label: string;
-  /** The amount, or `null` when DPWH lists no project under the name. */
+  /** The amount, or `null` when DPWH lists no project under the name alone. */
   amount: Known<number> | null;
   /** The counts behind the amount, from a fixed template. */
   note: string | null;
@@ -159,9 +161,20 @@ function awardsPart(source: Source): ContractorPart {
   };
 }
 
+/** Says how many of the projects DPWH marks as on-going. */
+function ongoingText({ count, ongoing }: ContractorProjects): string {
+  if (count === 1) {
+    return ongoing === 0
+      ? "DPWH does not mark it as on-going."
+      : "DPWH marks it as on-going.";
+  }
+  const marked = ongoing === 0 ? "none" : formatCount(ongoing);
+  return `DPWH marks ${marked} of them as on-going.`;
+}
+
 function projectsPart(source: Source): ContractorPart {
   const { contractor } = source;
-  const { name, projects } = contractor;
+  const { name, projects, jointProjects } = contractor;
   const part = {
     key: "projects",
     about: "DPWH",
@@ -187,7 +200,7 @@ function projectsPart(source: Source): ContractorPart {
   return {
     ...part,
     amount,
-    note: `${countOf(projects.count, "project")} under a name that matches it. DPWH marks ${formatCount(projects.ongoing)} of them as on-going.`,
+    note: `${countOf(projects.count, "project")} under a name that matches it. ${ongoingText(projects)}${partnersSentence(jointProjects)}`,
     link: projects.link,
     fact: projectsSentence(projects, name),
   };

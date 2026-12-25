@@ -28,6 +28,7 @@ function project(fields: Partial<ProjectRecord> = {}): ProjectRecord {
     fundSource: null,
     bidders: null,
     budgetLine: null,
+    partners: [],
     ...fields,
   };
 }

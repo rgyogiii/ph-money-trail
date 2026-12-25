@@ -179,6 +179,7 @@ const CONTRACTOR: ContractorRecord = {
   largest: [],
   possible: [],
   partners: [],
+  jointProjects: null,
   projects: {
     count: 1754,
     total: 1_200_000_000,
@@ -210,6 +211,7 @@ const PROJECT: ProjectRecord = {
   fundSource: null,
   bidders: null,
   budgetLine: null,
+  partners: [],
 };
 
 /** One year of an agency, with the amounts in billions of pesos. */

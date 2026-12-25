@@ -1,8 +1,12 @@
+import { WITHHELD_NAME } from "@ph-money-trail/pipeline/model/evidence";
 import {
   formatPesos,
   formatPesosExact,
 } from "@ph-money-trail/pipeline/model/format";
-import { type ProjectRecord } from "@ph-money-trail/pipeline/model/records";
+import {
+  type ProjectPartner,
+  type ProjectRecord,
+} from "@ph-money-trail/pipeline/model/records";
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { Detail, DetailList, NotStated, SourceNote } from "./facts";
@@ -14,27 +18,49 @@ function stated(value: ReactNode | null): ReactNode {
   return value ?? <NotStated by="DPWH" />;
 }
 
-/** The contractor of a project: a link when a contractor on PhilGEPS has the name, with the method of the match. */
-function ContractorDetail({ project }: { project: ProjectRecord }) {
-  const { contractorId, contractorName, contractorLink } = project;
-  if (contractorName == null) return <NotStated by="DPWH" />;
-  if (contractorId == null) {
+/** One name of the contractor field: a link when a contractor on PhilGEPS has it, with the method of the match. */
+function NamedContractor({ name, contractorId, link }: ProjectPartner) {
+  if (contractorId != null) {
     return (
-      <>
-        {contractorName}
-        <span className="block text-muted">
-          No contractor on PhilGEPS has this name, so the name has no page.
-        </span>
-      </>
+      <span className="block">
+        <TextLink href={hrefOf({ view: "contractor", id: contractorId })}>
+          {name}
+        </TextLink>
+        {link != null && <LinkNote link={link} />}
+      </span>
     );
   }
+  // The build looks up no page for a withheld name, so the page cannot say that there is none.
+  if (name === WITHHELD_NAME) return <span className="block">{name}</span>;
   return (
-    <>
-      <TextLink href={hrefOf({ view: "contractor", id: contractorId })}>
-        {contractorName}
-      </TextLink>
-      {contractorLink != null && <LinkNote link={contractorLink} />}
-    </>
+    <span className="block">
+      {name}
+      <span className="block text-muted">
+        No contractor on PhilGEPS has this name, so the name has no page.
+      </span>
+    </span>
+  );
+}
+
+/** The contractor of a project, or each partner of a joint venture. */
+function ContractorDetail({ project }: { project: ProjectRecord }) {
+  const { contractorId, contractorName, contractorLink, partners } = project;
+  if (contractorName == null) return <NotStated by="DPWH" />;
+  // A joint venture can also have a page of its own on PhilGEPS, under its whole name.
+  const hasWhole = partners.length === 0 || contractorId != null;
+  return (
+    <span className="block space-y-2">
+      {hasWhole && (
+        <NamedContractor
+          name={contractorName}
+          contractorId={contractorId}
+          link={contractorLink}
+        />
+      )}
+      {partners.map((partner, index) => (
+        <NamedContractor key={`${index}:${partner.name}`} {...partner} />
+      ))}
+    </span>
   );
 }
 

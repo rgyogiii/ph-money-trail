@@ -1,5 +1,7 @@
+import { readsLikePerson, WITHHELD_NAME } from "../clean/persons";
 import { contractorGroupKey } from "../match/normalize";
-import { type Link } from "../model/records";
+import { type Link, type ProjectRecord } from "../model/records";
+import { joinPartners, partnerNames } from "../projects/dpwh";
 
 /** A part of a name in round brackets, such as "(FORMERLY: ...)". */
 const BRACKETS = /\([^()]*\)/g;
@@ -32,4 +34,30 @@ export function linkProjectContractor(
       score: 0.9,
     },
   };
+}
+
+/**
+ * Fills in the partners of a joint venture, each with its own link to a PhilGEPS contractor.
+ * A partner whose name reads like a person's is withheld, also in the contractor name of the project.
+ */
+export function linkPartners(
+  project: ProjectRecord,
+  contractors: ReadonlyMap<string, string>,
+) {
+  const names = partnerNames(project.contractorName);
+  if (names.length === 0) return;
+  project.partners = names.map((name) => {
+    if (readsLikePerson(name)) {
+      return { name: WITHHELD_NAME, contractorId: null, link: null };
+    }
+    const found = linkProjectContractor(name, contractors);
+    return {
+      name,
+      contractorId: found?.id ?? null,
+      link: found?.link ?? null,
+    };
+  });
+  project.contractorName = joinPartners(
+    project.partners.map((partner) => partner.name),
+  );
 }

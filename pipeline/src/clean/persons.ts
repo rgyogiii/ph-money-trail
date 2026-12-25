@@ -1,9 +1,8 @@
 import { looseKey } from "../match/normalize";
+import { WITHHELD_NAME } from "../model/evidence";
 import { type Award } from "../model/records";
 
-/** What a page shows in place of a contractor name that reads like a person's name. */
-export const WITHHELD_NAME =
-  "Name withheld: it reads like the name of a person";
+export { WITHHELD_NAME };
 
 /**
  * Words that mark a name as a business or an organization.

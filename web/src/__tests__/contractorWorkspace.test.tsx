@@ -6,6 +6,7 @@ import {
 } from "@ph-money-trail/pipeline/model/files";
 import {
   type ContractorOffice,
+  type ContractorProjects,
   type ContractorRecord,
   type FlagRecord,
   type ProjectRecord,
@@ -101,6 +102,7 @@ const PROJECT: ProjectRecord = {
   fundSource: null,
   bidders: null,
   budgetLine: null,
+  partners: [],
 };
 
 const WATER: ContractorOffice = {
@@ -193,6 +195,7 @@ const FULL: ContractorRecord = {
   ],
   possible: [],
   partners: [],
+  jointProjects: null,
   projects: {
     count: 805,
     total: 12_000_000_000,
@@ -291,6 +294,12 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+/** Tells whether `later` stands after `earlier` in the document. */
+function isAfter(earlier: Element, later: Element): boolean {
+  const position = earlier.compareDocumentPosition(later);
+  return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
 
 function renderAt(hash: string) {
   window.location.hash = hash;
@@ -1059,5 +1068,212 @@ describe("Open a case on the contractor page", () => {
       AWARDS_FACT,
       "DPWH lists 805 projects with contract costs of ₱12 billion under a name that matches Luntian Builders.",
     ]);
+  });
+});
+
+describe("the DPWH projects with partners", () => {
+  const PARTNERS_TEXT =
+    "DPWH lists these projects under this name together with other names. Each contract cost is for the whole project, so these costs are not in the sum above.";
+  const OWN_TITLE = /^DPWH projects under a matching name/;
+  const PARTNERS_TITLE = /^DPWH projects with partners/;
+
+  function projectsOf(count: number, word: string): Array<ProjectRecord> {
+    return Array.from({ length: count }, (_, index) => ({
+      ...PROJECT,
+      id: `${word}-${index}`,
+      description: `${word} project ${index}`,
+    }));
+  }
+
+  function cutNote(shown: number): string {
+    return `The list shows the ${shown} projects with the largest contract costs.`;
+  }
+
+  function group(
+    count: number,
+    largest: Array<ProjectRecord>,
+  ): ContractorProjects {
+    return {
+      count,
+      total: 1_000_000_000,
+      ongoing: 0,
+      largest,
+      link: { method: "Same name after normalizing", score: 1 },
+    };
+  }
+
+  function sectionOf(name: RegExp): HTMLElement {
+    const section = screen
+      .getByRole("heading", { level: 2, name })
+      .closest("section");
+    if (section == null) throw new Error("the heading is in no section");
+    return section;
+  }
+
+  async function openProjects(record: ContractorRecord) {
+    await openPage(record);
+    fireEvent.click(screen.getByRole("tab", { name: /^Projects/ }));
+  }
+
+  it.each([
+    {
+      label: "both kinds",
+      record: { ...FULL, jointProjects: group(391, []) },
+      tab: "Projects (1,196)",
+    },
+    {
+      label: "only projects with partners",
+      record: { ...SMALL, jointProjects: group(91, []) },
+      tab: "Projects (91)",
+    },
+  ])("counts $label on the tab", async ({ record, tab }) => {
+    await openPage(record);
+
+    expect(screen.getByRole("tab", { name: tab })).toBeTruthy();
+  });
+
+  it("stands as a second section under the list of its own projects", async () => {
+    await openProjects({
+      ...FULL,
+      jointProjects: group(91, projectsOf(2, "Joint")),
+    });
+
+    const own = screen.getByRole("heading", { level: 2, name: OWN_TITLE });
+    const joint = screen.getByRole("heading", {
+      level: 2,
+      name: "DPWH projects with partners (91 projects)",
+    });
+    expect(isAfter(own, joint)).toBe(true);
+    const section = sectionOf(PARTNERS_TITLE);
+    expect(within(section).getByText(PARTNERS_TEXT)).toBeTruthy();
+    const link = within(section).getByRole("link", { name: "Joint project 1" });
+    expect(link.getAttribute("href")).toBe("#/project/Joint-1");
+    expect(link.closest("li")?.textContent).toContain("₱12.4 million");
+  });
+
+  it("is the only section for a contractor with no project of its own", async () => {
+    await openProjects({
+      ...SMALL,
+      jointProjects: group(1, projectsOf(1, "Joint")),
+    });
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "DPWH projects with partners (1 project)",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: OWN_TITLE })).toBeNull();
+  });
+
+  it("has no section for a contractor with no project with partners", async () => {
+    await openProjects(FULL);
+
+    expect(screen.queryByRole("heading", { name: PARTNERS_TITLE })).toBeNull();
+  });
+
+  it.each([
+    { count: 21, listed: 20, note: cutNote(20) },
+    { count: 20, listed: 20, note: null },
+  ])(
+    "says that it is cut when it lists $listed of $count",
+    async ({ count, listed, note }) => {
+      await openProjects({
+        ...SMALL,
+        jointProjects: group(count, projectsOf(listed, "Joint")),
+      });
+
+      const found = within(sectionOf(PARTNERS_TITLE)).queryByText(
+        /^The list shows the/,
+      );
+      expect(found?.textContent ?? null).toBe(note);
+    },
+  );
+
+  it.each([
+    {
+      label: "with partners only",
+      record: { ...SMALL, jointProjects: group(91, []) },
+      texts: ["With partners only", "91 projects"],
+    },
+    {
+      label: "of both kinds",
+      record: {
+        ...FULL,
+        projects: group(645, []),
+        jointProjects: group(391, []),
+      },
+      texts: ["₱1 billion", "645 projects, 391 more with partners"],
+    },
+  ])("is told on the map $label", async ({ record, texts }) => {
+    await openPage(record);
+
+    for (const text of texts) {
+      expect(mapPart("projects").textContent).toContain(text);
+    }
+  });
+});
+
+describe("the list of a contractor's own DPWH projects", () => {
+  it.each([
+    { count: 21, listed: 20, note: true },
+    { count: 805, listed: 3, note: true },
+    { count: 20, listed: 20, note: false },
+  ])(
+    "says that it is cut, or not, when it lists $listed of $count",
+    async ({ count, listed, note }) => {
+      const largest = Array.from({ length: listed }, (_, index) => ({
+        ...PROJECT,
+        id: `own-${index}`,
+        description: `Own project ${index}`,
+      }));
+      await openPage({
+        ...SMALL,
+        projects: {
+          count,
+          total: 1_000_000_000,
+          ongoing: 0,
+          largest,
+          link: { method: "Same name after normalizing", score: 1 },
+        },
+      });
+      fireEvent.click(screen.getByRole("tab", { name: /^Projects/ }));
+
+      const found = screen.queryByText(
+        `The list shows the ${listed} projects with the largest contract costs.`,
+      );
+      if (note) {
+        const last = screen.getByRole("link", {
+          name: `Own project ${listed - 1}`,
+        });
+        expect(found).not.toBeNull();
+        expect(isAfter(last, found ?? last)).toBe(true);
+      } else {
+        expect(screen.queryByText(/^The list shows the/)).toBeNull();
+      }
+    },
+  );
+});
+
+describe("Show all patterns on the contractor page", () => {
+  it("puts the focus on the first control of the first new pattern", async () => {
+    await openPage({
+      ...FULL,
+      flags: ["flag-1", "flag-2", "flag-3", "flag-4", "flag-5"].map((id) =>
+        flag(id, WATER),
+      ),
+      flagCount: 5,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /^Patterns/ }));
+    const all = screen.getByRole("button", { name: "Show all 5 patterns" });
+    act(() => all.focus());
+
+    fireEvent.click(all);
+
+    const cards = screen.getAllByTestId("pattern");
+    expect(cards).toHaveLength(5);
+    const first = cards[3]?.querySelector("a, button, summary");
+    expect(first).toBeTruthy();
+    expect(document.activeElement).toBe(first);
   });
 });

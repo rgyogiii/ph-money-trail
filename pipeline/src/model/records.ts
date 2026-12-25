@@ -300,11 +300,19 @@ export interface ProjectBudgetLine {
   link: Link;
 }
 
+/** One partner of a joint venture that DPWH names as the contractor of a project. */
+export interface ProjectPartner {
+  /** The partner's name as DPWH prints it, or the words that withhold a person's name. */
+  name: string;
+  /** The partner's page, when the name matches a PhilGEPS contractor. */
+  contractorId: string | null;
+  link: Link | null;
+}
+
 /** One DPWH project, as the project data states it. */
 export interface ProjectRecord {
   /** The contract id of DPWH. */
   id: string;
-  /** What the project is. */
   description: string;
   /** The kind of work, for example "Roads". */
   category: string | null;
@@ -318,11 +326,11 @@ export interface ProjectRecord {
   contractorName: string | null;
   /** The contractor's page, when the name matches a PhilGEPS contractor. */
   contractorId: string | null;
-  /** How the build matched the contractor. */
   contractorLink: Link | null;
+  /** The partners of a joint venture, in the order of the name. A project with one contractor has none. */
+  partners: Array<ProjectPartner>;
   /** The implementing office, for example "Pangasinan 2nd DEO". */
   office: string | null;
-  /** The region. */
   region: string | null;
   /** The start date as `YYYY-MM-DD`. */
   startDate: string | null;
@@ -344,7 +352,6 @@ export interface ProjectRecord {
 
 /** A contractor's DPWH projects. */
 export interface ContractorProjects {
-  /** The count of projects. */
   count: number;
   /** The sum of the contract costs in pesos. */
   total: number;
@@ -382,8 +389,10 @@ export interface ContractorRecord {
   possible: Array<PossibleMatch>;
   /** The partners that PhilGEPS names in a joint venture with the contractor, most frequent first, at most 30. */
   partners: Array<{ id: string | null; name: string; count: number }>;
-  /** The contractor's DPWH projects. */
+  /** The DPWH projects under the contractor's name alone. */
   projects: ContractorProjects | null;
+  /** The DPWH projects that name the contractor with partners. Each cost is of the whole project, not of its part. */
+  jointProjects: ContractorProjects | null;
   /** The patterns found for this contractor, newest first, at most 50. */
   flags: Array<FlagRecord>;
   /** The count of all patterns found for this contractor. */

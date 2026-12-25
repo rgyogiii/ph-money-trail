@@ -20,7 +20,7 @@ import {
   type OfficeYear,
   type ProjectRecord,
 } from "@ph-money-trail/pipeline/model/records";
-import { awardsNote, countOf } from "./words";
+import { awardsNote, countOf, ended } from "./words";
 
 function yearOf(office: OfficeRecord, year: number): OfficeYear | null {
   for (let i = 0, len = office.years.length; i < len; i++) {
@@ -108,11 +108,6 @@ export function officeAnswer(
   return [first, `It ${posted}`];
 }
 
-/** Ends a sentence. Many names end with a period, for example "INC.", and the sentence needs only one. */
-function ended(text: string): string {
-  return text.endsWith(".") ? text : `${text}.`;
-}
-
 /** States what DPWH lists for a contractor. `owner` is its name, or "it" after a sentence that names it. */
 export function projectsSentence(
   projects: ContractorProjects,
@@ -186,11 +181,24 @@ export function contractorAnswer(
     lastYear,
   );
 
-  const projects = contractor.projects;
-  if (projects == null) {
-    return [first, "The DPWH project data lists no project under this name."];
+  const { projects, jointProjects } = contractor;
+  if (projects != null) {
+    return [
+      first,
+      projectsSentence(projects, "it") + partnersSentence(jointProjects),
+    ];
   }
-  return [first, projectsSentence(projects, "it")];
+  let none = "The DPWH project data lists no project under this name.";
+  if (jointProjects != null) {
+    none = `The DPWH project data lists no project under this name alone, and ${countOf(jointProjects.count, "project")} with partners.`;
+  }
+  return [first, none];
+}
+
+/** Counts the projects with partners, to follow a sentence about a contractor's own projects. It is empty for none. */
+export function partnersSentence(joint: ContractorProjects | null): string {
+  if (joint == null) return "";
+  return ` It has ${countOf(joint.count, "more project")} with partners.`;
 }
 
 /** Answers "What do the records say about this project?" in two sentences: cost and contractor, then status. */
@@ -199,11 +207,15 @@ export function projectAnswer(project: ProjectRecord): [string, string] {
   let first =
     "The contract cost and the contractor of this DPWH project are unknown.";
   if (budget != null && contractorName != null) {
-    first = `This DPWH project has a contract cost of ${formatPesos(budget)}, and its contractor is ${contractorName}.`;
+    first = ended(
+      `This DPWH project has a contract cost of ${formatPesos(budget)}, and its contractor is ${contractorName}`,
+    );
   } else if (budget != null) {
     first = `This DPWH project has a contract cost of ${formatPesos(budget)}, and DPWH names no contractor for it.`;
   } else if (contractorName != null) {
-    first = `The contract cost of this DPWH project is unknown, and its contractor is ${contractorName}.`;
+    first = ended(
+      `The contract cost of this DPWH project is unknown, and its contractor is ${contractorName}`,
+    );
   }
 
   let second = "DPWH states no status and no progress for it.";
@@ -300,12 +312,21 @@ export function graphAnswer(
   shown: number,
   year: number | null,
 ): string {
-  if (shown === 0) return `The records link ${name} to no other record.`;
   if (kind === "contractor") {
-    return `The graph shows the ${countOf(shown, "office")} that gave ${name} the largest sums.`;
+    if (shown === 0) return `The records link ${name} to no other record.`;
+    const gave = shown === 1 ? "awards" : "the largest sums";
+    return `The graph shows the ${countOf(shown, "office")} that gave ${name} ${gave}.`;
   }
+  if (shown === 0) {
+    if (year == null) return `The records link ${name} to no other record.`;
+    // The graph covers one year, so another year can still have contractors.
+    return `The records link ${name} to no contractor in ${year}.`;
+  }
+  const received = shown === 1 ? "awards" : "the largest sums";
   const when = year == null ? "" : ` in ${year}`;
-  return `The graph shows the ${countOf(shown, "contractor")} that received the largest sums from ${name}${when}.`;
+  return ended(
+    `The graph shows the ${countOf(shown, "contractor")} that received ${received} from ${name}${when}`,
+  );
 }
 
 /** Says how many case files the device holds, in one sentence. */

@@ -14,7 +14,7 @@ export interface DpwhRow {
   budget: number | null;
   /** The progress in percent. */
   progress: number | null;
-  /** The contractor's name, with the contractor's DPWH number in brackets at the end. */
+  /** The contractor's name, with its DPWH number in brackets at the end. " / " stands between two partners. */
   contractor: string | null;
   /** The implementing office, for example "Pangasinan 2nd DEO". DPWH puts it in the province column. */
   province: string | null;
@@ -36,8 +36,11 @@ export interface DpwhRow {
   bidders: number | null;
 }
 
-/** A trailing number in brackets, which DPWH adds to a contractor's name. */
-const TRAILING_NUMBER = /\s*\(\d+\)$/;
+/** The number in brackets that DPWH adds to a contractor's name: "(123)", "([REVOKED] 123)" or "(OECO_123)". */
+const TRAILING_NUMBER = /\s*\((?:\[REVOKED\] |OECO_)?\d+\)$/;
+
+/** What stands between the partners of a joint venture. A slash without spaces is part of a name: "A/B TRADING". */
+const BETWEEN_PARTNERS = " / ";
 
 /** A year of four digits. */
 const YEAR = /^\d{4}$/;
@@ -51,14 +54,33 @@ function textOrNull(text: string | null): string | null {
 }
 
 /**
- * Removes the DPWH number from the end of a contractor's name.
+ * Removes the DPWH number from the name of a contractor, and from each partner of a joint venture.
  * @example
  * dpwhContractorName("LUNTIAN BUILDERS (12345)") // → "LUNTIAN BUILDERS"
  */
 export function dpwhContractorName(contractor: string | null): string | null {
-  const trimmed = textOrNull(contractor);
-  if (trimmed == null) return null;
-  return textOrNull(trimmed.replace(TRAILING_NUMBER, ""));
+  if (contractor == null) return null;
+  const names: Array<string> = [];
+  for (const part of contractor.split(BETWEEN_PARTNERS)) {
+    const name = textOrNull(part.trim().replace(TRAILING_NUMBER, ""));
+    if (name != null) names.push(name);
+  }
+  return textOrNull(joinPartners(names));
+}
+
+/** Writes the names of partners as one contractor name, as DPWH does. */
+export function joinPartners(names: ReadonlyArray<string>): string {
+  return names.join(BETWEEN_PARTNERS);
+}
+
+/**
+ * Splits the name of a joint venture into its partners. A name of one contractor gives an empty list.
+ * @example
+ * partnerNames("LUNTIAN BUILDERS / MABINI TRADING") // → ["LUNTIAN BUILDERS", "MABINI TRADING"]
+ */
+export function partnerNames(contractorName: string | null): Array<string> {
+  const names = contractorName?.split(BETWEEN_PARTNERS) ?? [];
+  return names.length > 1 ? names : [];
 }
 
 /** Maps one DPWH contract to a project record. A blank, a zero cost and a zero count of bidders become unknowns. */
@@ -80,6 +102,8 @@ export function dpwhProject(row: DpwhRow): ProjectRecord {
     contractorName: dpwhContractorName(row.contractor),
     contractorId: null,
     contractorLink: null,
+    // The build fills it once it knows the contractors.
+    partners: [],
     office: textOrNull(row.province),
     region: textOrNull(row.region),
     startDate: row.startDate,
