@@ -28,7 +28,7 @@ function answer(data: unknown, status = 200): Response {
  * Replaces `fetch`: `meta.json` always loads, and each request of another file gets the next answer of the list.
  * It returns the addresses of those other requests.
  */
-function serve(...answers: Array<Response>): Array<string> {
+function serve(...answers: Array<Response | Error>): Array<string> {
   const asked: Array<string> = [];
   const queue = [...answers];
   vi.stubGlobal(
@@ -39,6 +39,8 @@ function serve(...answers: Array<Response>): Array<string> {
       asked.push(url);
       const next = queue.shift();
       if (next == null) throw new Error(`no answer for ${url}`);
+      // An error in the list is a request with no answer, as `fetch` rejects with no connection.
+      if (next instanceof Error) throw next;
       return next;
     }),
   );
@@ -132,4 +134,32 @@ describe("a server error", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error).toHaveProperty("message", NO_DATA);
   });
+});
+
+/** An answer that stops in the middle of its JSON. */
+function cutAnswer(): Response {
+  return new Response('{"o-0000000001":', {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("a request that gives no data", () => {
+  it.each<{ label: string; failed: () => Response | Error }>([
+    { label: "has no connection", failed: () => new TypeError("Failed") },
+    { label: "has a cut body", failed: cutAnswer },
+  ])(
+    "rejects with the words for no data when it $label, and asks again",
+    async ({ failed }) => {
+      const asked = serve(failed(), answer(BUNDLE));
+      const { loadOffice } = await loader();
+
+      const error = await failureOf(loadOffice(OFFICE_ID));
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).toHaveProperty("message", NO_DATA);
+      await expect(loadOffice(OFFICE_ID)).resolves.toEqual(OFFICE);
+      expect(asked).toHaveLength(2);
+    },
+  );
 });
