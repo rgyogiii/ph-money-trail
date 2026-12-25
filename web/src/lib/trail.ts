@@ -75,10 +75,11 @@ interface StepValue {
 
 /** The reason an office has no amount from the budget or from the audit report. */
 function missingReason(
-  office: OfficeRecord,
-  year: number,
+  { office, year, entry }: Trail,
   step: "assigned" | "other",
 ): UnknownReason {
+  // The report has the office's row, and the cell of this amount is empty.
+  if (entry?.audit != null) return "auditCell";
   if (office.agency == null) {
     const local = office.kind === "local-government";
     if (local || office.kind === "barangay") return "budgetNotNational";
@@ -89,6 +90,17 @@ function missingReason(
   const outside = year < BUDGET_YEARS.first || year > BUDGET_YEARS.last;
   if (step === "assigned" && outside) return "budgetYear";
   return "auditAmounts";
+}
+
+/** The budget agency of the central office of DPWH. */
+const PUBLIC_WORKS_AGENCY = "18-001";
+
+/** The reason an office has no DPWH project in a year. */
+function missingProjects(office: OfficeRecord): UnknownReason {
+  if (office.hasProjects) return "projectsYear";
+  const isDpwhOffice =
+    office.id.startsWith("o-") && office.agency?.id === PUBLIC_WORKS_AGENCY;
+  return isDpwhOffice ? "projectsByOffice" : "projects";
 }
 
 function auditLocator(audit: AuditAmounts): string {
@@ -199,8 +211,7 @@ function assigned(trail: Trail): StepValue {
     const amount = derived(trail, "assigned", budgetLaw, "gaa", method);
     return { amount, note: null };
   }
-  const reason = missingReason(trail.office, trail.year, "assigned");
-  return missing(trail, "assigned", reason);
+  return missing(trail, "assigned", missingReason(trail, "assigned"));
 }
 
 function released(trail: Trail): StepValue {
@@ -209,15 +220,13 @@ function released(trail: Trail): StepValue {
     const amount = fromAudit(trail, "released", audit, audit.released);
     return { amount, note: null };
   }
-  const reason = missingReason(trail.office, trail.year, "other");
-  return missing(trail, "released", reason);
+  return missing(trail, "released", missingReason(trail, "other"));
 }
 
 function spent(trail: Trail): StepValue {
   const audit = trail.entry?.audit ?? null;
   if (audit?.paid == null) {
-    const reason = missingReason(trail.office, trail.year, "other");
-    return missing(trail, "spent", reason);
+    return missing(trail, "spent", missingReason(trail, "other"));
   }
   let note: string | null = null;
   if (audit.committed != null) {
@@ -261,8 +270,7 @@ function built(trail: Trail): StepValue {
     const amount = derived(trail, "built", projects.total, "dpwh", method);
     return { amount, note };
   }
-  const reason = office.hasProjects ? "projectsYear" : "projects";
-  return missing(trail, "built", reason);
+  return missing(trail, "built", missingProjects(office));
 }
 
 /**

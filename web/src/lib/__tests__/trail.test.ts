@@ -112,6 +112,22 @@ function awards(changes: Partial<AwardSummary> = {}): AwardSummary {
 
 const LOCATOR = 'Page 424 of the report, row "Dept. of Example Affairs"';
 
+const AUDIT_CELL = {
+  reason:
+    "The audit commission's annual financial report has a row for this office, but the row does not state this amount.",
+  whereToGet:
+    "Read the office's page on COMPASS, the budget department's site.",
+};
+
+const PROJECTS_BY_OFFICE = {
+  reason:
+    "DPWH lists projects under its own names for its offices, and the build does not match those names to this office.",
+  whereToGet: "Open the list of DPWH offices and find this office there.",
+};
+
+/** The agency of DPWH, whose offices DPWH names in its own way. */
+const DPWH_AGENCY = { ...AGENCY, id: "18-001" };
+
 function stepOf(record: OfficeRecord, id: TrailStepId, year = 2024): TrailStep {
   const steps: Array<TrailStep> = trailOf(record, year, RETRIEVED);
   const found = steps.find((step: TrailStep) => step.id === id);
@@ -482,7 +498,7 @@ describe("trailOf", () => {
       ])("gives the reason $key for $label", ({ changes, year, key }) => {
         const record = office({
           ...changes,
-          years: [officeYear({ year, budgetLaw: 5, audit: audit() })],
+          years: [officeYear({ year, budgetLaw: 5 })],
         });
         const step = stepOf(record, id, year);
         expect(step.amount).toEqual(
@@ -490,6 +506,83 @@ describe("trailOf", () => {
         );
         expect(step.note).toBeNull();
       });
+
+      it.each<{
+        label: string;
+        changes: Partial<OfficeRecord>;
+        year: number;
+      }>([
+        { label: "an agency", changes: {}, year: 2024 },
+        {
+          label: "a barangay with no agency",
+          changes: { agency: null, kind: "barangay" },
+          year: 2024,
+        },
+        {
+          label: "another office with no agency",
+          changes: { agency: null },
+          year: 2024,
+        },
+        {
+          label: "an office that belongs to an agency",
+          changes: { id: "o-0000000001" },
+          year: 2024,
+        },
+        {
+          label: "an agency in a year outside the budget data",
+          changes: {},
+          year: 2019,
+        },
+      ])(
+        "says that the audit row does not state the amount for $label",
+        ({ changes, year }) => {
+          const record = office({
+            ...changes,
+            years: [officeYear({ year, budgetLaw: 5, audit: audit() })],
+          });
+          const step = stepOf(record, id, year);
+          expect(step.amount).toEqual({
+            subject: `office:${record.id}:${year}`,
+            field: id,
+            ...AUDIT_CELL,
+          });
+          expect(step.note).toBeNull();
+        },
+      );
+    });
+  });
+
+  describe("an amount that the audit row does not state", () => {
+    it.each<{ label: string; changes: Partial<OfficeRecord> }>([
+      { label: "an agency", changes: {} },
+      { label: "an office with no agency", changes: { agency: null } },
+      {
+        label: "an office that belongs to an agency",
+        changes: { id: "o-0000000001" },
+      },
+    ])(
+      "is the reason for Assigned of $label with no budget law",
+      ({ changes }) => {
+        const record = office({
+          ...changes,
+          years: [officeYear({ audit: audit({ released: 4, paid: 3 }) })],
+        });
+
+        expect(stepOf(record, "assigned").amount).toEqual({
+          subject: `office:${record.id}:2024`,
+          field: "assigned",
+          ...AUDIT_CELL,
+        });
+      },
+    );
+
+    it("is the reason for Released when the row states the paid amount", () => {
+      const record = office({
+        years: [officeYear({ audit: audit({ assigned: 5, paid: 3 }) })],
+      });
+
+      expect(stepOf(record, "released").amount).toMatchObject(AUDIT_CELL);
+      expect(stepOf(record, "spent").amount).toMatchObject({ value: 3 });
     });
   });
 
@@ -702,5 +795,53 @@ describe("trailOf", () => {
         );
       },
     );
+
+    it("says that DPWH names its own offices in another way", () => {
+      const record = office({ id: "o-0000000001", agency: DPWH_AGENCY });
+
+      expect(stepOf(record, "built").amount).toEqual({
+        subject: "office:o-0000000001:2024",
+        field: "built",
+        ...PROJECTS_BY_OFFICE,
+      });
+    });
+
+    it.each<{
+      label: string;
+      changes: Partial<OfficeRecord>;
+      key: UnknownReason;
+    }>([
+      {
+        label: "the agency of DPWH itself",
+        changes: { id: "a-18-001", agency: DPWH_AGENCY },
+        key: "projects",
+      },
+      {
+        label: "an office of another agency",
+        changes: { id: "o-0000000001" },
+        key: "projects",
+      },
+      {
+        label: "an office with no agency",
+        changes: { id: "o-0000000001", agency: null },
+        key: "projects",
+      },
+      {
+        label: "an office of DPWH with projects of other years",
+        changes: {
+          id: "o-0000000001",
+          agency: DPWH_AGENCY,
+          hasProjects: true,
+          projectYears: [{ year: 2023, count: 2, total: 100 }],
+        },
+        key: "projectsYear",
+      },
+    ])("keeps the reason $key for $label", ({ changes, key }) => {
+      const record = office(changes);
+
+      expect(stepOf(record, "built").amount).toEqual(
+        missing("built", key, `office:${record.id}:2024`),
+      );
+    });
   });
 });

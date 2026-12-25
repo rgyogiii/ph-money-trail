@@ -96,6 +96,11 @@ export const UNKNOWN_REASONS = {
       "This office publishes no project progress data that the build reads.",
     whereToGet: "Ask the office for its project monitoring report.",
   },
+  projectsByOffice: {
+    reason:
+      "DPWH lists projects under its own names for its offices, and the build does not match those names to this office.",
+    whereToGet: "Open the list of DPWH offices and find this office there.",
+  },
   projectCosts: {
     reason: "DPWH lists no contract cost for these projects.",
     whereToGet: "Open the projects on the DPWH transparency portal.",
@@ -144,6 +149,12 @@ export const UNKNOWN_REASONS = {
   auditAmounts: {
     reason:
       "The audit commission's annual financial report has no row that matches this office for this year.",
+    whereToGet:
+      "Read the office's page on COMPASS, the budget department's site.",
+  },
+  auditCell: {
+    reason:
+      "The audit commission's annual financial report has a row for this office, but the row does not state this amount.",
     whereToGet:
       "Read the office's page on COMPASS, the budget department's site.",
   },
