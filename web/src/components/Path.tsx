@@ -8,7 +8,6 @@ import { useResource } from "../hooks";
 import { linksToOffice, type PathLink } from "../lib/budgetPath";
 import { hrefOf, type RouteOrigin } from "../lib/route";
 import { defaultYear } from "../lib/trail";
-import { TextLink } from "./ui";
 
 /** The way from the whole budget down to a page. Each step above the page is a link back up. */
 export function Path({
@@ -30,7 +29,10 @@ export function Path({
                 ›
               </span>
             )}
-            <TextLink href={link.href}>{link.name}</TextLink>
+            {/* The signs between the steps already show that each one is a link, so these have no icon. */}
+            <a href={link.href} className="font-medium text-accent underline">
+              {link.name}
+            </a>
           </li>
         ))}
         {/* Every page with a path shows its own name right below it, so the eye needs no second copy. */}

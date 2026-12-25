@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { NameLink } from "./links";
 import { AnswerText, Question } from "./Question";
 
 // Each kind has a border, so a button is as high as a dropdown beside it.
@@ -47,7 +48,7 @@ export function SelectButton({
       {...props}
       aria-pressed={selected}
       // A column keeps the content at the top when a taller neighbour stretches the button.
-      className={`flex h-full w-full flex-col rounded-xl border p-3 text-left hover:bg-panel ${look}`}
+      className={`flex h-full w-full flex-col rounded-2xl border p-3 text-left hover:bg-panel ${look}`}
     />
   );
 }
@@ -60,38 +61,6 @@ export function ButtonLink({
 }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: ButtonVariant }) {
   return (
     <a {...props} className={`${BUTTON_BASE} ${BUTTON_STYLES[variant]}`}>
-      {children}
-    </a>
-  );
-}
-
-/** A link inside text. */
-export function TextLink({
-  children,
-  ...props
-}: AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return (
-    <a {...props} className="font-medium text-accent underline">
-      {children}
-    </a>
-  );
-}
-
-/** A link to a page outside the application. It opens in a new tab and passes no referrer. */
-export function OutLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="font-medium text-accent underline"
-    >
       {children}
     </a>
   );
@@ -115,7 +84,7 @@ export function Answer({
 }) {
   return (
     // The page is wide, and a line of text is easier to read when it is short.
-    <header className="max-w-3xl space-y-3 text-lg">
+    <header className="max-w-3xl space-y-3">
       <Question about={about} question={question} />
       <AnswerText sentences={sentences} />
     </header>
@@ -181,7 +150,7 @@ export function ErrorNote({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="rounded-xl border border-stop bg-stop-tint p-3 text-sm text-ink"
+      className="rounded-2xl border border-stop bg-stop-tint p-3 text-sm text-ink"
     >
       {message}
     </p>
@@ -216,19 +185,20 @@ export function RecordList({
   ref?: Ref<HTMLUListElement>;
 }) {
   if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
-  const box = inCard ? "border-y border-line" : "card px-4 py-1";
+  // Inside a card the rows reach into its padding, so their words line up with the words around the list.
+  const box = inCard ? "-mx-3" : "card p-2";
   return (
-    <ul ref={ref} className={`divide-y divide-line ${box}`}>
+    <ul ref={ref} className={box}>
       {rows.map((row) => (
         <li
           key={row.key}
-          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm"
+          className={`relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-xl px-3 py-2 text-sm ${row.href == null ? "" : "focus-within:bg-panel hover:bg-panel"}`}
         >
           <div className="min-w-0 wrap-anywhere">
             {row.href == null ? (
               <span className="font-medium">{row.name}</span>
             ) : (
-              <TextLink href={row.href}>{row.name}</TextLink>
+              <NameLink href={row.href}>{row.name}</NameLink>
             )}
             {row.note != null && <p className="text-muted">{row.note}</p>}
           </div>

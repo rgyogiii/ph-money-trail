@@ -10,8 +10,9 @@ import {
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
 import { Detail, DetailList, NotStated, SourceNote } from "./facts";
+import { TextLink } from "./links";
 import { LinkNote } from "./record";
-import { Section, TextLink } from "./ui";
+import { Section } from "./ui";
 
 /** A value of the project data, or the words for a value that DPWH leaves empty. */
 function stated(value: ReactNode | null): ReactNode {

@@ -10,8 +10,9 @@ import { useShowMore } from "../hooks";
 import { caseFromFlag } from "../lib/caseBuilders";
 import { countOf } from "../lib/words";
 import { reportUrl } from "../site";
+import { OutLink } from "./links";
 import { PatternCard } from "./PatternCard";
-import { Button, OutLink, Section } from "./ui";
+import { Button, Section } from "./ui";
 
 /** How many patterns a page shows before "Show all". */
 const FIRST_PATTERNS = 3;

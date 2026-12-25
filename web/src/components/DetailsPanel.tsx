@@ -16,8 +16,9 @@ import { contractorAnswer } from "../lib/sentences";
 import { type TrailStep } from "../lib/trail";
 import { countOf } from "../lib/words";
 import { KnownAmount, SourceNote } from "./facts";
+import { TextLink } from "./links";
 import { PinToCase } from "./PinToCase";
-import { ButtonLink, ErrorNote, Loading, RecordList, TextLink } from "./ui";
+import { ButtonLink, ErrorNote, Loading, RecordList } from "./ui";
 
 /** How many offices the panel lists for a contractor. The contractor's page has the rest. */
 const OFFICES_SHOWN = 5;

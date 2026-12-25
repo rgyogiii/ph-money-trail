@@ -1,5 +1,40 @@
-import { describe, expect, it } from "vitest";
-import { awardsNote, countOf } from "../words";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { awardsNote, countOf, formatDay } from "../words";
+
+describe("formatDay", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    { iso: "2026-12-24", expected: "December 24, 2026" },
+    { iso: "2026-01-05", expected: "January 5, 2026" },
+  ])("writes $iso as $expected", ({ iso, expected }) => {
+    expect(formatDay(iso)).toBe(expected);
+  });
+
+  // A stored case file can hold any text in place of a day.
+  it.each(["", "not a day"])(
+    "returns %j, which is no day, unchanged",
+    (text) => {
+      expect(formatDay(text)).toBe(text);
+    },
+  );
+
+  // The zones farthest ahead of and behind UTC, where a day read as an instant moves to its neighbour.
+  it.each(["Pacific/Kiritimati", "Pacific/Pago_Pago"])(
+    "writes the same day when the computer is in %s",
+    async (zone) => {
+      vi.stubEnv("TZ", zone);
+      // A formatter that the module builds once keeps the zone of its load, so the module loads again.
+      vi.resetModules();
+      const words = await import("../words");
+
+      expect(words.formatDay("2026-12-24")).toBe("December 24, 2026");
+      expect(words.formatDay("2026-01-05")).toBe("January 5, 2026");
+    },
+  );
+});
 
 describe("awardsNote", () => {
   it.each([

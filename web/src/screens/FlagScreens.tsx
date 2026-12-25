@@ -8,16 +8,10 @@ import {
 import { PATTERN_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { useMemo, useState } from "react";
 import { caseContext, openCase, retrievedOf } from "../caseActions";
+import { NameLink } from "../components/links";
 import { PatternCard } from "../components/PatternCard";
 import { Picker } from "../components/Picker";
-import {
-  Answer,
-  Button,
-  ErrorNote,
-  Loading,
-  Tag,
-  TextLink,
-} from "../components/ui";
+import { Answer, Button, ErrorNote, Loading, Tag } from "../components/ui";
 import { loadFlagIndex, loadFlags } from "../data/load";
 import { useResource, useShowMore } from "../hooks";
 import { caseFromFlag } from "../lib/caseBuilders";
@@ -62,17 +56,22 @@ function RuleList() {
       <ul className="grid gap-4 lg:grid-cols-2">
         {FLAG_RULE_IDS.map((id) => {
           const rule = FLAG_RULES[id];
+          let look = "card space-y-2 p-4";
+          let title = <span className="font-medium">{rule.title}</span>;
+          if (rule.enabled) {
+            look =
+              "card relative space-y-2 p-4 focus-within:bg-panel hover:bg-panel";
+            title = (
+              <NameLink href={hrefOf({ view: "flags", rule: id })}>
+                {rule.title}
+              </NameLink>
+            );
+          }
           return (
-            <li key={id} className="card space-y-2 p-4">
+            <li key={id} className={look}>
               <p className="flex flex-wrap items-center gap-2">
                 <Tag tone="review">Pattern</Tag>
-                {rule.enabled ? (
-                  <TextLink href={hrefOf({ view: "flags", rule: id })}>
-                    {rule.title}
-                  </TextLink>
-                ) : (
-                  <span className="font-medium">{rule.title}</span>
-                )}
+                {title}
               </p>
               <p className="text-sm">{rule.definition}</p>
               <p className="text-sm font-medium">

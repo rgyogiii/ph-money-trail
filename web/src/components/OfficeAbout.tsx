@@ -11,8 +11,9 @@ import {
 import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { Detail, DetailList } from "./facts";
+import { TextLink } from "./links";
 import { LinkNote } from "./record";
-import { RecordList, Section, Tag, TextLink } from "./ui";
+import { RecordList, Section, Tag } from "./ui";
 
 /** How many member offices an agency page lists. */
 const MEMBERS_SHOWN = 20;

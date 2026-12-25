@@ -12,8 +12,9 @@ import { MAX_LINKS } from "../lib/linkMap";
 import { hrefOf } from "../lib/route";
 import { ContractorDetails } from "./DetailsPanel";
 import { LinkMap } from "./LinkMap";
+import { TextLink } from "./links";
 import { PartDetails } from "./PartDetails";
-import { ButtonLink, TextLink } from "./ui";
+import { ButtonLink } from "./ui";
 import { Workspace } from "./Workspace";
 
 /** The graph of an office: the contractors with the largest sums of one year. */

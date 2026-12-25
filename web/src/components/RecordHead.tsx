@@ -1,16 +1,25 @@
 import { type ReactNode } from "react";
 import { type KeyFigure } from "../lib/keyFigures";
+import { TextButton, TextLink } from "./links";
 import { AnswerText, Question } from "./Question";
-import { TextLink } from "./ui";
+import { showTab } from "./Tabs";
+
+function FigureLink({ link }: { link: NonNullable<KeyFigure["link"]> }) {
+  if ("href" in link) return <TextLink href={link.href}>{link.title}</TextLink>;
+  return (
+    <TextButton onClick={() => showTab(link.tab)}>{link.title}</TextButton>
+  );
+}
 
 function Figure({ figure }: { figure: KeyFigure }) {
-  const { label, value, note, href } = figure;
+  const { label, value, note, link } = figure;
   return (
     // On a phone the figures stand in pairs, and the last one of an odd count takes the whole row.
     <li className="card min-w-0 p-3 last:odd:col-span-2 sm:p-4 sm:last:odd:col-span-1">
-      <p className="text-sm font-medium text-muted">
-        {href == null ? label : <TextLink href={href}>{label}</TextLink>}
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+        <p className="font-medium text-muted">{label}</p>
+        {link != null && <FigureLink link={link} />}
+      </div>
       <p className="text-xl font-semibold sm:text-2xl lg:text-3xl">{value}</p>
       {note != null && (
         <p className="text-sm text-muted wrap-anywhere">{note}</p>

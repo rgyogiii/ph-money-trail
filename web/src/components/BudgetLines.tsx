@@ -9,7 +9,8 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { countOf } from "../lib/words";
 import { SourceNote } from "./facts";
-import { Button, OutLink, RecordList } from "./ui";
+import { OutLink } from "./links";
+import { Button, RecordList } from "./ui";
 
 /** The words of a button while the page waits for an answer. */
 const ASKING = "Asking the Budget API…";

@@ -14,8 +14,8 @@ import { type Link } from "@ph-money-trail/pipeline/model/records";
 import { SOURCES } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
 import { hrefOf } from "../lib/route";
-import { ended } from "../lib/words";
-import { OutLink, TextLink } from "./ui";
+import { ended, formatDay } from "../lib/words";
+import { OutLink, TextLink } from "./links";
 
 /** Where a fact comes from: one click opens the source, the day of retrieval, the place in the source and the method. */
 export function SourceNote({
@@ -42,12 +42,12 @@ export function SourceNote({
   return (
     <details className="text-sm" open={open}>
       <summary className="font-medium text-accent underline">Source</summary>
-      <div className="mt-2 space-y-1 rounded-xl bg-panel p-3 text-muted">
+      <div className="mt-2 space-y-1 rounded-2xl bg-panel p-3 text-muted">
         <p>
           <span className="font-medium text-ink">{info.name}.</span>{" "}
           {info.origin}. Published by {info.publisher}.
         </p>
-        {date !== "" && <p>Retrieved on {date}.</p>}
+        {date !== "" && <p>Retrieved on {formatDay(date)}.</p>}
         {/* A place that is a definition is a sentence with its own period. */}
         {locator != null && <p>{ended(locator)}</p>}
         {method != null && <p>How it was computed: {method}.</p>}

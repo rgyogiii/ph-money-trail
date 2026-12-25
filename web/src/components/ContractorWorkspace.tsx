@@ -10,8 +10,9 @@ import { hrefOf } from "../lib/route";
 import { countOf } from "../lib/words";
 import { ContractorMap } from "./ContractorMap";
 import { ContractorTabs } from "./ContractorTabs";
+import { TextLink } from "./links";
 import { PartDetails } from "./PartDetails";
-import { ButtonLink, TextLink } from "./ui";
+import { ButtonLink } from "./ui";
 import { Workspace } from "./Workspace";
 
 /** What the page opens with. A constant keeps one object for every render. */
