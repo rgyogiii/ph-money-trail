@@ -2,9 +2,10 @@ import { type BuildMeta } from "@ph-money-trail/pipeline/model/files";
 import { Frame } from "./components/Frame";
 import { Missing } from "./components/Missing";
 import { ErrorNote, Loading } from "./components/ui";
-import { loadMeta } from "./data/load";
+import { loadEarly, loadMeta, loadOverview } from "./data/load";
 import { useResource, useRoute, useTopOfNewPage } from "./hooks";
 import { type Route } from "./lib/route";
+import { MIN_QUERY } from "./lib/search";
 import { CaseScreen, CasesScreen } from "./screens/CaseScreens";
 import { ContractorScreen } from "./screens/ContractorScreen";
 import { DepartmentScreen } from "./screens/DepartmentScreen";
@@ -73,11 +74,23 @@ function Screen({ route, meta }: { route: Route; meta: BuildMeta }) {
   }
 }
 
+/** Whether the screen of a route starts with the budget. A search shows its results in place of it. */
+function showsBudget(route: Route): boolean {
+  if (route.view === "start") return route.query.trim().length < MIN_QUERY;
+  return route.view === "budget";
+}
+
+/** Loads the facts about the build. A visit that starts at the budget asks for that file at the same time. */
+function loadFirst(route: Route): Promise<BuildMeta> {
+  if (showsBudget(route)) loadEarly(loadOverview);
+  return loadMeta();
+}
+
 /** The application: the frame, and inside it the screen that the address names. */
 export function App() {
   const route = useRoute();
   useTopOfNewPage(route);
-  const meta = useResource("meta", loadMeta);
+  const meta = useResource("meta", () => loadFirst(route));
   return (
     <Frame route={route}>
       {meta.status === "loading" && <Loading />}

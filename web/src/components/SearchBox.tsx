@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { loadEarly, loadOfficeSearch } from "../data/load";
 import { hrefOf } from "../lib/route";
 import { MIN_QUERY } from "../lib/search";
 import { Suggestions } from "./Suggestions";
@@ -68,6 +69,8 @@ function SearchField({
         type="search"
         value={text}
         onChange={(event) => onType(event.target.value)}
+        // The list of offices is a large file, so it starts to load before the first letter.
+        onFocus={() => loadEarly(loadOfficeSearch)}
         // The full name of the field does not fit on a phone. The label has it.
         placeholder="Office or contractor"
         // The browser's own list of earlier words would cover the suggestions.
