@@ -44,6 +44,7 @@ const HEADINGS = [
   "## What the records say",
   "## Why this may be normal",
   "## Open questions",
+  "## Questions you answered",
   "## What you added",
   "## Notes",
   "## Sources",
@@ -173,7 +174,8 @@ describe("exportCase", () => {
       .map((line: string) => line.trimEnd());
     expect(listed).toEqual([
       `${sourceLine("dpwh")} File projects.parquet, retrieved 2026-12-04, SHA-256 bbb222.`,
-      `${sourceLine("philgeps")} File awards.parquet, retrieved 2026-12-03, SHA-256 aaa111.`,
+      // One fact of PhilGEPS has no retrieval day, so its date is not the date of the file.
+      `${sourceLine("philgeps")} File awards.parquet, retrieved 2026-12-03, SHA-256 aaa111. Facts with another date come from an older copy of the data.`,
       // The build metadata of this test has no snapshot of the audit reports.
       sourceLine("coa"),
       PERSON_LINE,
@@ -187,7 +189,34 @@ describe("exportCase", () => {
   it.each<{ heading: string; changes: Partial<CaseFile> }>([
     { heading: "## What the records say", changes: { facts: [] } },
     { heading: "## Why this may be normal", changes: { cautions: [] } },
-    { heading: "## Open questions", changes: { questions: [] } },
+    {
+      heading: "## Open questions",
+      changes: {
+        questions: [
+          {
+            id: "q-1",
+            text: "Who?",
+            reason: "Not open.",
+            whereToGet: "Sample place.",
+            answer: "Two",
+          },
+        ],
+      },
+    },
+    {
+      heading: "## Questions you answered",
+      changes: {
+        questions: [
+          {
+            id: "q-1",
+            text: "Who?",
+            reason: "Not open.",
+            whereToGet: "Sample place.",
+            answer: null,
+          },
+        ],
+      },
+    },
     { heading: "## What you added", changes: { additions: [] } },
     { heading: "## Notes", changes: { notes: "" } },
   ])("leaves out '$heading' when it has no items", ({ heading, changes }) => {
@@ -382,5 +411,82 @@ describe("exportFileName", () => {
     { label: "an empty title", title: "", name: "case-file.md" },
   ])("names the file for $label", ({ title, name }) => {
     expect(exportFileName(caseFile({ title }))).toBe(name);
+  });
+});
+
+/** The list lines of one section, or nothing when the export has no such section. */
+function itemsOf(file: CaseFile, heading: string): Array<string> {
+  const lines = linesOf(file);
+  const start = lines.indexOf(heading);
+  if (start === -1) return [];
+  const items: Array<string> = [];
+  for (let i = start + 1, len = lines.length; i < len; i++) {
+    const line = lines[i] ?? "";
+    if (line.startsWith("## ")) break;
+    if (line.startsWith("- ")) items.push(line);
+  }
+  return items;
+}
+
+describe("exportCase with answered questions", () => {
+  it("lists an answered question apart from the open ones, in the same format", () => {
+    const file = caseFile();
+
+    expect(itemsOf(file, "## Open questions")).toEqual([
+      "- Who owns Luntian Builders? Company ownership is not open in bulk. Where to get it: Sample place.",
+    ]);
+    expect(itemsOf(file, "## Questions you answered")).toEqual([
+      "- How many bidders did each award have? Sample reason. Where to get it: Sample place. Your answer: Two",
+    ]);
+  });
+});
+
+describe("exportCase with facts of an older copy of the data", () => {
+  const SNAPSHOT =
+    " File projects.parquet, retrieved 2026-12-04, SHA-256 bbb222.";
+  const NONE_CURRENT =
+    " The facts come from an older copy of the data, so this export has no fingerprint of its file.";
+  const SOME_CURRENT =
+    " Facts with another date come from an older copy of the data.";
+
+  it.each([
+    {
+      label: "every fact has the date of the file",
+      dates: ["2026-12-04", "2026-12-04"],
+      end: SNAPSHOT,
+    },
+    {
+      label: "the only fact has an older date",
+      dates: ["2026-11-01"],
+      end: NONE_CURRENT,
+    },
+    {
+      label: "every fact has another date",
+      dates: ["2026-11-01", "2026-10-01"],
+      end: NONE_CURRENT,
+    },
+    {
+      label: "a later fact has an older date",
+      dates: ["2026-12-04", "2026-11-01"],
+      end: `${SNAPSHOT}${SOME_CURRENT}`,
+    },
+    {
+      label: "only a later fact has the date of the file",
+      dates: ["2026-11-01", "2026-12-04"],
+      end: `${SNAPSHOT}${SOME_CURRENT}`,
+    },
+  ])("ends the source line for the case that $label", ({ dates, end }) => {
+    const file = onlyWith({
+      facts: dates.map((retrieved, index) => ({
+        text: `Fact ${index + 1}.`,
+        source: "dpwh" as const,
+        retrieved,
+        locator: null,
+      })),
+    });
+
+    expect(itemsOf(file, "## Sources")).toEqual([
+      `${sourceLine("dpwh")}${end}`,
+    ]);
   });
 });
