@@ -1,3 +1,5 @@
+import { compareText } from "../model/order";
+
 /** The most records one flag lists. `recordCount` still states the count of all of them. */
 export const RECORD_LIMIT = 50;
 
@@ -13,7 +15,7 @@ export function largestRecords<T>(
   const sorted = [...items].sort((left, right) => {
     const difference = sizeOf(right) - sizeOf(left);
     if (difference !== 0) return difference;
-    return idOf(left) < idOf(right) ? -1 : 1;
+    return compareText(idOf(left), idOf(right));
   });
   const ids: Array<string> = [];
   for (let i = 0, len = Math.min(sorted.length, RECORD_LIMIT); i < len; i++) {
