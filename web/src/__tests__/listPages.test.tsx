@@ -1124,6 +1124,30 @@ describe("the figures at a glance", () => {
       expect(figureOf("Largest share")).toBe(squash(share));
     },
   );
+
+  const COVERAGE =
+    "These figures cover only the offices whose province PhilGEPS states. The main offices of many departments, such as DPWH, state none, so their awards are not counted here.";
+
+  /** The words of each paragraph of the card. */
+  function paragraphs(): Array<string | null> {
+    return [...glance().querySelectorAll("p")].map((item) => item.textContent);
+  }
+
+  it("say that they leave out the offices with no stated province", async () => {
+    await openPage(PLACES_PAGE);
+
+    expect(paragraphs()).toContain(COVERAGE);
+  });
+
+  it("still say what they leave out after the full list opens", async () => {
+    manyPlaces(95);
+    await openPage(PLACES_PAGE);
+
+    fireEvent.click(showAllPlaces(95));
+
+    expect(rowsOf("Places")).toHaveLength(95);
+    expect(paragraphs()).toContain(COVERAGE);
+  });
 });
 
 describe("the largest places at a glance", () => {
