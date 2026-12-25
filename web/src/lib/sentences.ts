@@ -68,6 +68,11 @@ export function awardRecipients(awards: AwardSummary): string {
   return `${named} to ${countOf(awards.contractors, "named contractor")} and ${formatCount(awards.unnamed)} ${hidden}`;
 }
 
+/** Whether the awards of a record add up those of several offices: a budget agency has no awards of its own. */
+export function addsUpOffices(office: OfficeRecord): boolean {
+  return office.id.startsWith("a-") && office.memberCount > 1;
+}
+
 /**
  * Answers "Where did this office's money go?" in two sentences: what it was assigned and paid out, then its awards.
  * @example
@@ -96,7 +101,7 @@ export function officeAnswer(
   }
   const posted = `posted ${awardsNote(awards.total, awards.count)} on PhilGEPS, ${awardRecipients(awards)}.`;
   // The awards of a budget agency are the awards of the PhilGEPS offices that belong to it.
-  if (office.id.startsWith("a-") && office.memberCount > 1) {
+  if (addsUpOffices(office)) {
     const members = formatCount(office.memberCount);
     return [first, `The ${members} offices that belong to it ${posted}`];
   }

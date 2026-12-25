@@ -36,6 +36,10 @@ import {
 } from "../data/load";
 
 vi.mock("../data/load");
+// An office page with two audit years draws a chart, and jsdom has no canvas.
+vi.mock("../echarts", () => ({
+  startChart: () => ({ update: () => {}, resize: () => {}, stop: () => {} }),
+}));
 
 const ALPHA = "Department of Alpha Affairs";
 const BETA = "Department of Beta Affairs";
@@ -338,6 +342,7 @@ const OVERVIEW: OverviewFile = {
     { id: "a-09-002", name: "Gamma Bureau", groupId: "09", years: BUDGET },
   ],
   awards: [],
+  topShares: [],
 };
 
 beforeEach(() => {
