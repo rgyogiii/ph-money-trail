@@ -683,7 +683,9 @@ describe("a record page", () => {
       expect(
         report
           .getAttribute("href")
-          ?.startsWith("https://github.com/rgyogiii/ph-money-trail/issues/new"),
+          ?.startsWith(
+            "https://github.com/romardoinog/ph-money-trail/issues/new",
+          ),
       ).toBe(true);
     },
   );
