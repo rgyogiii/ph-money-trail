@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   type BuildMeta,
   type SourceSnapshot,
@@ -157,6 +159,47 @@ describe("the header", () => {
       expect(isAfter(headerButton(TO_DARK), nav)).toBe(true);
     },
   );
+
+  it("shows the decorative logo for the active mode and switches with the theme", async () => {
+    await renderAt("#/sources");
+    const header = within(pageHeader());
+    const name = header.getByRole("link", { name: "PH Money Trail" });
+    const logo = () => name.querySelector("img");
+
+    expect(logo()?.getAttribute("src")).toBe("./logo-light.png");
+    expect(logo()?.getAttribute("alt")).toBe("");
+    expect(logo()?.getAttribute("aria-hidden")).toBe("true");
+
+    fireEvent.click(headerButton(TO_DARK));
+    await header.findByRole("button", { name: TO_LIGHT });
+    expect(logo()?.getAttribute("src")).toBe("./logo-dark.png");
+
+    fireEvent.click(headerButton(TO_LIGHT));
+    await header.findByRole("button", { name: TO_DARK });
+    expect(logo()?.getAttribute("src")).toBe("./logo-light.png");
+  });
+
+  it("links light and dark favicons in index.html and keeps both files in public/", () => {
+    const web = join(import.meta.dirname, "..", "..");
+    const page = new DOMParser().parseFromString(
+      readFileSync(join(web, "index.html"), "utf8"),
+      "text/html",
+    );
+    const icons = [...page.querySelectorAll('link[rel="icon"]')];
+    const light = icons.find(
+      (el) => el.getAttribute("media") === "(prefers-color-scheme: light)",
+    );
+    const dark = icons.find(
+      (el) => el.getAttribute("media") === "(prefers-color-scheme: dark)",
+    );
+
+    expect(light?.getAttribute("type")).toBe("image/png");
+    expect(light?.getAttribute("href")).toBe("./logo-light.png");
+    expect(dark?.getAttribute("type")).toBe("image/png");
+    expect(dark?.getAttribute("href")).toBe("./logo-dark.png");
+    expect(existsSync(join(web, "public", "logo-light.png"))).toBe(true);
+    expect(existsSync(join(web, "public", "logo-dark.png"))).toBe(true);
+  });
 });
 
 describe("the theme switch", () => {
