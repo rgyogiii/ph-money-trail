@@ -10,8 +10,18 @@
     />
     <!-- The site is not launched. A search engine must not list it before the review. -->
     <meta name="robots" content="noindex" />
-    <!-- An empty icon, so the browser does not ask for a missing file. -->
-    <link rel="icon" href="data:," />
+    <link
+      rel="icon"
+      type="image/png"
+      href="./logo-light.png"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="./logo-dark.png"
+      media="(prefers-color-scheme: dark)"
+    />
     <!-- Not modules, so they set the light or dark mode before the first paint: the system's, then the visitor's. -->
     <script src="./theme.js"></script>
     <script src="./theme-choice.js"></script>

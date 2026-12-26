@@ -2,6 +2,7 @@ import { INDEPENDENCE_NOTICE } from "@ph-money-trail/pipeline/model/sources";
 import { type ReactNode } from "react";
 import { hrefOf, type Route } from "../lib/route";
 import { REPO_URL, SITE_NAME } from "../site";
+import { useTheme } from "../theme";
 import { OutLink, TextLink } from "./links";
 import { SearchBox } from "./SearchBox";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -99,6 +100,7 @@ export function Frame({
   route: Route;
   children: ReactNode;
 }) {
+  const theme = useTheme();
   const query = route.view === "start" ? route.query : "";
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-4 sm:px-6">
@@ -107,9 +109,15 @@ export function Frame({
         <div className="flex flex-wrap items-center gap-3">
           <a
             href={hrefOf({ view: "start", query: "" })}
-            className="text-lg font-semibold"
+            className="inline-flex items-center gap-2 text-lg font-semibold"
           >
-            {SITE_NAME}
+            <img
+              src={theme === "dark" ? "./logo-dark.png" : "./logo-light.png"}
+              alt=""
+              aria-hidden="true"
+              className="size-9 shrink-0 object-contain"
+            />
+            <span>{SITE_NAME}</span>
           </a>
           <div className="max-sm:order-last max-sm:w-full sm:ml-auto sm:max-w-md sm:grow">
             {/* The frame stays while the screens change, so the key gives each address a closed box with its own words. */}
