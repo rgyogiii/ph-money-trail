@@ -2,7 +2,7 @@
 export const SITE_NAME = "PH Money Trail";
 
 /** The public repository with the code, the rule definitions and the documents. */
-export const REPO_URL = "https://github.com/rgyogiii/ph-money-trail";
+export const REPO_URL = "https://github.com/romardoinog/ph-money-trail";
 
 /**
  * The address that opens a new issue about one record, with the record named in the title.
